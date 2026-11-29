@@ -3,7 +3,7 @@ import { isMockMode } from './mockMode';
 import { searchBooks } from './googleBooks';
 import { searchAlbums, searchPodcasts, getShowEpisodes, searchEpisodesInShow, searchMusic } from './spotify';
 import { getVideoDetails } from './youtube';
-import { fetchLinkMetadata } from './microlink';
+import { fetchLinkMetadata } from './linkMetadata';
 import { deriveItemIdentity } from '@/lib/utils/itemIdentity';
 
 describe('isMockMode', () => {

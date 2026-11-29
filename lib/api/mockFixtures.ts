@@ -11,7 +11,7 @@ import type { BookItem } from './googleBooks';
 import type { BookDetails } from './bookDetails';
 import type { Episode, SpotifyItem } from './spotify';
 import type { YouTubeVideo } from './youtube';
-import type { MicrolinkData } from './microlink';
+import type { LinkMetadata } from './linkMetadataTypes';
 
 export const wantsNoResults = (query: string) => query.toLowerCase().includes('nothing');
 
@@ -120,7 +120,7 @@ export function mockVideo(videoId: string): YouTubeVideo {
 }
 
 /** Link metadata built from the URL itself, with no request made. */
-export function mockLinkMetadata(url: string): MicrolinkData {
+export function mockLinkMetadata(url: string): LinkMetadata {
   const { hostname, pathname } = new URL(url);
   const host = hostname.replace(/^www\./, '');
   return {

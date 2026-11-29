@@ -20,7 +20,7 @@ import { searchBooks } from '@/lib/api/googleBooks';
 import { searchEpisodes, searchMusic, searchPodcasts } from '@/lib/api/spotify';
 import { spotifyLinkProblem } from '@/lib/mcp/itemLinkCheck';
 import { extractVideoId, getVideoDetails } from '@/lib/api/youtube';
-import { fetchLinkMetadata, isYouTubeUrl } from '@/lib/api/microlink';
+import { fetchLinkMetadata, isYouTubeUrl } from '@/lib/api/linkMetadata';
 import { getOAuthIssuer, hashToken } from '@/lib/utils/oauth';
 import { createLogger } from '@/lib/utils/logger';
 import { safeHttpUrl } from '@/lib/utils/validation';

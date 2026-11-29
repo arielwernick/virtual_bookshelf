@@ -8,8 +8,8 @@ vi.mock('@/lib/api/youtube', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/youtube')>()),
   getVideoDetails: vi.fn(),
 }));
-vi.mock('@/lib/api/microlink', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/microlink')>()),
+vi.mock('@/lib/api/linkMetadata', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/linkMetadata')>()),
   fetchLinkMetadata: vi.fn(),
 }));
 
@@ -17,7 +17,7 @@ import { getCurrentUser } from '@/lib/auth/session';
 import { sql } from '@/lib/db/client';
 import { createItem } from '@/lib/db/queries';
 import { getVideoDetails } from '@/lib/api/youtube';
-import { fetchLinkMetadata, MicrolinkQuotaExceededError } from '@/lib/api/microlink';
+import { fetchLinkMetadata, MicrolinkQuotaExceededError } from '@/lib/api/linkMetadata';
 import { POST } from './route';
 
 function fromUrlRequest(body: unknown) {

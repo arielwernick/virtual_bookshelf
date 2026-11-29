@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/session';
 import { extractVideoId, getVideoDetails } from '@/lib/api/youtube';
-import { fetchLinkMetadata, isYouTubeUrl, MicrolinkQuotaExceededError } from '@/lib/api/microlink';
+import { fetchLinkMetadata, isYouTubeUrl, MicrolinkQuotaExceededError } from '@/lib/api/linkMetadata';
 import { sql } from '@/lib/db/client';
 import { createItem } from '@/lib/db/queries';
 import { createLogger } from '@/lib/utils/logger';
@@ -10,7 +10,9 @@ import { revalidateSharedShelf } from '@/lib/utils/revalidateShelf';
 
 const logger = createLogger('ItemsFromUrl');
 
-export const runtime = 'edge';
+// Node.js, not edge: link previews fetch the pasted page through
+// lib/utils/safeFetch, which needs DNS and sockets.
+export const runtime = 'nodejs';
 
 /**
  * POST /api/items/from-url
@@ -116,12 +118,12 @@ export async function POST(request: Request) {
       });
     }
 
-    // For all other URLs, use Microlink to extract metadata
+    // For all other URLs, read the page's preview tags (Microlink as fallback)
     let linkMetadata;
     try {
       linkMetadata = await fetchLinkMetadata(url);
     } catch (error) {
-      logger.errorWithException('Microlink API error', error);
+      logger.errorWithException('Link metadata lookup failed', error);
       
       // Return 503 for quota exceeded to signal UI to disable feature
       if (error instanceof MicrolinkQuotaExceededError) {

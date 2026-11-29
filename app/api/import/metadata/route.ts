@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { fetchLinkMetadata, MicrolinkQuotaExceededError, MicrolinkData, isYouTubeUrl } from '@/lib/api/microlink';
+import { fetchLinkMetadata, MicrolinkQuotaExceededError, LinkMetadata, isYouTubeUrl } from '@/lib/api/linkMetadata';
 import { extractVideoId, getVideoDetails } from '@/lib/api/youtube';
 import { getShow } from '@/lib/api/spotify';
 import { getGoogleBooksCoverUrl, getSpotifyShowId } from '@/lib/utils/importLinks';
@@ -12,7 +12,7 @@ const CONCURRENCY_LIMIT = 3;
 
 interface MetadataResult {
   url: string;
-  metadata?: MicrolinkData;
+  metadata?: LinkMetadata;
   error?: string;
   source?: 'youtube' | 'spotify' | 'microlink';
 }
@@ -22,7 +22,7 @@ interface MetadataResult {
  * show page as its latest episode (that episode's title and art), so shows
  * need the API to come out right.
  */
-async function fetchSpotifyShowMetadata(url: string): Promise<MicrolinkData | null> {
+async function fetchSpotifyShowMetadata(url: string): Promise<LinkMetadata | null> {
   const showId = getSpotifyShowId(url);
   if (!showId) return null;
 
@@ -48,7 +48,7 @@ async function fetchSpotifyShowMetadata(url: string): Promise<MicrolinkData | nu
 /**
  * Fetch metadata for a YouTube URL using the YouTube Data API
  */
-async function fetchYouTubeMetadata(url: string): Promise<MicrolinkData | null> {
+async function fetchYouTubeMetadata(url: string): Promise<LinkMetadata | null> {
   const videoId = extractVideoId(url);
   if (!videoId) {
     logger.warn('Could not extract YouTube video ID', { url });
