@@ -1,9 +1,11 @@
-import { isMockMode } from './mockMode';
-import { mockLinkMetadata } from './mockFixtures';
 // Microlink API integration for URL metadata extraction
 // https://microlink.io/docs/api/getting-started/overview
+//
+// Callers use fetchLinkMetadata in ./linkMetadata, which reads the page
+// itself first and calls this only when that found no image.
 
 import { createLogger } from '@/lib/utils/logger';
+import type { LinkMetadata } from './linkMetadataTypes';
 
 const logger = createLogger('MicrolinkAPI');
 
@@ -17,13 +19,8 @@ export class MicrolinkQuotaExceededError extends Error {
   }
 }
 
-export interface MicrolinkData {
-  title: string;
-  image: string | null;
-  publisher: string;
-  description: string | null;
-  url: string;
-}
+/** Kept for existing imports; the shape is shared with our own page reader. */
+export type MicrolinkData = LinkMetadata;
 
 interface MicrolinkResponse {
   status: 'success' | 'fail';
@@ -40,12 +37,12 @@ interface MicrolinkResponse {
 }
 
 /**
- * Fetch metadata for any URL using Microlink API
- * Free tier: 50 requests/day
+ * Fetch metadata for any URL using the Microlink API.
+ * Free tier: 50 requests/day. Use fetchLinkMetadata in ./linkMetadata instead.
  * @param url - The URL to fetch metadata for
  * @param timeoutMs - Request timeout in milliseconds (default: 10000)
  */
-export async function fetchLinkMetadata(url: string, timeoutMs: number = 10000): Promise<MicrolinkData> {
+export async function fetchMicrolinkMetadata(url: string, timeoutMs: number = 10000): Promise<MicrolinkData> {
   // Validate URL format
   let parsedUrl: URL;
   try {
@@ -58,9 +55,6 @@ export async function fetchLinkMetadata(url: string, timeoutMs: number = 10000):
   if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
     throw new Error('URL must use http or https protocol');
   }
-
-  // After validation, so mock mode rejects the same bad input as the real thing
-  if (isMockMode()) return mockLinkMetadata(url);
 
   const apiUrl = `https://api.microlink.io?url=${encodeURIComponent(url)}`;
   
