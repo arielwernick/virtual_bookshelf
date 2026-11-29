@@ -1,12 +1,13 @@
-import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import http from 'node:http';
 import zlib from 'node:zlib';
 import type { AddressInfo } from 'node:net';
 import {
   assertFetchableUrl,
-  fetchPolicy,
+  createCheckedLookup,
   isPublicAddress,
-  publicOnlyLookup,
+  PUBLIC_ONLY,
+  type FetchPolicy,
   safeFetchHtml,
   SafeFetchError,
 } from './safeFetch';
@@ -90,22 +91,21 @@ describe('assertFetchableUrl', () => {
 describe('publicOnlyLookup', () => {
   it('refuses a name that resolves to a private address', async () => {
     const err = await new Promise<Error | null>((resolve) =>
-      publicOnlyLookup('localhost', { all: true }, (e) => resolve(e))
+      createCheckedLookup()('localhost', { all: true }, (e) => resolve(e))
     );
     expect(err).toMatchObject({ code: 'blocked_address' });
   });
 
   it('answers in the shape asked for when every address is allowed', async () => {
-    const spy = vi.spyOn(fetchPolicy, 'isAllowedAddress').mockReturnValue(true);
+    const lookup = createCheckedLookup({ isAllowedAddress: () => true, isAllowedPort: () => true });
     const all = await new Promise<unknown>((resolve) =>
-      publicOnlyLookup('localhost', { all: true }, (_e, addresses) => resolve(addresses))
+      lookup('localhost', { all: true }, (_e, addresses) => resolve(addresses))
     );
     const one = await new Promise<unknown>((resolve) =>
-      publicOnlyLookup('localhost', {}, (_e, address) => resolve(address))
+      lookup('localhost', {}, (_e, address) => resolve(address))
     );
     expect(Array.isArray(all)).toBe(true);
     expect(typeof one).toBe('string');
-    spy.mockRestore();
   });
 });
 
@@ -179,65 +179,60 @@ describe('safeFetchHtml against a local server', () => {
     await new Promise((resolve) => server.close(resolve));
   });
 
-  // Loosen the policy for 127.0.0.1 and the test port only: 127.0.0.2 stays
-  // refused, which stands in for "a private address".
-  function allowTestServer() {
-    vi.spyOn(fetchPolicy, 'isAllowedAddress').mockImplementation((a) => a === '127.0.0.1');
-    vi.spyOn(fetchPolicy, 'isAllowedPort').mockReturnValue(true);
-  }
+  // A policy that allows 127.0.0.1 and any port, and nothing else: 127.0.0.2
+  // stays refused, standing in for "a private address".
+  const testServer: FetchPolicy = {
+    isAllowedAddress: (a) => a === '127.0.0.1',
+    isAllowedPort: () => true,
+  };
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('refuses the local server with the real policy', async () => {
+  it('refuses the local server with the default policy', async () => {
     await expectCode(safeFetchHtml(`${base}/page`), 'blocked_address');
   });
 
+  it('keeps the default policy frozen', () => {
+    expect(Object.isFrozen(PUBLIC_ONLY)).toBe(true);
+    expect(() => {
+      (PUBLIC_ONLY as { isAllowedAddress: unknown }).isAllowedAddress = () => true;
+    }).toThrow();
+  });
+
   it('reads an HTML page', async () => {
-    allowTestServer();
-    const page = await safeFetchHtml(`${base}/page`);
+    const page = await safeFetchHtml(`${base}/page`, { policy: testServer });
     expect(page.status).toBe(200);
     expect(page.body).toContain('<title>Hello – world</title>');
   });
 
   it('decompresses gzip and honors the charset', async () => {
-    allowTestServer();
-    expect((await safeFetchHtml(`${base}/gzip`)).body).toContain('Zipped');
-    expect((await safeFetchHtml(`${base}/latin1`)).body).toContain('Café');
+    expect((await safeFetchHtml(`${base}/gzip`, { policy: testServer })).body).toContain('Zipped');
+    expect((await safeFetchHtml(`${base}/latin1`, { policy: testServer })).body).toContain('Café');
   });
 
   it('follows a redirect and reports the final URL', async () => {
-    allowTestServer();
-    const page = await safeFetchHtml(`${base}/redirect`);
+    const page = await safeFetchHtml(`${base}/redirect`, { policy: testServer });
     expect(page.url).toBe(`${base}/page`);
   });
 
   it('stops after too many redirects', async () => {
-    allowTestServer();
-    await expectCode(safeFetchHtml(`${base}/loop`), 'too_many_redirects');
+    await expectCode(safeFetchHtml(`${base}/loop`, { policy: testServer }), 'too_many_redirects');
   });
 
   it('refuses a redirect to a private address or another scheme', async () => {
-    allowTestServer();
-    await expectCode(safeFetchHtml(`${base}/to-private`), 'blocked_address');
-    await expectCode(safeFetchHtml(`${base}/to-file`), 'invalid_url');
+    await expectCode(safeFetchHtml(`${base}/to-private`, { policy: testServer }), 'blocked_address');
+    await expectCode(safeFetchHtml(`${base}/to-file`, { policy: testServer }), 'invalid_url');
   });
 
   it('refuses pages that are not HTML, and error statuses', async () => {
-    allowTestServer();
-    await expectCode(safeFetchHtml(`${base}/pdf`), 'not_html');
-    await expectCode(safeFetchHtml(`${base}/missing`), 'http_error');
+    await expectCode(safeFetchHtml(`${base}/pdf`, { policy: testServer }), 'not_html');
+    await expectCode(safeFetchHtml(`${base}/missing`, { policy: testServer }), 'http_error');
   });
 
   it('reads no more than the byte cap', async () => {
-    allowTestServer();
-    const page = await safeFetchHtml(`${base}/huge`, { maxBytes: 50_000 });
+    const page = await safeFetchHtml(`${base}/huge`, { maxBytes: 50_000, policy: testServer });
     expect(page.body.length).toBeLessThanOrEqual(50_000);
   });
 
   it('gives up at the deadline', async () => {
-    allowTestServer();
-    await expectCode(safeFetchHtml(`${base}/slow`, { timeoutMs: 200 }), 'timeout');
+    await expectCode(safeFetchHtml(`${base}/slow`, { timeoutMs: 200, policy: testServer }), 'timeout');
   });
 });

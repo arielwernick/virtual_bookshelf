@@ -50,6 +50,17 @@ export interface SafeFetchOptions {
   maxBytes?: number;
   /** Redirects to follow at most. */
   maxRedirects?: number;
+  /**
+   * Which addresses and ports may be reached. Defaults to PUBLIC_ONLY; only
+   * tests pass anything else, to reach a local test server.
+   */
+  policy?: FetchPolicy;
+}
+
+/** The address and port rules a fetch is held to. */
+export interface FetchPolicy {
+  isAllowedAddress(address: string): boolean;
+  isAllowedPort(port: string): boolean;
 }
 
 export interface SafeFetchResult {
@@ -136,20 +147,16 @@ export function isPublicAddress(address: string): boolean {
   return false;
 }
 
-/**
- * The checks the fetcher applies, in one object so tests can loosen them to
- * reach a local test server (`vi.spyOn(fetchPolicy, 'isAllowedAddress')`).
- * Production code never changes these.
- */
-export const fetchPolicy = {
+/** The default, and the only policy production code uses. Frozen. */
+export const PUBLIC_ONLY: FetchPolicy = Object.freeze({
   isAllowedAddress: (address: string): boolean => isPublicAddress(address),
   isAllowedPort: (port: string): boolean => ALLOWED_PORTS.has(port),
-};
+});
 
 /**
  * Parse and check a URL's shape (not yet its DNS). Throws SafeFetchError.
  */
-export function assertFetchableUrl(raw: string): URL {
+export function assertFetchableUrl(raw: string, policy: FetchPolicy = PUBLIC_ONLY): URL {
   let url: URL;
   try {
     url = new URL(raw);
@@ -162,11 +169,11 @@ export function assertFetchableUrl(raw: string): URL {
   if (url.username || url.password) {
     throw new SafeFetchError('invalid_url', 'URL must not contain credentials');
   }
-  if (!fetchPolicy.isAllowedPort(url.port)) {
+  if (!policy.isAllowedPort(url.port)) {
     throw new SafeFetchError('blocked_address', `Port ${url.port} is not allowed`);
   }
   const host = url.hostname.replace(/^\[|\]$/g, '');
-  if (net.isIP(host) && !fetchPolicy.isAllowedAddress(host)) {
+  if (net.isIP(host) && !policy.isAllowedAddress(host)) {
     throw new SafeFetchError('blocked_address', 'Address is not public');
   }
   if (!net.isIP(host) && !host.includes('.')) {
@@ -184,28 +191,30 @@ type LookupCallback = (
 
 /**
  * A `lookup` for http.request that resolves the name and refuses the
- * connection unless every answer is public. Because the socket uses the
- * address this returns, the check and the connection can't disagree.
+ * connection unless every answer passes the policy. Because the socket uses
+ * the address this returns, the check and the connection can't disagree.
  */
-export function publicOnlyLookup(
-  hostname: string,
-  options: { all?: boolean; family?: number | string } | number,
-  callback: LookupCallback
-): void {
-  const all = typeof options === 'object' && options.all === true;
-  dnsLookup(hostname, { all: true, verbatim: true }, (err, addresses) => {
-    if (err) return callback(err, all ? [] : '', 0);
-    const list = addresses as LookupAddress[];
-    if (list.length === 0 || list.some((a) => !fetchPolicy.isAllowedAddress(a.address))) {
-      const blocked = new SafeFetchError(
-        'blocked_address',
-        `${hostname} resolves to an address that is not public`
-      ) as unknown as NodeJS.ErrnoException;
-      return callback(blocked, all ? [] : '', 0);
-    }
-    if (all) return callback(null, list);
-    callback(null, list[0].address, list[0].family);
-  });
+export function createCheckedLookup(policy: FetchPolicy = PUBLIC_ONLY) {
+  return function checkedLookup(
+    hostname: string,
+    options: { all?: boolean; family?: number | string } | number,
+    callback: LookupCallback
+  ): void {
+    const all = typeof options === 'object' && options.all === true;
+    dnsLookup(hostname, { all: true, verbatim: true }, (err, addresses) => {
+      if (err) return callback(err, all ? [] : '', 0);
+      const list = addresses as LookupAddress[];
+      if (list.length === 0 || list.some((a) => !policy.isAllowedAddress(a.address))) {
+        const blocked = new SafeFetchError(
+          'blocked_address',
+          `${hostname} resolves to an address that is not public`
+        ) as unknown as NodeJS.ErrnoException;
+        return callback(blocked, all ? [] : '', 0);
+      }
+      if (all) return callback(null, list);
+      callback(null, list[0].address, list[0].family);
+    });
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -218,14 +227,14 @@ interface RawResponse {
   stream: http.IncomingMessage;
 }
 
-function requestOnce(url: URL, signal: AbortSignal): Promise<RawResponse> {
+function requestOnce(url: URL, signal: AbortSignal, policy: FetchPolicy): Promise<RawResponse> {
   return new Promise((resolve, reject) => {
     const client = url.protocol === 'https:' ? https : http;
     const req = client.request(
       url,
       {
         method: 'GET',
-        lookup: publicOnlyLookup as unknown as net.LookupFunction,
+        lookup: createCheckedLookup(policy) as unknown as net.LookupFunction,
         signal,
         headers: {
           'User-Agent': USER_AGENT,
@@ -303,16 +312,17 @@ export async function safeFetchHtml(
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES;
   const maxRedirects = options.maxRedirects ?? DEFAULT_MAX_REDIRECTS;
+  const policy = options.policy ?? PUBLIC_ONLY;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    let url = assertFetchableUrl(rawUrl);
+    let url = assertFetchableUrl(rawUrl, policy);
     for (let hop = 0; ; hop++) {
       let res: RawResponse;
       try {
-        res = await requestOnce(url, controller.signal);
+        res = await requestOnce(url, controller.signal, policy);
       } catch (error) {
         if (error instanceof SafeFetchError) throw error;
         if (controller.signal.aborted) {
@@ -331,7 +341,7 @@ export async function safeFetchHtml(
         if (hop >= maxRedirects) {
           throw new SafeFetchError('too_many_redirects', `More than ${maxRedirects} redirects`);
         }
-        url = assertFetchableUrl(new URL(location, url).toString());
+        url = assertFetchableUrl(new URL(location, url).toString(), policy);
         continue;
       }
 
