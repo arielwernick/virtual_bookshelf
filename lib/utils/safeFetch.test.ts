@@ -163,7 +163,8 @@ describe('safeFetchHtml against a local server', () => {
 
   beforeAll(async () => {
     server = http.createServer((req, res) => {
-      const handler = routes[req.url ?? ''];
+      // Own keys only, so a path like /toString can't reach Object.prototype
+      const handler = Object.hasOwn(routes, req.url ?? '') ? routes[req.url ?? ''] : undefined;
       if (handler) handler(req, res);
       else {
         res.writeHead(404);
