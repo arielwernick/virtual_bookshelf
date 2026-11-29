@@ -42,9 +42,12 @@ export default defineConfig({
 
   projects: [
     // Authenticates + seeds once, persisting state for the authenticated project.
+    // On a protected preview it starts from Vercel's bypass cookie, so the
+    // saved session state carries both cookies into the authenticated project.
     {
       name: 'setup',
       testMatch: /.*\.setup\.ts/,
+      use: USE_BYPASS ? { storageState: BYPASS_STATE } : {},
     },
     // Public, unauthenticated surface (smoke + public exploration).
     {

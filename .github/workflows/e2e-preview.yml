@@ -1,6 +1,7 @@
 name: E2E smoke (preview)
 
-# Runs the public Playwright smoke tests against each PR's Vercel preview once
+# Runs the public Playwright smoke tests, then the signed-in connector consent
+# tests (issue #334), against each PR's Vercel preview once
 # it is deployed (issue #273). Vercel reports deployments to GitHub, which
 # fires deployment_status. The preview uses the Neon dev branch or its own
 # branch (docs/process/PREVIEW_DATABASES.md), never production.
@@ -41,8 +42,20 @@ jobs:
           PLAYWRIGHT_BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
 
+      # Signed-in connector check (issue #334): a test MCP client switches
+      # accounts on the consent page and confirms the token is the second
+      # account's. Creates two test users in the database the preview uses
+      # (the Neon dev branch, or the PR's own branch), never production:
+      # e2e/auth.setup.ts refuses the production site.
+      - name: Run connector consent tests against the preview
+        if: success() || failure()
+        run: npx playwright test --project=authenticated e2e/oauth-switch.auth.spec.ts
+        env:
+          PLAYWRIGHT_BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+
       - name: Upload Playwright report
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
