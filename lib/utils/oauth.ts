@@ -79,3 +79,27 @@ export function isAllowedRedirectUri(uri: string): boolean {
   }
   return false;
 }
+
+/** The authorize request's own parameters, as the consent page receives them. */
+export type AuthorizeRequestParams = Record<string, string | string[] | undefined>;
+
+/**
+ * The consent page's own path with the same request, so a sign-in (or a
+ * switch to another account) comes back to exactly this request. Every
+ * parameter is kept as given, in order, so `state` and `code_challenge` reach
+ * the client unchanged. Array values (a repeated parameter) keep only the
+ * first, as the page itself reads them.
+ */
+export function authorizeReturnPath(params: AuthorizeRequestParams): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    const single = Array.isArray(value) ? value[0] : value;
+    if (single !== undefined) query.append(key, single);
+  }
+  return `/oauth/authorize?${query}`;
+}
+
+/** The login page, set to return to this authorize request afterwards. */
+export function loginUrlForAuthorize(params: AuthorizeRequestParams): string {
+  return `/login?returnTo=${encodeURIComponent(authorizeReturnPath(params))}`;
+}

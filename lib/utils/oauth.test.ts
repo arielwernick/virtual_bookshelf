@@ -4,6 +4,8 @@ import {
   hashToken,
   verifyPkceS256,
   isAllowedRedirectUri,
+  authorizeReturnPath,
+  loginUrlForAuthorize,
 } from './oauth';
 
 describe('oauth utils', () => {
@@ -76,6 +78,37 @@ describe('oauth utils', () => {
     it('rejects non-http(s) schemes and malformed URIs', () => {
       expect(isAllowedRedirectUri('javascript:alert(1)')).toBe(false);
       expect(isAllowedRedirectUri('not a url')).toBe(false);
+    });
+  });
+
+  describe('authorizeReturnPath and loginUrlForAuthorize', () => {
+    const params = {
+      response_type: 'code',
+      client_id: 'client-1',
+      redirect_uri: 'https://claude.ai/api/mcp/auth_callback',
+      state: 'a+b/c=d&e f',
+      code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+      code_challenge_method: 'S256',
+    };
+
+    it('keeps every parameter, so state and code_challenge come back unchanged', () => {
+      const path = authorizeReturnPath(params);
+      expect(path.startsWith('/oauth/authorize?')).toBe(true);
+      const back = Object.fromEntries(new URL(path, 'https://x.test').searchParams);
+      expect(back).toEqual(params);
+    });
+
+    it('drops missing values and keeps only the first of a repeated one', () => {
+      const path = authorizeReturnPath({ client_id: 'c', state: undefined, scope: ['a', 'b'] });
+      const back = new URL(path, 'https://x.test').searchParams;
+      expect(back.has('state')).toBe(false);
+      expect(back.getAll('scope')).toEqual(['a']);
+    });
+
+    it('builds a login URL whose returnTo decodes to the same request', () => {
+      const login = new URL(loginUrlForAuthorize(params), 'https://x.test');
+      expect(login.pathname).toBe('/login');
+      expect(login.searchParams.get('returnTo')).toBe(authorizeReturnPath(params));
     });
   });
 });
