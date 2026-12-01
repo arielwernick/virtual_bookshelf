@@ -12,8 +12,20 @@ export const OAUTH_SCOPE = 'shelves:read shelves:write';
 export const AUTHORIZATION_CODE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 export const ACCESS_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
-export function getOAuthIssuer(): string {
-  return process.env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.app';
+/**
+ * The site's own address as the connector announces it: the OAuth issuer and
+ * the MCP resource URL clients check. It must be the address the client
+ * connected to, or the MCP SDK refuses the server.
+ *
+ * On a Vercel preview that is the deployment's own URL (VERCEL_URL), since
+ * every preview has a different address and NEXT_PUBLIC_BASE_URL can't match
+ * them all. Production and local development use NEXT_PUBLIC_BASE_URL.
+ */
+export function getOAuthIssuer(env: NodeJS.ProcessEnv = process.env): string {
+  if (env.VERCEL_ENV === 'preview' && env.VERCEL_URL) {
+    return `https://${env.VERCEL_URL}`;
+  }
+  return env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.app';
 }
 
 function toBase64Url(bytes: Uint8Array): string {

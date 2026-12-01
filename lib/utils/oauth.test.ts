@@ -6,6 +6,7 @@ import {
   isAllowedRedirectUri,
   authorizeReturnPath,
   loginUrlForAuthorize,
+  getOAuthIssuer,
 } from './oauth';
 
 describe('oauth utils', () => {
@@ -109,6 +110,42 @@ describe('oauth utils', () => {
       const login = new URL(loginUrlForAuthorize(params), 'https://x.test');
       expect(login.pathname).toBe('/login');
       expect(login.searchParams.get('returnTo')).toBe(authorizeReturnPath(params));
+    });
+  });
+
+  describe('getOAuthIssuer', () => {
+    const env = (overrides: Record<string, string | undefined>) =>
+      ({ NODE_ENV: 'test', ...overrides }) as NodeJS.ProcessEnv;
+
+    it('uses the deployment URL on a preview, so the MCP SDK accepts the server', () => {
+      expect(
+        getOAuthIssuer(
+          env({
+            VERCEL_ENV: 'preview',
+            VERCEL_URL: 'virtualbookshelf-abc123-team.vercel.app',
+            NEXT_PUBLIC_BASE_URL: 'https://virtualbookshelf.app',
+          })
+        )
+      ).toBe('https://virtualbookshelf-abc123-team.vercel.app');
+    });
+
+    it('uses NEXT_PUBLIC_BASE_URL in production, whatever VERCEL_URL says', () => {
+      expect(
+        getOAuthIssuer(
+          env({
+            VERCEL_ENV: 'production',
+            VERCEL_URL: 'virtualbookshelf-xyz-team.vercel.app',
+            NEXT_PUBLIC_BASE_URL: 'https://virtualbookshelf.app',
+          })
+        )
+      ).toBe('https://virtualbookshelf.app');
+    });
+
+    it('uses NEXT_PUBLIC_BASE_URL locally, and the live site when nothing is set', () => {
+      expect(getOAuthIssuer(env({ NEXT_PUBLIC_BASE_URL: 'http://localhost:3000' }))).toBe(
+        'http://localhost:3000'
+      );
+      expect(getOAuthIssuer(env({}))).toBe('https://virtualbookshelf.app');
     });
   });
 });

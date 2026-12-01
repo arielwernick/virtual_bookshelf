@@ -58,11 +58,20 @@ export async function authenticate(
 ): Promise<void> {
   const headers = baseURL ? { Origin: new URL(baseURL).origin } : undefined;
 
-  const login = await request.post('/api/auth/sign-in/username', {
-    data: { username: user.username, password: user.password },
-    headers,
-  });
-  if (login.ok()) return;
+  // Sign-in is rate limited (5 a minute per IP). CI signs in several times in a
+  // row, so a 429 means "wait", never "this user doesn't exist": signing up
+  // then would fail with "Username is already taken" and hide the real cause.
+  for (let attempt = 0; ; attempt++) {
+    const login = await request.post('/api/auth/sign-in/username', {
+      data: { username: user.username, password: user.password },
+      headers,
+    });
+    if (login.ok()) return;
+    if (login.status() !== 429) break;
+    expect(attempt, 'Sign-in still rate limited after waiting').toBeLessThan(2);
+    const retryAfter = Number(login.headers()['retry-after']) || 30;
+    await new Promise((resolve) => setTimeout(resolve, Math.min(retryAfter, 65) * 1000));
+  }
 
   const signup = await request.post('/api/auth/sign-up/email', {
     data: { ...user, name: '' },

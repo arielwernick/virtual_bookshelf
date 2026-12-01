@@ -38,6 +38,9 @@ async function catchCallback(page: Page): Promise<() => Promise<URLSearchParams>
 }
 
 test.describe('connector consent page', () => {
+  // Sign-ins can wait out the login rate limit (see authenticate()).
+  test.describe.configure({ timeout: 180_000 });
+
   test.beforeAll(async ({ baseURL }) => {
     // User B must exist and own a shelf A doesn't. Same production guard as
     // e2e/auth.setup.ts.
