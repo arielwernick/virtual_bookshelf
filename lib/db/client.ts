@@ -15,6 +15,10 @@ const logger = createLogger('Database');
  * instead of reading and writing production data.
  *
  * Production and local development use DATABASE_URL.
+ *
+ * Better Auth's connection uses this too (authDatabaseUrl in
+ * lib/auth/config.ts). Any new database connection must, or a preview can
+ * end up split across two databases (issue #345).
  */
 export function resolveDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string | undefined {
   if (env.VERCEL_ENV === 'preview') {

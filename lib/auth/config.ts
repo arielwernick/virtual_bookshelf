@@ -13,6 +13,7 @@
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { username as usernamePlugin } from 'better-auth/plugins';
 import { Pool } from '@neondatabase/serverless';
+import { resolveDatabaseUrl } from '@/lib/db/client';
 import { hashPassword, verifyPassword } from '@/lib/utils/password';
 import { ATTRIBUTION_COOKIE, parseAttributionCookie } from '@/lib/utils/attribution';
 import type { SignupSource } from '@/lib/types/shelf';
@@ -238,12 +239,23 @@ export function buildAuthOptions(
   } satisfies BetterAuthOptions;
 }
 
-function createAuth() {
-  const connectionString = process.env.DATABASE_URL;
+/**
+ * The database Better Auth connects to. It must be the same one every other
+ * query uses (`resolveDatabaseUrl` in lib/db/client.ts): on Vercel previews
+ * that is BOOKSHELF_DATABASE_URL, the shared dev branch, never the production
+ * DATABASE_URL. Before issue #345, auth read DATABASE_URL directly, so
+ * preview sign-ups and sessions went to production while shelves went to dev.
+ */
+export function authDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
+  const connectionString = resolveDatabaseUrl(env);
   if (!connectionString) {
     throw new Error('DATABASE_URL environment variable is not set');
   }
-  return betterAuth(buildAuthOptions(new Pool({ connectionString })));
+  return connectionString;
+}
+
+function createAuth() {
+  return betterAuth(buildAuthOptions(new Pool({ connectionString: authDatabaseUrl() })));
 }
 
 export type Auth = ReturnType<typeof createAuth>;
