@@ -29,6 +29,13 @@ A preview without `BOOKSHELF_DATABASE_URL`, or with one that points at the
 production database, fails rather than falling back to `DATABASE_URL`, which
 is production on Vercel's Preview environment (`lib/db/client.ts`).
 
+Every database connection in the running app goes through
+`resolveDatabaseUrl()` in `lib/db/client.ts`: the app's own queries and Better
+Auth's connection (`authDatabaseUrl()` in `lib/auth/config.ts`). A new
+connection must use it too. Until issue #345, Better Auth read `DATABASE_URL`
+directly, so preview sign-ups and sessions went to production while shelves
+went to `dev`.
+
 ## One-time setup (owner)
 
 1. **Vercel → Integrations → Neon:** turn off automatic database branches for

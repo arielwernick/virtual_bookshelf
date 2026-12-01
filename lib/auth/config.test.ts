@@ -8,9 +8,11 @@ import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   SESSION_MAX_AGE_SECONDS,
+  authDatabaseUrl,
   buildAuthOptions,
   signupSourceForPath,
 } from './config';
+import { resolveDatabaseUrl } from '@/lib/db/client';
 
 const ENV = {
   NEXT_PUBLIC_BASE_URL: 'http://localhost:3000',
@@ -265,5 +267,46 @@ describe('buildAuthOptions', () => {
       expect(options.baseURL).toBe('http://localhost:3000');
       expect(options.trustedOrigins).toEqual([]);
     });
+  });
+});
+
+// Issue #345: on previews, auth read DATABASE_URL (production) while every
+// other query used BOOKSHELF_DATABASE_URL (dev), so preview sign-ups landed in
+// production and shelf creation failed its foreign key in dev.
+describe('authDatabaseUrl', () => {
+  const PROD = 'postgresql://user:pw@ep-prod-pooler.example.neon.tech/neondb';
+  const DEV = 'postgresql://user:pw@ep-dev-pooler.example.neon.tech/neondb';
+  const env = (overrides: Record<string, string | undefined>) =>
+    ({ NODE_ENV: 'test', ...overrides }) as NodeJS.ProcessEnv;
+
+  it.each([
+    ['a preview', env({ VERCEL_ENV: 'preview', DATABASE_URL: PROD, BOOKSHELF_DATABASE_URL: DEV })],
+    ['production', env({ VERCEL_ENV: 'production', DATABASE_URL: PROD, BOOKSHELF_DATABASE_URL: DEV })],
+    ['local development', env({ DATABASE_URL: DEV })],
+  ])('uses the same database as the rest of the app on %s', (_name, e) => {
+    expect(authDatabaseUrl(e)).toBe(resolveDatabaseUrl(e));
+  });
+
+  it('uses the dev branch on a preview, never the production DATABASE_URL', () => {
+    expect(
+      authDatabaseUrl(env({ VERCEL_ENV: 'preview', DATABASE_URL: PROD, BOOKSHELF_DATABASE_URL: DEV }))
+    ).toBe(DEV);
+  });
+
+  it('refuses a preview with no BOOKSHELF_DATABASE_URL instead of falling back to production', () => {
+    expect(() => authDatabaseUrl(env({ VERCEL_ENV: 'preview', DATABASE_URL: PROD }))).toThrow(
+      /BOOKSHELF_DATABASE_URL is not set/
+    );
+  });
+
+  it('refuses a preview whose BOOKSHELF_DATABASE_URL is the production database', () => {
+    const prodEndpoint = 'postgresql://user:pw@ep-broad-resonance-ahfg834z-pooler.example.neon.tech/neondb';
+    expect(() =>
+      authDatabaseUrl(env({ VERCEL_ENV: 'preview', DATABASE_URL: PROD, BOOKSHELF_DATABASE_URL: prodEndpoint }))
+    ).toThrow(/production database/);
+  });
+
+  it('fails clearly when no database is configured', () => {
+    expect(() => authDatabaseUrl(env({}))).toThrow(/DATABASE_URL environment variable is not set/);
   });
 });
