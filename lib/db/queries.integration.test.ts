@@ -40,6 +40,9 @@ import {
   deleteOAuthAccessTokensForUser,
   getAdminAttribution,
   getAdminRecentUsers,
+  getAdminPeriodSummary,
+  getAdminSignupSeries,
+  getAdminViewSeries,
 } from './queries';
 
 let counter = 0;
@@ -373,6 +376,94 @@ describe('queries against a real database', () => {
         await getTestDatabase().query<{ n: number }>('SELECT COUNT(*)::int AS n FROM shelf_view_daily')
       ).rows[0].n;
       expect(count).toBe(0);
+    });
+  });
+
+  describe('admin metrics over a period', () => {
+    const DAY_MS = 24 * 60 * 60 * 1000;
+
+    beforeEach(async () => {
+      await getTestDatabase().exec('DELETE FROM shelf_view_daily');
+    });
+
+    async function backdate(userId: string, daysAgo: number) {
+      await getTestDatabase().query(
+        "UPDATE users SET created_at = NOW() - make_interval(days => $2), last_seen_at = NULL WHERE id = $1",
+        [userId, daysAgo]
+      );
+    }
+
+    it('getAdminPeriodSummary counts this period against the one before', async () => {
+      const before = await getAdminPeriodSummary(30);
+
+      const fresh = await createTestUser();
+      const shelf = await createTestShelf(fresh.id, { isPublic: true });
+      for (let i = 0; i < 3; i++) await createItem(shelf.id, book(`Book ${i}`, i), fresh.id);
+      await getTestDatabase().query('UPDATE users SET last_seen_at = NOW() WHERE id = $1', [fresh.id]);
+      const older = await createTestUser();
+      await backdate(older.id, 40);
+      const ancient = await createTestUser();
+      await backdate(ancient.id, 100);
+
+      await recordShelfView(shelf.share_token, 'shelf');
+      await recordShelfView(shelf.share_token, 'embed', 'blog.example');
+      await getTestDatabase().query(
+        "INSERT INTO shelf_view_daily (shelf_id, day, surface, embed_host, views) VALUES ($1, CURRENT_DATE - 40, 'shelf', '', 5)",
+        [shelf.id]
+      );
+
+      const after = await getAdminPeriodSummary(30);
+
+      expect(after.total_users - before.total_users).toBe(3);
+      expect(after.signups - before.signups).toBe(1);
+      expect(after.previous_signups - before.previous_signups).toBe(1);
+      expect(after.activated_signups - before.activated_signups).toBe(1);
+      expect(after.activated_users - before.activated_users).toBe(1);
+      expect(after.active_users - before.active_users).toBe(1);
+      expect(after.shelf_views).toBe(2);
+      expect(after.previous_shelf_views).toBe(5);
+    });
+
+    it('getAdminSignupSeries returns every day of the period, empty ones included', async () => {
+      const before = await getAdminSignupSeries(7, 'day');
+      await createTestUser();
+      const series = await getAdminSignupSeries(7, 'day');
+
+      expect(series).toHaveLength(7);
+      for (let i = 1; i < series.length; i++) {
+        expect(new Date(series[i].bucket_start).getTime() - new Date(series[i - 1].bucket_start).getTime()).toBe(DAY_MS);
+      }
+      const total = (rows: typeof series) => rows.reduce((sum, b) => sum + b.email + b.google, 0);
+      expect(total(series) - total(before)).toBe(1);
+      expect(series[6].email + series[6].google).toBeGreaterThan(0);
+    });
+
+    it('getAdminSignupSeries groups a longer period into whole weeks covering it', async () => {
+      const series = await getAdminSignupSeries(30, 'week');
+
+      expect(series.length).toBeGreaterThanOrEqual(5);
+      expect(series.length).toBeLessThanOrEqual(6);
+      expect(new Date(series[0].bucket_start).getTime()).toBeLessThanOrEqual(Date.now() - 29 * DAY_MS);
+      for (let i = 1; i < series.length; i++) {
+        expect(new Date(series[i].bucket_start).getTime() - new Date(series[i - 1].bucket_start).getTime()).toBe(7 * DAY_MS);
+      }
+    });
+
+    it('getAdminViewSeries puts views in their day and fills the rest with zeros', async () => {
+      const me = await createTestUser();
+      const shelf = await createTestShelf(me.id, { isPublic: true });
+      await getTestDatabase().query(
+        "INSERT INTO shelf_view_daily (shelf_id, day, surface, embed_host, views) VALUES ($1, CURRENT_DATE - 3, 'embed', 'blog.example', 10), ($1, CURRENT_DATE - 20, 'shelf', '', 4)",
+        [shelf.id]
+      );
+      await recordShelfView(shelf.share_token, 'shelf');
+
+      const series = await getAdminViewSeries(7, 'day');
+
+      expect(series).toHaveLength(7);
+      expect(series.map((b) => [b.shelf, b.embed])).toEqual([
+        [0, 0], [0, 0], [0, 0], [0, 10], [0, 0], [0, 0], [1, 0],
+      ]);
     });
   });
 

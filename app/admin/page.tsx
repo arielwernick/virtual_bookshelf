@@ -1,18 +1,14 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getAdminUser } from '@/lib/utils/admin';
 import {
-  getAdminOverview,
-  getAdminWeeklySignups,
-  getAdminAttribution,
-  getAdminRecentUsers,
-  getAdminViewStats,
-  getAdminTopShelves,
-  getAdminEmbedHosts,
   ACTIVATION_ITEM_THRESHOLD,
-} from '@/lib/db/queries';
-import { classifyAttribution } from '@/lib/utils/attribution';
-import type { AdminAttributionRow } from '@/lib/types/shelf';
+  ADMIN_PERIODS,
+  getAdminDashboard,
+  parseAdminPeriod,
+} from '@/lib/admin/metrics';
+import type { AdminPeriod, MetricComparison } from '@/lib/types/shelf';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,56 +17,20 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const ATTRIBUTION_DAYS = 90;
-const VIEW_DAYS = 30;
-
-function summarizeChannels(rows: AdminAttributionRow[]): { channel: string; count: number }[] {
-  const totals = new Map<string, number>();
-  for (const row of rows) {
-    const channel = classifyAttribution(row.first_referrer, row.utm_source, row.tracked);
-    totals.set(channel, (totals.get(channel) || 0) + row.count);
-  }
-  return [...totals.entries()]
-    .map(([channel, count]) => ({ channel, count }))
-    .sort((a, b) => b.count - a.count);
-}
-
-/**
- * Where tracked signups first landed, with the channel that sent most of
- * them there. Signups from before landing pages were recorded are left out.
- */
-function summarizeLandingPages(
-  rows: AdminAttributionRow[]
-): { path: string; count: number; topChannel: string }[] {
-  const pages = new Map<string, { count: number; channels: Map<string, number> }>();
-  for (const row of rows) {
-    if (!row.tracked || !row.first_landing_path) continue;
-    const page = pages.get(row.first_landing_path) ?? { count: 0, channels: new Map() };
-    const channel = classifyAttribution(row.first_referrer, row.utm_source, row.tracked);
-    page.count += row.count;
-    page.channels.set(channel, (page.channels.get(channel) || 0) + row.count);
-    pages.set(row.first_landing_path, page);
-  }
-  return [...pages.entries()]
-    .map(([path, { count, channels }]) => ({
-      path,
-      count,
-      topChannel: [...channels.entries()].sort((a, b) => b[1] - a[1])[0][0],
-    }))
-    .sort((a, b) => b.count - a.count);
-}
-
 function formatDate(value: Date | string | null): string {
   if (!value) return '—';
   return new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-function percent(part: number, whole: number): string {
-  if (!whole) return '0%';
-  return `${Math.round((part / whole) * 100)}%`;
+function formatBucket(value: Date | string): string {
+  return new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
-function StatTile({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
+function percent(fraction: number | null): string {
+  return fraction === null ? '—' : `${Math.round(fraction * 100)}%`;
+}
+
+function StatTile({ label, value, hint }: { label: string; value: string | number; hint?: React.ReactNode }) {
   return (
     <div className="rounded-lg border border-gray-200 dark:border-gray-800 p-4">
       <div className="text-sm text-gray-500 dark:text-gray-400">{label}</div>
@@ -80,70 +40,121 @@ function StatTile({ label, value, hint }: { label: string; value: string | numbe
   );
 }
 
-export default async function AdminPage() {
+/** "▲ 25% vs previous 30 days", or the previous value when there is no rate. */
+function Change({ metric, days }: { metric: MetricComparison; days: number }) {
+  if (metric.change === null) {
+    return <span>{metric.previous} in the previous {days} days</span>;
+  }
+  const rounded = Math.round(metric.change * 100);
+  const tone =
+    rounded > 0
+      ? 'text-emerald-700 dark:text-emerald-400'
+      : rounded < 0
+        ? 'text-red-700 dark:text-red-400'
+        : '';
+  const arrow = rounded > 0 ? '▲' : rounded < 0 ? '▼' : '';
+  return (
+    <span>
+      <span className={tone}>
+        {arrow} {Math.abs(rounded)}%
+      </span>{' '}
+      vs previous {days} days
+    </span>
+  );
+}
+
+function PeriodPicker({ current }: { current: AdminPeriod }) {
+  return (
+    <nav aria-label="Period" className="inline-flex rounded-lg border border-gray-200 dark:border-gray-800 p-0.5 text-sm">
+      {(Object.keys(ADMIN_PERIODS) as AdminPeriod[]).map((period) => (
+        <Link
+          key={period}
+          href={`/admin?period=${period}`}
+          aria-current={period === current ? 'page' : undefined}
+          className={
+            period === current
+              ? 'rounded-md bg-gray-900 px-3 py-1 text-white dark:bg-gray-100 dark:text-gray-900'
+              : 'rounded-md px-3 py-1 text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
+          }
+        >
+          {period}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+interface AdminPageProps {
+  searchParams: Promise<{ period?: string | string[] }>;
+}
+
+export default async function AdminPage({ searchParams }: AdminPageProps) {
   const admin = await getAdminUser();
   if (!admin) notFound();
 
-  const [overview, weekly, attribution, recentUsers, weeklyViews, topShelves, embedHosts] = await Promise.all([
-    getAdminOverview(),
-    getAdminWeeklySignups(12),
-    getAdminAttribution(ATTRIBUTION_DAYS),
-    getAdminRecentUsers(50),
-    getAdminViewStats(12),
-    getAdminTopShelves(VIEW_DAYS, 10),
-    getAdminEmbedHosts(VIEW_DAYS, 10),
-  ]);
+  const period = parseAdminPeriod((await searchParams).period);
+  const { days, label } = ADMIN_PERIODS[period];
+  const { pulse, signups, acquisition, reach, recent_users: recentUsers } = await getAdminDashboard(period);
 
-  const channels = summarizeChannels(attribution);
-  const channelTotal = channels.reduce((sum, c) => sum + c.count, 0);
-  const landingPages = summarizeLandingPages(attribution);
-  const maxWeekly = Math.max(1, ...weekly.map((w) => w.email + w.google));
-  const maxWeeklyViews = Math.max(1, ...weeklyViews.map((w) => w.shelf + w.embed));
+  const signupTotal = signups.trend.reduce((sum, b) => sum + b.email + b.google, 0);
+  const viewTotal = reach.trend.reduce((sum, b) => sum + b.shelf + b.embed, 0);
+  const maxSignups = Math.max(1, ...signups.trend.map((b) => b.email + b.google));
+  const maxViews = Math.max(1, ...reach.trend.map((b) => b.shelf + b.embed));
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 space-y-10">
-      <header>
-        <h1 className="text-2xl font-semibold">Admin</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400">Signups, acquisition, activation, and shelf views.</p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">Admin</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            {label}: signups, acquisition, activation, and shelf views.
+          </p>
+        </div>
+        <PeriodPicker current={period} />
       </header>
 
-      <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <StatTile label="Total users" value={overview.total_users} />
-        <StatTile label="New (7d)" value={overview.new_users_7d} />
-        <StatTile label="New (30d)" value={overview.new_users_30d} />
-        <StatTile label="Active (7d)" value={overview.active_users_7d} />
-        <StatTile label="Active (30d)" value={overview.active_users_30d} />
+      <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
         <StatTile
-          label="Activated"
-          value={percent(overview.activated_users, overview.total_users)}
-          hint={`${overview.activated_users} with a ${ACTIVATION_ITEM_THRESHOLD}+ item shelf`}
+          label="Total users"
+          value={pulse.total_users}
+          hint={`${pulse.activated_users} activated all time`}
+        />
+        <StatTile label="Signups" value={pulse.signups.current} hint={<Change metric={pulse.signups} days={days} />} />
+        <StatTile label="Active users" value={pulse.active_users} hint={`Seen in the last ${days} days`} />
+        <StatTile
+          label="Activation"
+          value={percent(pulse.activation.rate)}
+          hint={`${pulse.activation.activated} of ${pulse.activation.signups} signups have a ${ACTIVATION_ITEM_THRESHOLD}+ item shelf`}
+        />
+        <StatTile
+          label="Shelf views"
+          value={pulse.shelf_views.current}
+          hint={<Change metric={pulse.shelf_views} days={days} />}
         />
       </section>
 
       <div className="grid gap-8 lg:grid-cols-2">
         <section>
-          <h2 className="text-lg font-semibold mb-3">Signups per week</h2>
-          {weekly.length === 0 ? (
-            <p className="text-sm text-gray-500">No signups in the last 12 weeks.</p>
+          <h2 className="text-lg font-semibold mb-3">Signups per {signups.bucket}</h2>
+          {signupTotal === 0 ? (
+            <p className="text-sm text-gray-500">No signups in the last {days} days.</p>
           ) : (
             <div className="space-y-1.5">
-              {weekly.map((w) => {
-                const total = w.email + w.google;
+              {signups.trend.map((b) => {
+                const total = b.email + b.google;
                 return (
-                  <div key={String(w.week)} className="flex items-center gap-3 text-sm">
-                    <div className="w-20 shrink-0 text-gray-500 dark:text-gray-400">
-                      {new Date(w.week).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                    </div>
+                  <div key={String(b.bucket_start)} className="flex items-center gap-3 text-sm">
+                    <div className="w-20 shrink-0 text-gray-500 dark:text-gray-400">{formatBucket(b.bucket_start)}</div>
                     <div className="flex-1 flex h-4 rounded overflow-hidden bg-gray-100 dark:bg-gray-900">
                       <div
                         className="bg-blue-500"
-                        style={{ width: `${(w.google / maxWeekly) * 100}%` }}
-                        title={`Google: ${w.google}`}
+                        style={{ width: `${(b.google / maxSignups) * 100}%` }}
+                        title={`Google: ${b.google}`}
                       />
                       <div
                         className="bg-emerald-500"
-                        style={{ width: `${(w.email / maxWeekly) * 100}%` }}
-                        title={`Email: ${w.email}`}
+                        style={{ width: `${(b.email / maxSignups) * 100}%` }}
+                        title={`Email: ${b.email}`}
                       />
                     </div>
                     <div className="w-8 text-right tabular-nums">{total}</div>
@@ -163,18 +174,18 @@ export default async function AdminPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold mb-3">Where signups came from ({ATTRIBUTION_DAYS}d)</h2>
-          {channels.length === 0 ? (
-            <p className="text-sm text-gray-500">No signups yet.</p>
+          <h2 className="text-lg font-semibold mb-3">Where signups came from</h2>
+          {acquisition.channels.length === 0 ? (
+            <p className="text-sm text-gray-500">No signups in the last {days} days.</p>
           ) : (
             <table className="w-full text-sm">
               <tbody>
-                {channels.map((c) => (
+                {acquisition.channels.map((c) => (
                   <tr key={c.channel} className="border-b border-gray-100 dark:border-gray-900">
                     <td className="py-1.5">{c.channel}</td>
                     <td className="py-1.5 text-right tabular-nums">{c.count}</td>
                     <td className="py-1.5 w-14 text-right tabular-nums text-gray-500 dark:text-gray-400">
-                      {percent(c.count, channelTotal)}
+                      {percent(c.share)}
                     </td>
                   </tr>
                 ))}
@@ -183,17 +194,17 @@ export default async function AdminPage() {
           )}
 
           <h3 className="text-sm font-semibold mt-6 mb-2">First page they landed on</h3>
-          {landingPages.length === 0 ? (
+          {acquisition.landing_pages.length === 0 ? (
             <p className="text-sm text-gray-500">
               No landing pages recorded yet. They are recorded for signups from now on.
             </p>
           ) : (
             <table className="w-full text-sm">
               <tbody>
-                {landingPages.map((page) => (
+                {acquisition.landing_pages.map((page) => (
                   <tr key={page.path} className="border-b border-gray-100 dark:border-gray-900">
                     <td className="py-1.5 font-mono text-xs break-all">{page.path}</td>
-                    <td className="py-1.5 px-2 text-gray-500 dark:text-gray-400">{page.topChannel}</td>
+                    <td className="py-1.5 px-2 text-gray-500 dark:text-gray-400">{page.top_channel}</td>
                     <td className="py-1.5 text-right tabular-nums">{page.count}</td>
                   </tr>
                 ))}
@@ -205,28 +216,26 @@ export default async function AdminPage() {
 
       <div className="grid gap-8 lg:grid-cols-2">
         <section>
-          <h2 className="text-lg font-semibold mb-3">Shelf views per week</h2>
-          {weeklyViews.length === 0 ? (
-            <p className="text-sm text-gray-500">No shelf views in the last 12 weeks.</p>
+          <h2 className="text-lg font-semibold mb-3">Shelf views per {reach.bucket}</h2>
+          {viewTotal === 0 ? (
+            <p className="text-sm text-gray-500">No shelf views in the last {days} days.</p>
           ) : (
             <div className="space-y-1.5">
-              {weeklyViews.map((w) => {
-                const total = w.shelf + w.embed;
+              {reach.trend.map((b) => {
+                const total = b.shelf + b.embed;
                 return (
-                  <div key={String(w.week)} className="flex items-center gap-3 text-sm">
-                    <div className="w-20 shrink-0 text-gray-500 dark:text-gray-400">
-                      {new Date(w.week).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                    </div>
+                  <div key={String(b.bucket_start)} className="flex items-center gap-3 text-sm">
+                    <div className="w-20 shrink-0 text-gray-500 dark:text-gray-400">{formatBucket(b.bucket_start)}</div>
                     <div className="flex-1 flex h-4 rounded overflow-hidden bg-gray-100 dark:bg-gray-900">
                       <div
                         className="bg-violet-500"
-                        style={{ width: `${(w.shelf / maxWeeklyViews) * 100}%` }}
-                        title={`Shelf page: ${w.shelf}`}
+                        style={{ width: `${(b.shelf / maxViews) * 100}%` }}
+                        title={`Shelf page: ${b.shelf}`}
                       />
                       <div
                         className="bg-amber-500"
-                        style={{ width: `${(w.embed / maxWeeklyViews) * 100}%` }}
-                        title={`Embed: ${w.embed}`}
+                        style={{ width: `${(b.embed / maxViews) * 100}%` }}
+                        title={`Embed: ${b.embed}`}
                       />
                     </div>
                     <div className="w-12 text-right tabular-nums">{total}</div>
@@ -246,9 +255,9 @@ export default async function AdminPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold mb-3">Top embedding sites ({VIEW_DAYS}d)</h2>
-          {embedHosts.length === 0 ? (
-            <p className="text-sm text-gray-500">No embed views yet.</p>
+          <h2 className="text-lg font-semibold mb-3">Top embedding sites</h2>
+          {reach.embed_hosts.length === 0 ? (
+            <p className="text-sm text-gray-500">No embed views in the last {days} days.</p>
           ) : (
             <table className="w-full text-sm">
               <thead className="text-left text-gray-500 dark:text-gray-400">
@@ -259,7 +268,7 @@ export default async function AdminPage() {
                 </tr>
               </thead>
               <tbody>
-                {embedHosts.map((h) => (
+                {reach.embed_hosts.map((h) => (
                   <tr key={h.embed_host} className="border-b border-gray-100 dark:border-gray-900">
                     <td className="py-1.5 pr-4 break-all">{h.embed_host}</td>
                     <td className="py-1.5 pr-4 text-right tabular-nums">{h.shelf_count}</td>
@@ -273,9 +282,9 @@ export default async function AdminPage() {
       </div>
 
       <section>
-        <h2 className="text-lg font-semibold mb-3">Top shelves ({VIEW_DAYS}d)</h2>
-        {topShelves.length === 0 ? (
-          <p className="text-sm text-gray-500">No shelf views yet.</p>
+        <h2 className="text-lg font-semibold mb-3">Top shelves</h2>
+        {reach.top_shelves.length === 0 ? (
+          <p className="text-sm text-gray-500">No shelf views in the last {days} days.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -289,7 +298,7 @@ export default async function AdminPage() {
                 </tr>
               </thead>
               <tbody>
-                {topShelves.map((s) => (
+                {reach.top_shelves.map((s) => (
                   <tr key={s.shelf_id} className="border-b border-gray-100 dark:border-gray-900">
                     <td className="py-2 pr-4">
                       {s.is_public ? (
@@ -352,7 +361,7 @@ export default async function AdminPage() {
                   <td className="py-2 pr-4 whitespace-nowrap">{formatDate(u.created_at)}</td>
                   <td className="py-2 pr-4 capitalize">{u.signup_method}</td>
                   <td className="py-2 pr-4">
-                    {classifyAttribution(u.first_referrer, u.utm_source, u.tracked)}
+                    {u.channel}
                     {u.first_landing_path && (
                       <div className="font-mono text-xs text-gray-500 dark:text-gray-400 break-all">
                         {u.first_landing_path}

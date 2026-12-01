@@ -25,12 +25,12 @@ import {
   updateUserTitle,
   touchUserLastSeen,
   // Admin queries
-  getAdminOverview,
-  getAdminWeeklySignups,
+  getAdminPeriodSummary,
+  getAdminSignupSeries,
   getAdminAttribution,
   getAdminRecentUsers,
   recordShelfView,
-  getAdminViewStats,
+  getAdminViewSeries,
   getAdminTopShelves,
   getAdminEmbedHosts,
   // Shelf queries
@@ -1021,26 +1021,29 @@ describe('Admin Queries', () => {
     vi.mocked(sql).mockReset();
   });
 
-  it('getAdminOverview returns the single stats row', async () => {
+  it('getAdminPeriodSummary passes the period and the period before it', async () => {
     const stats = {
       total_users: 10,
-      new_users_7d: 2,
-      new_users_30d: 5,
-      active_users_7d: 3,
-      active_users_30d: 6,
       activated_users: 4,
+      signups: 3,
+      previous_signups: 2,
+      activated_signups: 1,
+      active_users: 6,
+      shelf_views: 40,
+      previous_shelf_views: 20,
     };
     vi.mocked(sql).mockResolvedValueOnce([stats]);
 
-    expect(await getAdminOverview()).toEqual(stats);
+    expect(await getAdminPeriodSummary(30)).toEqual(stats);
+    expect(vi.mocked(sql).mock.calls[0].slice(1)).toEqual([3, 30, 60, 30, 30, 60]);
   });
 
-  it('getAdminWeeklySignups passes the week window', async () => {
+  it('getAdminSignupSeries passes the bucket, window and step', async () => {
     vi.mocked(sql).mockResolvedValueOnce([]);
 
-    await getAdminWeeklySignups(12);
+    await getAdminSignupSeries(30, 'week');
 
-    expect(vi.mocked(sql).mock.calls[0].slice(1)).toEqual([11]);
+    expect(vi.mocked(sql).mock.calls[0].slice(1)).toEqual(['week', 29, 'week', 7, 'week']);
   });
 
   it('getAdminAttribution passes the day window and returns rows', async () => {
@@ -1080,12 +1083,12 @@ describe('Admin Queries', () => {
     expect(vi.mocked(sql).mock.calls[0].slice(1)).toEqual(['shelf', '', 'tok12345']);
   });
 
-  it('getAdminViewStats passes the week window and returns rows', async () => {
-    const rows = [{ week: new Date('2026-10-26'), shelf: 4, embed: 2 }];
+  it('getAdminViewSeries passes the bucket, window and step', async () => {
+    const rows = [{ bucket_start: new Date('2026-10-26'), shelf: 4, embed: 2 }];
     vi.mocked(sql).mockResolvedValueOnce(rows);
 
-    expect(await getAdminViewStats(12)).toEqual(rows);
-    expect(vi.mocked(sql).mock.calls[0].slice(1)).toEqual([11]);
+    expect(await getAdminViewSeries(7, 'day')).toEqual(rows);
+    expect(vi.mocked(sql).mock.calls[0].slice(1)).toEqual(['day', 6, 'day', 1, 'day']);
   });
 
   it('getAdminTopShelves passes the day window and limit', async () => {
