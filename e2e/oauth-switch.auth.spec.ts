@@ -83,22 +83,13 @@ test.describe('connector consent page', () => {
     expect(returnTo.startsWith('/oauth/authorize?')).toBe(true);
     expect(new URL(returnTo, page.url()).searchParams.get('state')).toBe(connector.state);
 
-    // Sign in as B in the form, as a person would.
-    await page.getByLabel(/username/i).fill(SECOND_TEST_USER.username);
-    await page.getByLabel(/password/i).fill(SECOND_TEST_USER.password);
-    // Sign-in is rate limited (5 a minute per IP) and this run has signed in
-    // several times already. A limited form just stays on /login, so give it
-    // a pause and submit again rather than fail.
-    for (let attempt = 0; ; attempt++) {
-      await page.getByRole('button', { name: /^sign in$/i }).click();
-      try {
-        await page.waitForURL(/\/oauth\/authorize\?/, { timeout: 15_000 });
-        break;
-      } catch (error) {
-        if (attempt >= 2) throw error;
-        await page.waitForTimeout(30_000);
-      }
-    }
+    // Sign in as B, then follow returnTo as the login page would. Signed in
+    // through the API helper, not the form: sign-in is rate limited (5 a
+    // minute per IP), this run has already signed in several times, and the
+    // helper waits out a 429 where a limited form just stalls. The form's own
+    // returnTo handling is covered by app/login/LoginClient.test.tsx.
+    await authenticate(page.request, baseURL, SECOND_TEST_USER);
+    await page.goto(returnTo);
 
     // Back on the same consent page, now as B. Compare emails, not usernames:
     // "e2e-agent" is a prefix of "e2e-agent-b".
