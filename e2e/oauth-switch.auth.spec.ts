@@ -86,12 +86,24 @@ test.describe('connector consent page', () => {
     // Sign in as B in the form, as a person would.
     await page.getByLabel(/username/i).fill(SECOND_TEST_USER.username);
     await page.getByLabel(/password/i).fill(SECOND_TEST_USER.password);
-    await page.getByRole('button', { name: /^sign in$/i }).click();
+    // Sign-in is rate limited (5 a minute per IP) and this run has signed in
+    // several times already. A limited form just stays on /login, so give it
+    // a pause and submit again rather than fail.
+    for (let attempt = 0; ; attempt++) {
+      await page.getByRole('button', { name: /^sign in$/i }).click();
+      try {
+        await page.waitForURL(/\/oauth\/authorize\?/, { timeout: 15_000 });
+        break;
+      } catch (error) {
+        if (attempt >= 2) throw error;
+        await page.waitForTimeout(30_000);
+      }
+    }
 
-    // Back on the same consent page, now as B.
-    await page.waitForURL(/\/oauth\/authorize\?/);
-    await expect(account).toContainText(SECOND_TEST_USER.username);
-    await expect(account).not.toContainText(TEST_USER.username);
+    // Back on the same consent page, now as B. Compare emails, not usernames:
+    // "e2e-agent" is a prefix of "e2e-agent-b".
+    await expect(account).toContainText(SECOND_TEST_USER.email);
+    await expect(account).not.toContainText(TEST_USER.email);
     await page.getByRole('button', { name: 'Allow access' }).click();
 
     const params = await callback();
