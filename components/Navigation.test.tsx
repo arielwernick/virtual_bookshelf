@@ -3,8 +3,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { Navigation } from './Navigation';
 
 // Mock next/navigation
+let mockPathname = '/';
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/',
+  usePathname: () => mockPathname,
 }));
 
 describe('Navigation', () => {
@@ -62,6 +63,18 @@ describe('Navigation', () => {
       
       const logo = screen.getByTitle('Virtual Bookshelf');
       expect(logo).toHaveAttribute('href', '/');
+    });
+
+    it('shows the "Virtual Bookshelf" wordmark on other pages too (from sm up)', () => {
+      mockPathname = '/import';
+      try {
+        render(<Navigation />);
+        const wordmark = screen.getByText('Virtual Bookshelf');
+        expect(wordmark).toBeInTheDocument();
+        expect(wordmark.className).toContain('sm:inline');
+      } finally {
+        mockPathname = '/';
+      }
     });
 
     it('gives the logo link an accessible name', () => {
