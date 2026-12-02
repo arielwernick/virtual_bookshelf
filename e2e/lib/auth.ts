@@ -12,10 +12,23 @@ import path from 'node:path';
  * staging account instead of creating one locally.
  */
 
-export const TEST_USER = {
+export type TestUser = { username: string; email: string; password: string };
+
+export const TEST_USER: TestUser = {
   username: process.env.E2E_USERNAME ?? 'e2e-agent',
   email: process.env.E2E_EMAIL ?? 'e2e-agent@example.test',
   password: process.env.E2E_PASSWORD ?? 'e2e-agent-pw',
+};
+
+/**
+ * A second account, for flows that switch from one user to another (the
+ * connector consent page's "Not you?", issue #334). Derived from TEST_USER so
+ * one set of env overrides covers both.
+ */
+export const SECOND_TEST_USER: TestUser = {
+  username: `${TEST_USER.username}-b`,
+  email: TEST_USER.email.replace('@', '-b@'),
+  password: `${TEST_USER.password}-b`,
 };
 
 /** Persisted browser auth state, consumed by the `authenticated` project. */
@@ -23,7 +36,7 @@ export const STORAGE_STATE = path.join(__dirname, '..', '.auth', 'user.json');
 /** Seed metadata (e.g. the seeded shelf id) shared with the auth specs. */
 export const SEED_STATE = path.join(__dirname, '..', '.auth', 'seed.json');
 
-const SEEDED_SHELF_NAME = 'Agent Demo Shelf';
+export const SEEDED_SHELF_NAME = 'Agent Demo Shelf';
 
 const SEED_ITEMS = [
   { type: 'book', title: 'The Pragmatic Programmer', creator: 'Hunt & Thomas', rating: 5 },
@@ -38,17 +51,30 @@ export type SeedState = { shelfId: string; shareToken: string | null };
  * Idempotent: log in first, sign up if the account doesn't exist yet.
  * Better Auth checks the Origin header, so it is sent explicitly.
  */
-export async function authenticate(request: APIRequestContext, baseURL?: string): Promise<void> {
+export async function authenticate(
+  request: APIRequestContext,
+  baseURL?: string,
+  user: TestUser = TEST_USER
+): Promise<void> {
   const headers = baseURL ? { Origin: new URL(baseURL).origin } : undefined;
 
-  const login = await request.post('/api/auth/sign-in/username', {
-    data: { username: TEST_USER.username, password: TEST_USER.password },
-    headers,
-  });
-  if (login.ok()) return;
+  // Sign-in is rate limited (5 a minute per IP). CI signs in several times in a
+  // row, so a 429 means "wait", never "this user doesn't exist": signing up
+  // then would fail with "Username is already taken" and hide the real cause.
+  for (let attempt = 0; ; attempt++) {
+    const login = await request.post('/api/auth/sign-in/username', {
+      data: { username: user.username, password: user.password },
+      headers,
+    });
+    if (login.ok()) return;
+    if (login.status() !== 429) break;
+    expect(attempt, 'Sign-in still rate limited after waiting').toBeLessThan(2);
+    const retryAfter = Number(login.headers()['retry-after']) || 30;
+    await new Promise((resolve) => setTimeout(resolve, Math.min(retryAfter, 65) * 1000));
+  }
 
   const signup = await request.post('/api/auth/sign-up/email', {
-    data: { ...TEST_USER, name: '' },
+    data: { ...user, name: '' },
     headers,
   });
   expect(signup.ok(), `Signup failed: ${signup.status()} ${await signup.text()}`).toBeTruthy();
@@ -58,20 +84,23 @@ export async function authenticate(request: APIRequestContext, baseURL?: string)
  * Ensure the authenticated user owns a seeded shelf with items.
  * Reuses an existing seeded shelf if present so reruns don't pile up data.
  */
-export async function ensureSeededShelf(request: APIRequestContext): Promise<SeedState> {
+export async function ensureSeededShelf(
+  request: APIRequestContext,
+  shelfName: string = SEEDED_SHELF_NAME
+): Promise<SeedState> {
   const dashboardRes = await request.get('/api/shelf/dashboard');
   expect(dashboardRes.ok(), 'Could not load dashboard for seeding').toBeTruthy();
   const dashboard = await dashboardRes.json();
 
   const existing = (dashboard.data?.shelves ?? []).find(
-    (s: { name: string }) => s.name === SEEDED_SHELF_NAME,
+    (s: { name: string }) => s.name === shelfName,
   );
   if (existing) {
     return { shelfId: existing.id, shareToken: existing.share_token ?? null };
   }
 
   const createRes = await request.post('/api/shelf/create', {
-    data: { name: SEEDED_SHELF_NAME, description: 'Seeded for agent UI exploration.' },
+    data: { name: shelfName, description: 'Seeded for agent UI exploration.' },
   });
   expect(createRes.ok(), `Shelf create failed: ${await createRes.text()}`).toBeTruthy();
   const shelf = (await createRes.json()).data;

@@ -71,3 +71,33 @@ have the same guard (`MIGRATE_ALLOW_PROD=1`, `SEED_ALLOW_PROD=1`). Override the 
 
 Artifacts, saved auth state, and Playwright's own output are git-ignored — they
 are generated, not committed.
+
+## Connector (MCP) tests
+
+`oauth-switch.auth.spec.ts` checks the connector's consent page end to end
+(issue #334). It plays the AI client with the official MCP SDK
+(`e2e/lib/mcpClient.ts`): discovery, client registration, PKCE and the token
+exchange are the SDK's, the same code real clients use. Playwright drives the
+two pages in between, the consent page and login. The test:
+
+1. Opens `/oauth/authorize` signed in as `e2e-agent`, clicks "Not you?", and
+   signs in as `e2e-agent-b`.
+2. Allows, catches the redirect to `http://127.0.0.1:9/callback` (nothing
+   listens there), and checks `state` came back unchanged.
+3. Exchanges the code and calls `list_shelves`: the shelves must be B's.
+
+It also checks Deny and the page at phone width. It creates the second test
+user and a shelf named "E2E switch target" in the database the site uses.
+Google sign-in isn't covered: Google blocks scripted logins.
+
+```bash
+npm run e2e -- e2e/oauth-switch.auth.spec.ts                # local dev server
+PLAYWRIGHT_BASE_URL=<preview url> VERCEL_AUTOMATION_BYPASS_SECRET=<secret> \
+  npx playwright test --project=authenticated e2e/oauth-switch.auth.spec.ts
+```
+
+CI runs it against every PR's preview (`.github/workflows/e2e-preview.yml`).
+
+To look at a connector change by hand, the MCP Inspector walks through the same
+handshake step by step: `npx @modelcontextprotocol/inspector`, then connect to
+`<preview url>/api/mcp/mcp`.

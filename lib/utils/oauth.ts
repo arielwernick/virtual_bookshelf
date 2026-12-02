@@ -12,8 +12,20 @@ export const OAUTH_SCOPE = 'shelves:read shelves:write';
 export const AUTHORIZATION_CODE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 export const ACCESS_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
-export function getOAuthIssuer(): string {
-  return process.env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.app';
+/**
+ * The site's own address as the connector announces it: the OAuth issuer and
+ * the MCP resource URL clients check. It must be the address the client
+ * connected to, or the MCP SDK refuses the server.
+ *
+ * On a Vercel preview that is the deployment's own URL (VERCEL_URL), since
+ * every preview has a different address and NEXT_PUBLIC_BASE_URL can't match
+ * them all. Production and local development use NEXT_PUBLIC_BASE_URL.
+ */
+export function getOAuthIssuer(env: NodeJS.ProcessEnv = process.env): string {
+  if (env.VERCEL_ENV === 'preview' && env.VERCEL_URL) {
+    return `https://${env.VERCEL_URL}`;
+  }
+  return env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.app';
 }
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -78,4 +90,28 @@ export function isAllowedRedirectUri(uri: string): boolean {
     return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
   }
   return false;
+}
+
+/** The authorize request's own parameters, as the consent page receives them. */
+export type AuthorizeRequestParams = Record<string, string | string[] | undefined>;
+
+/**
+ * The consent page's own path with the same request, so a sign-in (or a
+ * switch to another account) comes back to exactly this request. Every
+ * parameter is kept as given, in order, so `state` and `code_challenge` reach
+ * the client unchanged. Array values (a repeated parameter) keep only the
+ * first, as the page itself reads them.
+ */
+export function authorizeReturnPath(params: AuthorizeRequestParams): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    const single = Array.isArray(value) ? value[0] : value;
+    if (single !== undefined) query.append(key, single);
+  }
+  return `/oauth/authorize?${query}`;
+}
+
+/** The login page, set to return to this authorize request afterwards. */
+export function loginUrlForAuthorize(params: AuthorizeRequestParams): string {
+  return `/login?returnTo=${encodeURIComponent(authorizeReturnPath(params))}`;
 }

@@ -1,12 +1,13 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/session';
 import { getOAuthClientByClientId } from '@/lib/db/queries';
-import { OAUTH_SCOPE } from '@/lib/utils/oauth';
+import { OAUTH_SCOPE, loginUrlForAuthorize } from '@/lib/utils/oauth';
+import { SwitchAccountButton } from '@/components/oauth/SwitchAccountButton';
 
 export const metadata = { title: 'Authorize application' };
 export const dynamic = 'force-dynamic';
 
-interface AuthorizeParams {
+type AuthorizeParams = {
   response_type?: string;
   client_id?: string;
   redirect_uri?: string;
@@ -14,7 +15,7 @@ interface AuthorizeParams {
   code_challenge?: string;
   code_challenge_method?: string;
   scope?: string;
-}
+};
 
 function ErrorCard({ message }: { message: string }) {
   return (
@@ -79,13 +80,20 @@ export default async function AuthorizePage({
     errorRedirect('invalid_request');
   }
 
+  // Signing in, or switching to another account, comes back to this same
+  // request, with state and code_challenge unchanged.
+  const loginUrl = loginUrlForAuthorize(params);
+
   const session = await getCurrentUser();
   if (!session || !session.userId) {
-    const query = new URLSearchParams(
-      Object.entries(params).filter(([, v]) => v !== undefined) as [string, string][]
-    );
-    redirect(`/login?returnTo=${encodeURIComponent(`/oauth/authorize?${query}`)}`);
+    redirect(loginUrl);
   }
+
+  // Which account the connection will be made for, said plainly: the beta
+  // tester connected the wrong one because this was small gray text.
+  const accountName = session!.username || session!.email || 'your account';
+  const accountDetail = session!.username && session!.email ? session!.email : null;
+  const initial = accountName.charAt(0).toUpperCase();
 
   const clientName = client.client_name || 'An application';
   const denyUrl = new URL(redirect_uri);
@@ -95,12 +103,33 @@ export default async function AuthorizePage({
   return (
     <main className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
       <div className="max-w-md w-full bg-white rounded-xl shadow p-8">
-        <h1 className="text-xl font-semibold text-gray-900 mb-1">
+        <h1 className="text-xl font-semibold text-gray-900 mb-4">
           {clientName} wants access to your bookshelf
         </h1>
-        <p className="text-sm text-gray-500 mb-6">
-          Signed in as {session!.email || session!.username || 'your account'}
-        </p>
+
+        <section
+          aria-label="Account being connected"
+          className="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4"
+        >
+          <p className="text-xs font-medium uppercase tracking-wide text-gray-500 mb-2">
+            Connecting this account
+          </p>
+          <div className="flex items-center gap-3 mb-3">
+            <span
+              aria-hidden
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-900 text-white font-semibold"
+            >
+              {initial}
+            </span>
+            <div className="min-w-0">
+              <p className="font-semibold text-gray-900 truncate">{accountName}</p>
+              {accountDetail && (
+                <p className="text-sm text-gray-600 truncate">{accountDetail}</p>
+              )}
+            </div>
+          </div>
+          <SwitchAccountButton loginUrl={loginUrl} />
+        </section>
 
         <ul className="mb-8 space-y-2 text-sm text-gray-700">
           <li className="flex items-start gap-2">
@@ -109,7 +138,7 @@ export default async function AuthorizePage({
           </li>
           <li className="flex items-start gap-2">
             <span aria-hidden>✓</span>
-            Create shelves and add, edit, or remove items
+            Create shelves and add, rate or remove items
           </li>
         </ul>
 
