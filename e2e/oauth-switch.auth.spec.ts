@@ -26,15 +26,18 @@ import { CALLBACK_URL, listShelfNames, startConnectorAuthorization } from './lib
 
 const B_SHELF = 'E2E switch target';
 
-/** Catch the redirect to the test client's callback and return its query. */
+/**
+ * Catch the browser's request to the test client's callback and return its
+ * query. Waits for the request event rather than page.route(): after "Allow"
+ * the callback is reached through a 303 redirect, and page.route() only sees
+ * the first URL of a redirect chain, so it never fired there. Nothing listens
+ * on the callback address, so the navigation itself then fails, harmlessly.
+ */
 async function catchCallback(page: Page): Promise<() => Promise<URLSearchParams>> {
-  let resolve!: (params: URLSearchParams) => void;
-  const caught = new Promise<URLSearchParams>((r) => (resolve = r));
-  await page.route(`${CALLBACK_URL}**`, async (route) => {
-    resolve(new URL(route.request().url()).searchParams);
-    await route.fulfill({ status: 200, contentType: 'text/plain', body: 'callback caught' });
+  const request = page.waitForRequest((req) => req.url().startsWith(CALLBACK_URL), {
+    timeout: 60_000,
   });
-  return () => caught;
+  return async () => new URL((await request).url()).searchParams;
 }
 
 test.describe('connector consent page', () => {
