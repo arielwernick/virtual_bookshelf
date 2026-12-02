@@ -3,6 +3,13 @@
 import { useState, useCallback, ReactNode } from 'react';
 import { ItemModal } from '@/components/shelf/ItemModal';
 import { Item } from '@/lib/types/shelf';
+import { ShelfGridStatic } from '@/components/shelf/ShelfGridStatic';
+import {
+  ShelfFilterTabs,
+  effectiveShelfFilter,
+  filterShelfItems,
+  type ShelfFilter,
+} from '@/components/shelf/ShelfFilterTabs';
 
 interface SharedShelfInteractiveProps {
   items: Item[];
@@ -21,6 +28,8 @@ interface SharedShelfInteractiveProps {
  */
 export function SharedShelfInteractive({ items, children }: SharedShelfInteractiveProps) {
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
+  const [chosenFilter, setChosenFilter] = useState<ShelfFilter>('all');
+  const filter = effectiveShelfFilter(items, chosenFilter);
 
   // Use event delegation to handle clicks on static item cards
   const handleClick = useCallback(
@@ -67,6 +76,9 @@ export function SharedShelfInteractive({ items, children }: SharedShelfInteracti
 
   return (
     <>
+      {/* Filter tabs for mixed shelves (#370). "All" shows the server-rendered
+          grid; a filter re-renders the same static grid with fewer items. */}
+      <ShelfFilterTabs items={items} selected={filter} onSelect={setChosenFilter} />
       {/* 
         Wrap children (server-rendered content) with click handling.
         Children are the static shelf grid - they become interactive
@@ -79,7 +91,7 @@ export function SharedShelfInteractive({ items, children }: SharedShelfInteracti
         role="region"
         aria-label="Interactive shelf - click items for details"
       >
-        {children}
+        {filter === 'all' ? children : <ShelfGridStatic items={filterShelfItems(items, filter)} />}
       </div>
 
       {/* Item Modal - client-only interactive component */}
