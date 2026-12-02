@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { useShelf } from '@/lib/contexts/ShelfContext';
 import { getSpotifyEmbed } from '@/lib/utils/spotifyEmbed';
 import { SpotifyPlayBadge } from './SpotifyPlayBadge';
+import { ITEM_TYPE_BADGE_LABELS } from '@/lib/constants/itemTypeLabels';
 
 interface ItemCardProps {
   item: Item;
@@ -125,9 +126,9 @@ export function ItemCard({ item }: ItemCardProps) {
         {!editMode && hasNotes && <NoteMarker />}
 
         {/* Type Badge */}
-        <div className="absolute top-1 right-1 sm:top-2 sm:right-2">
-          <span className={`px-1.5 py-0.5 sm:px-2 sm:py-1 text-[10px] sm:text-xs font-medium rounded-full ${badgeColor[item.type]}`}>
-            {item.type}
+        <div className="absolute top-1 right-1 sm:top-2 sm:right-2 max-w-[calc(100%-2.75rem)] sm:max-w-[calc(100%-3.5rem)]">
+          <span className={`block truncate px-1.5 py-0.5 sm:px-2 sm:py-1 text-[10px] sm:text-xs font-medium rounded-full ${badgeColor[item.type]}`}>
+            {ITEM_TYPE_BADGE_LABELS[item.type]}
           </span>
         </div>
 

@@ -100,7 +100,8 @@ describe('AddItemForm', () => {
       expect(screen.getByPlaceholderText(/search for podcasts/i)).toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: 'Music' }));
-      expect(screen.getByPlaceholderText(/search for musics/i)).toBeInTheDocument();
+      expect(screen.getByPlaceholderText(/search for albums/i)).toBeInTheDocument();
+      expect(screen.queryByPlaceholderText(/musics/i)).not.toBeInTheDocument();
     });
   });
 
@@ -328,7 +329,7 @@ describe('AddItemForm', () => {
       );
 
       await user.click(screen.getByRole('button', { name: 'Music' }));
-      await user.type(screen.getByPlaceholderText(/search for musics/i), 'beatles');
+      await user.type(screen.getByPlaceholderText(/search for albums/i), 'beatles');
       await user.click(screen.getByRole('button', { name: 'Search' }));
 
       await waitFor(() => {
