@@ -19,6 +19,13 @@ export const metadata: Metadata = {
     siteName: 'Virtual Bookshelf',
     images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual Bookshelf guides' }],
   },
+  // Without this, twitter:* falls back to the homepage text in app/layout.tsx
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Virtual Bookshelf Guides',
+    description,
+    images: [`${baseUrl}/api/og/landing`],
+  },
 };
 
 const jsonLd = breadcrumbJsonLd([
@@ -58,6 +65,18 @@ export default function GuidesPage() {
             </li>
           ))}
         </ul>
+
+        <section className="mt-14 text-center">
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 tracking-tight">
+            Ready to make your own?
+          </h2>
+          <Link
+            href="/signup"
+            className="mt-6 inline-block px-8 py-3.5 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-all font-medium text-lg shadow-md hover:shadow-lg"
+          >
+            Create your shelf — free
+          </Link>
+        </section>
       </main>
 
       <GuideFooter />

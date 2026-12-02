@@ -48,6 +48,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       siteName: 'Virtual Bookshelf',
       images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: guide.question }],
     },
+    // Without this, twitter:* falls back to the homepage text in app/layout.tsx
+    twitter: {
+      card: 'summary_large_image',
+      title: guide.question,
+      description: guide.description,
+      images: [`${baseUrl}/api/og/landing`],
+    },
   };
 }
 
