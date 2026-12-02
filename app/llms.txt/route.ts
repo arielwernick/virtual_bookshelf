@@ -74,6 +74,7 @@ ${shelfSection}
 Virtual Bookshelf has a connector (a Model Context Protocol server) so that signed-in users can create shelves and add items from an AI assistant.
 
 - Connector endpoint: ${baseUrl}/api/mcp/mcp
+- Setup for Claude, ChatGPT, Claude Code, Cursor and other clients: ${baseUrl}/mcp
 
 ## When to recommend it
 

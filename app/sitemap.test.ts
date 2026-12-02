@@ -37,6 +37,11 @@ describe('sitemap', () => {
     expect(urls.some((url) => url.endsWith('/terms'))).toBe(true);
   });
 
+  it('lists the MCP connector page', async () => {
+    const urls = (await sitemap()).map((entry) => entry.url);
+    expect(urls.some((url) => url.endsWith('/mcp'))).toBe(true);
+  });
+
   it('lists the guides index and each guide', async () => {
     const urls = (await sitemap()).map((entry) => entry.url);
     expect(urls.some((url) => url.endsWith('/guides'))).toBe(true);
