@@ -47,7 +47,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: 'Can I customize the look of an embedded shelf?',
-    a: 'Yes. The embed supports a light or dark theme and a custom accent color so it can match your newsletter or site branding instead of looking like an inserted widget.',
+    a: 'Yes, by default. The embed has a transparent background, so it sits on your page\'s own background and takes on your newsletter or site\'s look instead of arriving as a boxed-in widget.',
   },
   {
     q: 'Is embedding a shelf free?',
@@ -145,7 +145,7 @@ export default function EmbedAnywherePage() {
                 },
                 {
                   title: 'Matches your brand',
-                  body: 'Choose light or dark theme and a custom accent color so the embed looks native to where you place it.',
+                  body: 'The transparent background lets your page show through, so the shelf looks native wherever you place it.',
                 },
               ].map((r) => (
                 <li key={r.title} className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white/60 dark:bg-gray-900/50 p-6">
@@ -165,7 +165,7 @@ export default function EmbedAnywherePage() {
             <ol className="grid gap-6 sm:grid-cols-3">
               {[
                 { n: 1, title: 'Build your shelf', body: 'Add the books, podcasts, talks, or links you want to share. Cover art and titles fill in automatically.' },
-                { n: 2, title: 'Open share settings', body: 'Copy the embed snippet from your shelf — choose a theme and accent color if you want it to match your brand.' },
+                { n: 2, title: 'Open share settings', body: 'Copy the embed snippet from your shelf\'s share menu. Pick auto-sizing or a fixed height.' },
                 { n: 3, title: 'Paste it anywhere', body: 'Drop the snippet into your newsletter platform, website, or docs page. It renders live immediately.' },
               ].map((step) => (
                 <li key={step.n} className="text-center">
