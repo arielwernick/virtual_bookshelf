@@ -4,7 +4,7 @@ import { GuideFooter } from '@/components/guides/GuideFooter';
 import { notFound } from 'next/navigation';
 import Markdown, { type Components } from 'react-markdown';
 import { getAllGuides, getGuide } from '@/lib/utils/guides';
-import { breadcrumbJsonLd, faqPageJsonLd } from '@/lib/utils/landingSchema';
+import { articleJsonLd, breadcrumbJsonLd, faqPageJsonLd } from '@/lib/utils/landingSchema';
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.app';
 
@@ -44,6 +44,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: guide.question,
       description: guide.description,
       type: 'article',
+      modifiedTime: guide.updated.toISOString(),
       url: `${baseUrl}/guides/${guide.slug}`,
       siteName: 'Virtual Bookshelf',
       images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: guide.question }],
@@ -63,12 +64,21 @@ export default async function GuidePage({ params }: PageProps) {
   const guide = getGuide(slug);
   if (!guide) notFound();
 
+  const guideUrl = `${baseUrl}/guides/${guide.slug}`;
   const jsonLd = [
+    articleJsonLd({
+      headline: guide.question,
+      description: guide.description,
+      url: guideUrl,
+      image: `${baseUrl}/api/og/landing`,
+      dateModified: guide.updated,
+      publisherUrl: baseUrl,
+    }),
     ...(guide.faq.length > 0 ? [faqPageJsonLd(guide.faq)] : []),
     breadcrumbJsonLd([
       { name: 'Home', url: baseUrl },
       { name: 'Guides', url: `${baseUrl}/guides` },
-      { name: guide.question, url: `${baseUrl}/guides/${guide.slug}` },
+      { name: guide.question, url: guideUrl },
     ]),
   ];
 
@@ -88,7 +98,13 @@ export default async function GuidePage({ params }: PageProps) {
         </nav>
 
         <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 dark:text-gray-100 tracking-tight">{guide.question}</h1>
-        <p className="mt-6 text-lg sm:text-xl text-gray-700 dark:text-gray-300 leading-relaxed">{guide.answer}</p>
+        <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
+          Updated{' '}
+          <time dateTime={guide.updated.toISOString().slice(0, 10)}>
+            {guide.updated.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
+          </time>
+        </p>
+        <p className="mt-4 text-lg sm:text-xl text-gray-700 dark:text-gray-300 leading-relaxed">{guide.answer}</p>
 
         <Markdown components={markdownComponents}>{guide.body}</Markdown>
 
