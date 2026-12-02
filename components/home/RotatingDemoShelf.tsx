@@ -5,7 +5,21 @@ import { Item, Shelf } from '@/lib/types/shelf';
 import { splitIntoRows } from '@/lib/utils/shelfLayout';
 import { buildSharePath } from '@/lib/utils/slug';
 import Image from 'next/image';
+import { getAspectRatio } from '@/lib/constants/aspectRatios';
 import Link from 'next/link';
+
+/** Book covers keep the 2:3 carousel shape; everything else uses its own (#372). */
+function carouselAspectRatio(item: Item): string {
+  return item.type === 'book' ? '2/3' : getAspectRatio(item.type);
+}
+
+/**
+ * Links have no standard image shape (logos, screenshots, OG cards), so they
+ * fit inside their slot instead of being cropped to fill it.
+ */
+function carouselImageFit(item: Item): string {
+  return item.type === 'link' ? 'object-contain bg-white dark:bg-gray-900' : 'object-cover';
+}
 
 export interface ShelfPreview {
   shelf: Shelf;
@@ -215,14 +229,21 @@ export function RotatingDemoShelf({
                         className="flex-shrink-0 w-[80px] sm:w-[100px] transform transition-transform duration-300 group-hover:scale-[1.02]"
                         style={{ transitionDelay: `${itemIndex * 30}ms` }}
                       >
-                        <div className={`relative aspect-[2/3] rounded overflow-hidden shadow-md group-hover:shadow-lg transition-shadow duration-300 bg-gray-100 dark:bg-gray-800`}>
+                        {/* Each slot takes its item's shape, so square podcast and
+                            album art and wide video thumbnails aren't cropped into
+                            a book-shaped box (#372). */}
+                        <div
+                          className="relative rounded overflow-hidden shadow-md group-hover:shadow-lg transition-shadow duration-300 bg-gray-100 dark:bg-gray-800"
+                          style={{ aspectRatio: carouselAspectRatio(item) }}
+                          data-testid="carousel-cover"
+                        >
                           {item.image_url ? (
                             <Image
                               src={item.image_url}
                               alt={item.title}
                               fill
                               sizes="100px"
-                              className="object-cover"
+                              className={carouselImageFit(item)}
                               unoptimized
                             />
                           ) : (
@@ -261,7 +282,7 @@ export function RotatingDemoShelf({
                 goToPrev();
                 setIsPaused(true);
               }}
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/95 dark:bg-gray-800/95 shadow-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-white dark:hover:bg-gray-800 hover:scale-110 active:scale-95 transition-all duration-200 z-10 backdrop-blur-sm"
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full hidden sm:flex bg-white/95 dark:bg-gray-800/95 shadow-lg items-center justify-center text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-white dark:hover:bg-gray-800 hover:scale-110 active:scale-95 transition-all duration-200 z-10 backdrop-blur-sm"
               aria-label="Previous shelf"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -275,7 +296,7 @@ export function RotatingDemoShelf({
                 goToNext();
                 setIsPaused(true);
               }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/95 dark:bg-gray-800/95 shadow-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-white dark:hover:bg-gray-800 hover:scale-110 active:scale-95 transition-all duration-200 z-10 backdrop-blur-sm"
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full hidden sm:flex bg-white/95 dark:bg-gray-800/95 shadow-lg items-center justify-center text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-white dark:hover:bg-gray-800 hover:scale-110 active:scale-95 transition-all duration-200 z-10 backdrop-blur-sm"
               aria-label="Next shelf"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
