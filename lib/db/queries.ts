@@ -65,14 +65,14 @@ function execParameterized(query: string, values: unknown[]): Promise<unknown[]>
 // ============================================================================
 
 /**
- * Create a new user (password or Google auth), recording how they signed up
+ * Create a user row directly, recording how they signed up. Sign-up in the
+ * app goes through Better Auth (lib/auth/config.ts); this is for scripts and
+ * tests. A password goes in `auth_accounts` (see `createPasswordAccount`).
  */
 export async function createUser(
   data: {
     username?: string;
     email: string;
-    passwordHash?: string;
-    googleId?: string;
     name?: string;
     signupSource?: SignupSource;
     attribution?: SignupAttribution | null;
@@ -81,11 +81,11 @@ export async function createUser(
   const attribution = data.attribution;
   const result = await sql`
     INSERT INTO users (
-      username, email, password_hash, google_id,
+      username, email,
       signup_source, first_referrer, utm_source, utm_medium, utm_campaign
     )
     VALUES (
-      ${data.username || null}, ${data.email}, ${data.passwordHash || null}, ${data.googleId || null},
+      ${data.username || null}, ${data.email},
       ${data.signupSource || null},
       ${attribution?.firstReferrer ?? null},
       ${attribution?.utmSource ?? null},
@@ -113,6 +113,19 @@ export async function createUser(
 }
 
 /**
+ * Give a user a password sign-in, the way Better Auth stores it: an
+ * `auth_accounts` row with provider 'credential', whose account_id is the
+ * user's own id. `passwordHash` is a bcrypt hash (lib/utils/password.ts).
+ * For scripts; the app sets passwords through Better Auth.
+ */
+export async function createPasswordAccount(userId: string, passwordHash: string): Promise<void> {
+  await sql`
+    INSERT INTO auth_accounts (user_id, account_id, provider_id, password)
+    VALUES (${userId}, ${userId}, 'credential', ${passwordHash})
+  `;
+}
+
+/**
  * Get user by username
  */
 export async function getUserByUsername(username: string): Promise<User | null> {
@@ -132,19 +145,6 @@ export async function getUserByEmail(email: string): Promise<User | null> {
   const result = await sql`
     SELECT * FROM users
     WHERE email = ${email}
-    LIMIT 1
-  `;
-
-  return result.length > 0 ? (result[0] as User) : null;
-}
-
-/**
- * Get user by Google ID
- */
-export async function getUserByGoogleId(googleId: string): Promise<User | null> {
-  const result = await sql`
-    SELECT * FROM users
-    WHERE google_id = ${googleId}
     LIMIT 1
   `;
 
@@ -175,20 +175,6 @@ export async function getUserByShareToken(shareToken: string): Promise<User | nu
   `;
 
   return result.length > 0 ? (result[0] as User) : null;
-}
-
-/**
- * Update user with Google ID (for account linking)
- */
-export async function updateUserGoogleId(userId: string, googleId: string): Promise<User> {
-  const result = await sql`
-    UPDATE users
-    SET google_id = ${googleId}
-    WHERE id = ${userId}
-    RETURNING *
-  `;
-
-  return result[0] as User;
 }
 
 /**
@@ -997,7 +983,9 @@ export async function getAdminSignupSeries(
     signups AS (
       SELECT
         date_trunc(${bucket}::text, created_at) AS bucket_start,
-        COALESCE(signup_source, CASE WHEN password_hash IS NULL THEN 'google' ELSE 'email' END) AS method
+        COALESCE(signup_source, CASE WHEN EXISTS (
+          SELECT 1 FROM auth_accounts a WHERE a.user_id = users.id AND a.provider_id = 'credential'
+        ) THEN 'email' ELSE 'google' END) AS method
       FROM users
       WHERE created_at >= (SELECT MIN(bucket_start) FROM buckets)
     )
@@ -1046,7 +1034,9 @@ export async function getAdminRecentUsers(limit: number = 50): Promise<AdminRece
       u.id,
       u.username,
       u.email,
-      COALESCE(u.signup_source, CASE WHEN u.password_hash IS NULL THEN 'google' ELSE 'email' END) AS signup_method,
+      COALESCE(u.signup_source, CASE WHEN EXISTS (
+        SELECT 1 FROM auth_accounts a WHERE a.user_id = u.id AND a.provider_id = 'credential'
+      ) THEN 'email' ELSE 'google' END) AS signup_method,
       u.signup_source IS NOT NULL AS tracked,
       u.first_referrer,
       u.utm_source,

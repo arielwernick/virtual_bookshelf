@@ -184,7 +184,7 @@ app/api/test-spotify-auth/
 ```typescript
 // ✅ GOOD: Consistent API route pattern
 import { NextResponse } from 'next/server';
-import { getSession } from '@/lib/utils/session';
+import { getCurrentUser } from '@/lib/auth/session';
 import { createLogger } from '@/lib/utils/logger';
 
 const logger = createLogger('ResourceName');
@@ -192,7 +192,7 @@ const logger = createLogger('ResourceName');
 export async function POST(request: Request) {
   try {
     // 1. Authentication check
-    const session = await getSession();
+    const session = await getCurrentUser();
     if (!session?.userId) {
       return NextResponse.json(
         { success: false, error: 'Not authenticated' },

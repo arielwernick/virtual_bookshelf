@@ -43,7 +43,7 @@ export const AUTH_TABLES = {
   verification: 'auth_verifications',
 } as const;
 
-/** Matches the 7-day JWT cookie it replaces. */
+/** Seven days, as before the move to Better Auth. */
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
 /** Same limits as `validatePassword` in `lib/utils/validation.ts`. */
@@ -140,7 +140,7 @@ function readCookie(cookieHeader: string | null | undefined, name: string): stri
 
 /**
  * Build the Better Auth options for a given database. Kept separate from
- * `getAuth()` so tests and scripts (the backfill in #266, schema checks) can
+ * `getAuth()` so tests and scripts can
  * run the same configuration against any Postgres pool.
  */
 export function buildAuthOptions(

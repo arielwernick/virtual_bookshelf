@@ -63,8 +63,6 @@ export function createMockUser(overrides: Partial<User> = {}): User {
     id: 'user-1',
     username: 'testuser',
     email: 'test@example.com',
-    password_hash: 'hashed_password',
-    google_id: null,
     share_token: 'user-share-token',
     description: null,
     title: null,

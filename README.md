@@ -29,7 +29,8 @@ A Next.js application for curating and sharing your favorite books, podcasts, mu
 | Language | TypeScript | 6.x |
 | Styling | Tailwind CSS | 4.x |
 | Database | PostgreSQL | Neon Serverless |
-| Auth | jose (JWT) + bcryptjs | - |
+| Auth | Better Auth (bcrypt passwords, Google) | 1.x |
+| Email | Resend | - |
 | Testing | Vitest + Testing Library, Playwright | - |
 | Analytics | Vercel Analytics | - |
 
@@ -48,19 +49,23 @@ Create a `.env.local` file:
 
 ```bash
 DATABASE_URL=postgresql://...
-SESSION_SECRET=your-secure-random-string
+BETTER_AUTH_SECRET=32-or-more-random-characters   # openssl rand -base64 32
 SPOTIFY_CLIENT_ID=your-spotify-client-id
 SPOTIFY_CLIENT_SECRET=your-spotify-client-secret
 GOOGLE_CLIENT_ID=your-google-oauth-client-id
 GOOGLE_CLIENT_SECRET=your-google-oauth-client-secret
-GOOGLE_REDIRECT_URI=http://localhost:3000/api/auth/google/callback
 YOUTUBE_API_KEY=your-youtube-data-api-key
 NEXT_PUBLIC_BASE_URL=http://localhost:3000
 
 # Optional
 ADMIN_EMAILS=you@example.com        # who may open /admin
+RESEND_API_KEY=re_...               # email; required in production
+EMAIL_ALLOWLIST=you@example.com     # outside production, email only goes to these addresses
 EXTERNAL_APIS=mock                  # fixed search results, no outside requests (never in production)
 ```
+
+In Google Cloud Console, the OAuth redirect URI is
+`<NEXT_PUBLIC_BASE_URL>/api/auth/callback/google`.
 
 Point `DATABASE_URL` at a development database, never production. Migrations
 and seeds refuse to run against the production database

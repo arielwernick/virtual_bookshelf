@@ -26,6 +26,7 @@ import { hashPassword } from '@/lib/utils/password';
 import {
   getUserByEmail,
   createUser,
+  createPasswordAccount,
   createShelf,
   updateShelf,
   createItem,
@@ -268,7 +269,8 @@ async function seed() {
     console.log('🗑️  Cleared existing shelves');
   } else {
     const passwordHash = await hashPassword(ADMIN_PASSWORD);
-    user = await createUser({ username: ADMIN_USERNAME, email: ADMIN_EMAIL, passwordHash });
+    user = await createUser({ username: ADMIN_USERNAME, email: ADMIN_EMAIL });
+    await createPasswordAccount(user.id, passwordHash);
     console.log(`👤 Created admin: ${ADMIN_EMAIL}`);
   }
 

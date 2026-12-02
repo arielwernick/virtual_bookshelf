@@ -75,7 +75,7 @@ The primary global state mechanism is **`ShelfContext`** (`lib/contexts/ShelfCon
 - `useShelf()` — returns context or null (safe, backwards-compatible)
 - `useShelfRequired()` — throws if used outside `ShelfProvider` (strict)
 
-Sessions are Better Auth sessions in the `auth_sessions` table, read through an HTTP-only cookie (7-day expiry). Sign-in is by username (Better Auth username plugin) or Google. All other state is local `useState`.
+Sessions are Better Auth sessions in the `auth_sessions` table, read through an HTTP-only cookie (7-day expiry). Sign-in is by username or email and password (Better Auth username plugin) or Google, with password reset by email. Passwords and Google ids live in `auth_accounts`, never on `users` (`docs/architecture/PATTERNS.md#authentication`). All other state is local `useState`.
 
 ### API Route Pattern
 
@@ -101,9 +101,9 @@ The `test/setup.ts` polyfills `TextEncoder/TextDecoder` for jose and mocks `next
 
 ### Environment Variables
 
-Required: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY` (production; elsewhere optional, and email only goes to `EMAIL_ALLOWLIST`), `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `YOUTUBE_API_KEY`, `NEXT_PUBLIC_BASE_URL`. `SESSION_SECRET` and `GOOGLE_REDIRECT_URI` are no longer read by sign-in since #267 and go in #269. The Google callback is `<base URL>/api/auth/callback/google`.
+Required: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY` (production; elsewhere optional, and email only goes to `EMAIL_ALLOWLIST`), `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `YOUTUBE_API_KEY`, `NEXT_PUBLIC_BASE_URL`. The Google callback is `<NEXT_PUBLIC_BASE_URL>/api/auth/callback/google`. `SESSION_SECRET` and `GOOGLE_REDIRECT_URI` are no longer used (#269); delete them from Vercel and `.env.local`.
 
-Coming with the Better Auth cutover (#267): `BETTER_AUTH_SECRET` (32+ random characters). Better Auth's Google callback is `<NEXT_PUBLIC_BASE_URL>/api/auth/callback/google`.
+`BETTER_AUTH_SECRET` is 32+ random characters (`openssl rand -base64 32`), separate values for Production and Preview.
 
 Optional: `ADMIN_EMAILS` — comma-separated emails allowed to view `/admin` (signup/attribution dashboard). Unset means nobody can.
 

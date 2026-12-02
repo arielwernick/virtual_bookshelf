@@ -16,6 +16,7 @@ This document defines the standard code patterns used throughout the Virtual Boo
 8. [Validation](#validation)
 9. [Logging](#logging)
 10. [Import Organization](#import-organization)
+11. [Authentication](#authentication)
 
 ---
 
@@ -649,6 +650,44 @@ import { Item } from '@/lib/types/shelf';
 
 // ❌ BAD
 import { Item } from '../../../lib/types/shelf';
+```
+
+---
+
+## Authentication
+
+Sign-in runs on [Better Auth](https://www.better-auth.com), mounted at
+`/api/auth/[...all]`. The configuration is `buildAuthOptions` in
+`lib/auth/config.ts`.
+
+| What | Where |
+|------|-------|
+| Who is signed in (server code) | `getCurrentUser()` in `lib/auth/session.ts` |
+| Sign-in from the browser | `authClient` in `lib/auth/client.ts`, with `friendlyAuthError` for messages |
+| Users | `users` table. Better Auth's fields are mapped onto its snake_case columns |
+| Sessions | `auth_sessions`, read through an HTTP-only cookie, 7 days |
+| Passwords and Google | `auth_accounts`: one row per method. `provider_id` is `'credential'` (bcrypt hash in `password`) or `'google'` |
+| Reset and verification tokens | `auth_verifications` |
+| Account emails | `lib/email/authEmails.ts`, sent through `sendEmail` in `lib/email/send.ts` |
+
+Rules:
+
+- **Never read passwords or Google ids from `users`.** The old `password_hash` and `google_id` columns are no longer read and are being removed (#269).
+- **Sign-up and sign-in go through Better Auth,** never a hand-written route. Its database hooks fill in the username, signup source and attribution (`databaseHooks.user.create.before`) and send the one welcome email (`after`).
+- **Scripts that need a password user** call `createUser` and then `createPasswordAccount` (`lib/db/queries.ts`).
+- **Rate limits** for the auth routes live in `limiterForPath` in `app/api/auth/[...all]/route.ts`. Anything that sends email gets the sign-up limit.
+
+```typescript
+// ✅ GOOD: server code reads the session through one helper
+import { getCurrentUser } from '@/lib/auth/session';
+
+const user = await getCurrentUser();
+if (!user) {
+  return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 });
+}
+
+// ❌ BAD: reading credentials off the users row
+const [row] = await sql`SELECT password_hash FROM users WHERE id = ${userId}`;
 ```
 
 ---

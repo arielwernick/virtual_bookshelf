@@ -45,6 +45,7 @@ import {
   getAdminViewSeries,
   claimWelcomeEmail,
   getUserById,
+  createPasswordAccount,
 } from './queries';
 
 let counter = 0;
@@ -54,7 +55,6 @@ async function createTestUser() {
   return createUser({
     username: `user${counter}`,
     email: `user${counter}@example.com`,
-    passwordHash: 'not-a-real-hash',
   });
 }
 
@@ -113,6 +113,45 @@ describe('migrations', () => {
 describe('queries against a real database', () => {
   beforeAll(async () => {
     await resetTestDatabase();
+  });
+
+  describe('sign-in methods live in auth_accounts, not users (#269)', () => {
+    it('createPasswordAccount stores the hash the way Better Auth reads it', async () => {
+      const user = await createTestUser();
+      await createPasswordAccount(user.id, '$2b$10$not-a-real-bcrypt-hash');
+
+      const rows = await getTestDatabase().query<{ account_id: string; provider_id: string; password: string }>(
+        `SELECT account_id, provider_id, password FROM auth_accounts WHERE user_id = $1`,
+        [user.id]
+      );
+      expect(rows.rows).toEqual([
+        { account_id: user.id, provider_id: 'credential', password: '$2b$10$not-a-real-bcrypt-hash' },
+      ]);
+    });
+
+    it('labels untracked old users by their sign-in method on the admin page', async () => {
+      const withPassword = await createTestUser();
+      await createPasswordAccount(withPassword.id, 'hash');
+      const googleOnly = await createTestUser();
+
+      const recent = await getAdminRecentUsers(500);
+      const method = (id: string) => recent.find((row) => row.id === id)?.signup_method;
+      expect(method(withPassword.id)).toBe('email');
+      expect(method(googleOnly.id)).toBe('google');
+    });
+
+    it('keeps the recorded signup source when there is one', async () => {
+      counter += 1;
+      const user = await createUser({
+        username: `tracked${counter}`,
+        email: `tracked${counter}@example.com`,
+        signupSource: 'google',
+      });
+      await createPasswordAccount(user.id, 'hash');
+
+      const recent = await getAdminRecentUsers(500);
+      expect(recent.find((row) => row.id === user.id)?.signup_method).toBe('google');
+    });
   });
 
   describe('claimWelcomeEmail (#268)', () => {
@@ -574,7 +613,6 @@ describe('queries against a real database', () => {
       const user = await createUser({
         username: `landing${counter}`,
         email: `landing${counter}@example.com`,
-        passwordHash: 'not-a-real-hash',
         signupSource: 'email',
         attribution,
       });
@@ -594,7 +632,6 @@ describe('queries against a real database', () => {
         const user = await createUser({
           username: `early${counter}`,
           email: `early${counter}@example.com`,
-          passwordHash: 'not-a-real-hash',
           signupSource: 'email',
           attribution,
         });

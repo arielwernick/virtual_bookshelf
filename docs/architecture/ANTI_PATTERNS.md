@@ -458,8 +458,6 @@ function createMockUser(overrides = {}): User {
     id: 'user-1',
     username: 'testuser',
     email: 'test@example.com',
-    password_hash: 'hash',
-    google_id: null,
     share_token: 'token',
     description: null,
     title: null,
