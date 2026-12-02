@@ -4,8 +4,6 @@ export interface User {
   id: string;
   username: string | null;
   email: string;
-  password_hash: string | null;
-  google_id: string | null;
   share_token: string;
   description: string | null;
   title: string | null;

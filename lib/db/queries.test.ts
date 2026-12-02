@@ -18,9 +18,7 @@ import {
   getUserByUsername,
   getUserByEmail,
   getUserById,
-  getUserByGoogleId,
   getUserByShareToken,
-  updateUserGoogleId,
   updateUserDescription,
   updateUserTitle,
   touchUserLastSeen,
@@ -63,42 +61,24 @@ describe('User Queries', () => {
   });
 
   describe('createUser', () => {
-    it('creates user with email and password', async () => {
-      const mockUser = {
-        id: 'user-123',
-        email: 'test@example.com',
-        username: 'testuser',
-        password_hash: 'hashedpassword',
-        google_id: null,
-      };
+    it('creates a user and returns the row', async () => {
+      const mockUser = { id: 'user-123', email: 'test@example.com', username: 'testuser' };
       vi.mocked(sql).mockResolvedValueOnce([mockUser]);
 
-      const result = await createUser({
-        username: 'testuser',
-        email: 'test@example.com',
-        passwordHash: 'hashedpassword',
-      });
+      const result = await createUser({ username: 'testuser', email: 'test@example.com' });
 
       expect(result).toEqual(mockUser);
       expect(sql).toHaveBeenCalledTimes(1);
     });
 
-    it('creates user with Google ID', async () => {
-      const mockUser = {
-        id: 'user-456',
-        email: 'google@example.com',
-        username: null,
-        password_hash: null,
-        google_id: 'google-id-123',
-      };
-      vi.mocked(sql).mockResolvedValueOnce([mockUser]);
+    it('no longer writes the old password_hash and google_id columns (#269)', async () => {
+      vi.mocked(sql).mockResolvedValueOnce([{ id: 'user-456' }]);
 
-      const result = await createUser({
-        email: 'google@example.com',
-        googleId: 'google-id-123',
-      });
+      await createUser({ email: 'google@example.com', signupSource: 'google' });
 
-      expect(result).toEqual(mockUser);
+      const query = vi.mocked(sql).mock.calls[0][0].join('?');
+      expect(query).not.toContain('password_hash');
+      expect(query).not.toContain('google_id');
     });
   });
 
@@ -108,7 +88,6 @@ describe('User Queries', () => {
 
       await createUser({
         email: 'new@example.com',
-        googleId: 'google-id-789',
         signupSource: 'google',
         attribution: {
           firstReferrer: 'https://www.google.com',
@@ -122,8 +101,6 @@ describe('User Queries', () => {
       expect(values).toEqual([
         null,
         'new@example.com',
-        null,
-        'google-id-789',
         'google',
         'https://www.google.com',
         'newsletter',
@@ -135,10 +112,10 @@ describe('User Queries', () => {
     it('stores nulls when no attribution is available', async () => {
       vi.mocked(sql).mockResolvedValueOnce([{ id: 'user-790' }]);
 
-      await createUser({ email: 'a@example.com', passwordHash: 'hash', attribution: null });
+      await createUser({ email: 'a@example.com', attribution: null });
 
       const values = vi.mocked(sql).mock.calls[0].slice(1);
-      expect(values.slice(4)).toEqual([null, null, null, null, null]);
+      expect(values.slice(2)).toEqual([null, null, null, null, null]);
     });
   });
 
@@ -211,25 +188,6 @@ describe('User Queries', () => {
     });
   });
 
-  describe('getUserByGoogleId', () => {
-    it('returns user when found', async () => {
-      const mockUser = { id: 'user-1', google_id: 'google-123' };
-      vi.mocked(sql).mockResolvedValueOnce([mockUser]);
-
-      const result = await getUserByGoogleId('google-123');
-
-      expect(result).toEqual(mockUser);
-    });
-
-    it('returns null when user not found', async () => {
-      vi.mocked(sql).mockResolvedValueOnce([]);
-
-      const result = await getUserByGoogleId('nonexistent');
-
-      expect(result).toBeNull();
-    });
-  });
-
   describe('getUserByShareToken', () => {
     it('returns user when found', async () => {
       const mockUser = { id: 'user-1', share_token: 'abc123' };
@@ -246,17 +204,6 @@ describe('User Queries', () => {
       const result = await getUserByShareToken('invalid');
 
       expect(result).toBeNull();
-    });
-  });
-
-  describe('updateUserGoogleId', () => {
-    it('updates user with Google ID', async () => {
-      const mockUser = { id: 'user-1', google_id: 'new-google-id' };
-      vi.mocked(sql).mockResolvedValueOnce([mockUser]);
-
-      const result = await updateUserGoogleId('user-1', 'new-google-id');
-
-      expect(result).toEqual(mockUser);
     });
   });
 

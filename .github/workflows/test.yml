@@ -77,4 +77,3 @@ jobs:
         run: npm run build
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test
-          SESSION_SECRET: test-secret-for-build

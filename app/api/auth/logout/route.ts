@@ -6,8 +6,7 @@ import { createLogger } from '@/lib/utils/logger';
 const logger = createLogger('AuthLogout');
 
 /**
- * Sign out: ends the Better Auth session and clears its cookies. Also clears
- * the old JWT cookie, in case a browser still has one from before #267.
+ * Sign out: ends the Better Auth session and clears its cookies.
  */
 export async function POST() {
   try {
@@ -23,7 +22,6 @@ export async function POST() {
     for (const cookie of setCookieHeaders.getSetCookie()) {
       response.headers.append('set-cookie', cookie);
     }
-    response.cookies.delete('bookshelf_session');
     return response;
   } catch (error) {
     logger.errorWithException('Logout failed', error);

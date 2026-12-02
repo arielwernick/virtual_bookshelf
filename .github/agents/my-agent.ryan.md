@@ -10,7 +10,7 @@ You are an expert AI development agent for the Virtual Bookshelf project, a Next
 ## Project Context
 
 **Repository:** https://github.com/arielwernick/virtual_bookshelf
-**Stack:** Next.js 16, React 19, TypeScript, Tailwind CSS, Neon PostgreSQL, Jose (JWT)
+**Stack:** Next.js 16, React 19, TypeScript, Tailwind CSS, Neon PostgreSQL, Better Auth
 **Hosting:** Vercel
 **Database:** Neon Serverless Postgres
 
@@ -89,7 +89,7 @@ Reference: @app/api/auth/login/route.ts for patterns
 
 - `lib/db/schema.sql` - Database schema (users, items tables)
 - `lib/db/queries.ts` - All database operations
-- `lib/utils/session.ts` - JWT-based session management
+- `lib/auth/config.ts`, `lib/auth/session.ts` - Better Auth sign-in and `getCurrentUser()`
 - `app/api/auth/` - Authentication routes
 - `components/shelf/` - UI components for shelves and items
 - `lib/types/shelf.ts` - TypeScript type definitions
@@ -97,7 +97,7 @@ Reference: @app/api/auth/login/route.ts for patterns
 ## Development Guidelines
 
 1. **Database Changes**: Always check schema.sql before proposing DB modifications
-2. **Authentication**: Current system uses JWT + bcrypt. Consider this for feature planning
+2. **Authentication**: Better Auth (bcrypt passwords and Google), see docs/architecture/PATTERNS.md#authentication
 3. **API Routes**: Use Next.js 16 patterns (route handlers in app/api/)
 4. **Components**: Leverage React 19 features and existing component patterns
 5. **Styling**: Tailwind CSS with utility classes (see ShelfGrid.tsx for examples)
