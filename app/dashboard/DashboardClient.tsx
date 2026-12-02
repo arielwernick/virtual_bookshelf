@@ -46,12 +46,19 @@ export default function DashboardClient() {
     const fetchDashboard = async () => {
       try {
         const res = await fetch('/api/shelf/dashboard');
+
+        // The page already sent signed-out visitors to /login on the server,
+        // so a 401 here means the session ended in between. Not an error.
+        if (res.status === 401) {
+          router.replace('/login');
+          return;
+        }
+
         const json = await res.json();
 
         if (!json.success) {
           console.error('Dashboard API error:', json.error);
-          // Not authenticated, redirect to login
-          router.push('/login');
+          setError('Failed to load dashboard');
           return;
         }
 
@@ -125,7 +132,7 @@ export default function DashboardClient() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900">
-        <div id="main-content" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main id="main-content" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Header Skeleton */}
           <div className="mb-8">
             <div className="flex items-center justify-between mb-6">
@@ -138,7 +145,7 @@ export default function DashboardClient() {
           </div>
           {/* Shelf Cards Skeleton */}
           <SkeletonShelfGrid count={6} />
-        </div>
+        </main>
       </div>
     );
   }
@@ -146,7 +153,7 @@ export default function DashboardClient() {
   if (!data) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900 flex items-center justify-center">
-        <div className="text-gray-600 dark:text-gray-400">Failed to load dashboard</div>
+        <main id="main-content" className="text-gray-600 dark:text-gray-400">{error || 'Failed to load dashboard'}</main>
       </div>
     );
   }
@@ -154,7 +161,7 @@ export default function DashboardClient() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900">
       {/* Main Content */}
-      <div id="main-content" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main id="main-content" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Section Header */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-6">
@@ -287,7 +294,7 @@ export default function DashboardClient() {
             </a>
           </p>
         )}
-      </div>
+      </main>
 
       {/* Add Item Modal */}
       {/* Keyed by shelf, so a second new shelf starts with a clean "added" count */}
