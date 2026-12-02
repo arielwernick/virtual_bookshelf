@@ -187,17 +187,29 @@ export interface OAuthAccessToken {
 }
 
 // Admin dashboard types
-export interface AdminOverview {
+/** A time window the admin dashboard and admin tools report on. */
+export type AdminPeriod = '7d' | '30d' | '90d';
+
+/** How a trend over a period is grouped. */
+export type AdminTrendBucket = 'day' | 'week';
+
+/** Raw headline counts for one period and the period before it. */
+export interface AdminPeriodSummary {
   total_users: number;
-  new_users_7d: number;
-  new_users_30d: number;
-  active_users_7d: number;
-  active_users_30d: number;
+  /** All-time users with a shelf of ACTIVATION_ITEM_THRESHOLD+ items */
   activated_users: number;
+  signups: number;
+  previous_signups: number;
+  /** Signups in the period who have since activated */
+  activated_signups: number;
+  /** Users last seen in the period */
+  active_users: number;
+  shelf_views: number;
+  previous_shelf_views: number;
 }
 
-export interface AdminWeeklySignups {
-  week: Date;
+export interface AdminSignupBucket {
+  bucket_start: Date;
   email: number;
   google: number;
 }
@@ -232,8 +244,8 @@ export interface AdminRecentUser {
 // Shelf view tracking (issue #248)
 export type ViewSurface = 'shelf' | 'embed';
 
-export interface AdminWeeklyViews {
-  week: Date;
+export interface AdminViewBucket {
+  bucket_start: Date;
   shelf: number;
   embed: number;
 }
@@ -253,6 +265,75 @@ export interface AdminEmbedHost {
   embed_host: string;
   shelf_count: number;
   views: number;
+}
+
+/** A number for a period next to the same number for the period before. */
+export interface MetricComparison {
+  current: number;
+  previous: number;
+  /** Relative change, 0.25 for +25%. Null when the previous value is 0. */
+  change: number | null;
+}
+
+/** Headline numbers for the admin dashboard and admin tools. */
+export interface AdminPulse {
+  period: AdminPeriod;
+  total_users: number;
+  activated_users: number;
+  signups: MetricComparison;
+  active_users: number;
+  /** Signups in the period who have activated, out of all signups in it */
+  activation: { activated: number; signups: number; rate: number | null };
+  shelf_views: MetricComparison;
+}
+
+export interface AdminChannelCount {
+  channel: string;
+  count: number;
+  /** Share of all signups in the period, 0 to 1 */
+  share: number;
+}
+
+export interface AdminLandingPage {
+  path: string;
+  count: number;
+  /** The channel that sent most signups to this page */
+  top_channel: string;
+}
+
+export interface AdminAcquisition {
+  period: AdminPeriod;
+  signups: number;
+  channels: AdminChannelCount[];
+  /** Tracked signups only; older signups have no landing page */
+  landing_pages: AdminLandingPage[];
+}
+
+export interface AdminReach {
+  period: AdminPeriod;
+  bucket: AdminTrendBucket;
+  trend: AdminViewBucket[];
+  top_shelves: AdminTopShelf[];
+  embed_hosts: AdminEmbedHost[];
+}
+
+export interface AdminSignupTrend {
+  period: AdminPeriod;
+  bucket: AdminTrendBucket;
+  trend: AdminSignupBucket[];
+}
+
+/** A recent signup with its attribution already classified into a channel. */
+export interface AdminRecentSignup extends AdminRecentUser {
+  channel: string;
+}
+
+export interface AdminDashboard {
+  pulse: AdminPulse;
+  signups: AdminSignupTrend;
+  acquisition: AdminAcquisition;
+  reach: AdminReach;
+  recent_users: AdminRecentSignup[];
 }
 
 /** A guide under /guides, loaded from a Markdown file in content/guides. */

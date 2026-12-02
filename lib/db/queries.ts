@@ -4,7 +4,7 @@ import { safeHttpUrl } from '../utils/validation';
 import { createLogger } from '../utils/logger';
 
 const logger = createLogger('Queries');
-import { User, SignupSource, SignupAttribution, AdminOverview, AdminWeeklySignups, AdminAttributionRow, AdminRecentUser, AdminWeeklyViews, AdminTopShelf, AdminEmbedHost, ViewSurface, ShelfViewSummary, Item, Shelf, CreateItemData, UpdateItemData, ShelfWithItems, DashboardShelf, ShelfPreviewItem, OAuthClient, OAuthAuthorizationCode, OAuthAccessToken } from '../types/shelf';
+import { User, SignupSource, SignupAttribution, AdminPeriodSummary, AdminSignupBucket, AdminTrendBucket, AdminAttributionRow, AdminRecentUser, AdminViewBucket, AdminTopShelf, AdminEmbedHost, ViewSurface, ShelfViewSummary, Item, Shelf, CreateItemData, UpdateItemData, ShelfWithItems, DashboardShelf, ShelfPreviewItem, OAuthClient, OAuthAuthorizationCode, OAuthAccessToken } from '../types/shelf';
 import { generateShortToken } from '../utils/token';
 import { extractVideoId } from '../api/youtube';
 
@@ -917,51 +917,85 @@ export async function deleteOAuthAccessTokensForUser(userId: string): Promise<nu
 export const ACTIVATION_ITEM_THRESHOLD = 3;
 
 /**
- * Headline user counts for the admin dashboard
+ * Headline numbers for the admin dashboard over the last `days` days, with
+ * the `days` before that for comparison. Activation counts only users who
+ * signed up in the period, so it shows whether onboarding is getting better
+ * rather than averaging over every user ever. Active users has no previous
+ * value: only the latest last_seen_at is stored.
  */
-export async function getAdminOverview(): Promise<AdminOverview> {
+export async function getAdminPeriodSummary(days: number): Promise<AdminPeriodSummary> {
   const result = await sql`
+    WITH activated AS (
+      SELECT DISTINCT user_id
+      FROM items
+      GROUP BY user_id, shelf_id
+      HAVING COUNT(*) >= ${ACTIVATION_ITEM_THRESHOLD}
+    ),
+    bounds AS (
+      SELECT
+        NOW() - make_interval(days => ${days}) AS since,
+        NOW() - make_interval(days => ${days * 2}) AS previous_since
+    )
     SELECT
       COUNT(*)::int AS total_users,
-      COUNT(*) FILTER (WHERE u.created_at > NOW() - INTERVAL '7 days')::int AS new_users_7d,
-      COUNT(*) FILTER (WHERE u.created_at > NOW() - INTERVAL '30 days')::int AS new_users_30d,
-      COUNT(*) FILTER (WHERE u.last_seen_at > NOW() - INTERVAL '7 days')::int AS active_users_7d,
-      COUNT(*) FILTER (WHERE u.last_seen_at > NOW() - INTERVAL '30 days')::int AS active_users_30d,
-      COUNT(*) FILTER (WHERE EXISTS (
-        SELECT 1 FROM items i
-        WHERE i.user_id = u.id
-        GROUP BY i.shelf_id
-        HAVING COUNT(*) >= ${ACTIVATION_ITEM_THRESHOLD}
-      ))::int AS activated_users
+      COUNT(a.user_id)::int AS activated_users,
+      COUNT(*) FILTER (WHERE u.created_at > b.since)::int AS signups,
+      COUNT(*) FILTER (WHERE u.created_at <= b.since AND u.created_at > b.previous_since)::int AS previous_signups,
+      COUNT(a.user_id) FILTER (WHERE u.created_at > b.since)::int AS activated_signups,
+      COUNT(*) FILTER (WHERE u.last_seen_at > b.since)::int AS active_users,
+      (
+        SELECT COALESCE(SUM(views), 0)::int FROM shelf_view_daily
+        WHERE day > CURRENT_DATE - ${days}::int
+      ) AS shelf_views,
+      (
+        SELECT COALESCE(SUM(views), 0)::int FROM shelf_view_daily
+        WHERE day <= CURRENT_DATE - ${days}::int AND day > CURRENT_DATE - ${days * 2}::int
+      ) AS previous_shelf_views
     FROM users u
+    CROSS JOIN bounds b
+    LEFT JOIN activated a ON a.user_id = u.id
   `;
 
-  return result[0] as AdminOverview;
+  return result[0] as AdminPeriodSummary;
 }
 
 /**
- * Signups per week, split by auth method. Users created before signup_source
+ * Signups per day or week covering the last `days` days, split by auth
+ * method, one row per bucket including empty ones. The first bucket starts
+ * at the beginning of its day or week. Users created before signup_source
  * was tracked are classified by which credential they have.
  */
-export async function getAdminWeeklySignups(weeks: number = 12): Promise<AdminWeeklySignups[]> {
+export async function getAdminSignupSeries(
+  days: number,
+  bucket: AdminTrendBucket
+): Promise<AdminSignupBucket[]> {
+  const stepDays = bucket === 'week' ? 7 : 1;
   const result = await sql`
-    WITH signups AS (
+    WITH buckets AS (
+      SELECT generate_series(
+        date_trunc(${bucket}::text, NOW() - make_interval(days => ${days - 1})),
+        date_trunc(${bucket}::text, NOW()),
+        make_interval(days => ${stepDays})
+      ) AS bucket_start
+    ),
+    signups AS (
       SELECT
-        date_trunc('week', created_at) AS week,
+        date_trunc(${bucket}::text, created_at) AS bucket_start,
         COALESCE(signup_source, CASE WHEN password_hash IS NULL THEN 'google' ELSE 'email' END) AS method
       FROM users
-      WHERE created_at > date_trunc('week', NOW()) - make_interval(weeks => ${weeks - 1})
+      WHERE created_at >= (SELECT MIN(bucket_start) FROM buckets)
     )
     SELECT
-      week,
-      COUNT(*) FILTER (WHERE method = 'email')::int AS email,
-      COUNT(*) FILTER (WHERE method = 'google')::int AS google
-    FROM signups
-    GROUP BY week
-    ORDER BY week ASC
+      b.bucket_start,
+      COUNT(s.method) FILTER (WHERE s.method = 'email')::int AS email,
+      COUNT(s.method) FILTER (WHERE s.method = 'google')::int AS google
+    FROM buckets b
+    LEFT JOIN signups s ON s.bucket_start = b.bucket_start
+    GROUP BY b.bucket_start
+    ORDER BY b.bucket_start ASC
   `;
 
-  return result as AdminWeeklySignups[];
+  return result as AdminSignupBucket[];
 }
 
 /**
@@ -1046,21 +1080,38 @@ export async function recordShelfView(
 }
 
 /**
- * Views per week over the last `weeks` weeks, split into shelf page and embed views
+ * Shelf views per day or week covering the last `days` days, split into
+ * shelf page and embed views, one row per bucket including empty ones.
  */
-export async function getAdminViewStats(weeks: number = 12): Promise<AdminWeeklyViews[]> {
+export async function getAdminViewSeries(
+  days: number,
+  bucket: AdminTrendBucket
+): Promise<AdminViewBucket[]> {
+  const stepDays = bucket === 'week' ? 7 : 1;
   const result = await sql`
+    WITH buckets AS (
+      SELECT generate_series(
+        date_trunc(${bucket}::text, CURRENT_DATE - ${days - 1}::int),
+        date_trunc(${bucket}::text, CURRENT_DATE::timestamptz),
+        make_interval(days => ${stepDays})
+      ) AS bucket_start
+    ),
+    views AS (
+      SELECT date_trunc(${bucket}::text, day::timestamptz) AS bucket_start, surface, views
+      FROM shelf_view_daily
+      WHERE day >= (SELECT MIN(bucket_start) FROM buckets)::date
+    )
     SELECT
-      date_trunc('week', day) AS week,
-      COALESCE(SUM(views) FILTER (WHERE surface = 'shelf'), 0)::int AS shelf,
-      COALESCE(SUM(views) FILTER (WHERE surface = 'embed'), 0)::int AS embed
-    FROM shelf_view_daily
-    WHERE day >= date_trunc('week', CURRENT_DATE) - make_interval(weeks => ${weeks - 1})
-    GROUP BY 1
-    ORDER BY 1 ASC
+      b.bucket_start,
+      COALESCE(SUM(v.views) FILTER (WHERE v.surface = 'shelf'), 0)::int AS shelf,
+      COALESCE(SUM(v.views) FILTER (WHERE v.surface = 'embed'), 0)::int AS embed
+    FROM buckets b
+    LEFT JOIN views v ON v.bucket_start = b.bucket_start
+    GROUP BY b.bucket_start
+    ORDER BY b.bucket_start ASC
   `;
 
-  return result as AdminWeeklyViews[];
+  return result as AdminViewBucket[];
 }
 
 /**
