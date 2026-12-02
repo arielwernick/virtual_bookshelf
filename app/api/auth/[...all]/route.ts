@@ -10,15 +10,21 @@ import {
 } from '@/lib/utils/rateLimit';
 
 /**
- * Better Auth's endpoints: sign-up, sign-in, Google, sign-out, get-session.
+ * Better Auth's endpoints: sign-up, sign-in, Google, sign-out, get-session,
+ * password reset and email verification.
  * `/api/auth/me` and `/api/auth/logout` are separate routes; Next.js matches
  * them before this catch-all.
  */
+
+const EMAIL_SENDING_PATHS = ['/request-password-reset', '/send-verification-email'];
 
 /** Which Upstash limiter guards a Better Auth path, if any. */
 export function limiterForPath(pathname: string) {
   const path = pathname.replace(/^\/api\/auth/, '');
   if (path.startsWith('/sign-up')) return getSignupRateLimiter;
+  // These send email, so they get the strictest limit too.
+  if (EMAIL_SENDING_PATHS.includes(path)) return getSignupRateLimiter;
+  if (path === '/reset-password') return getLoginRateLimiter;
   if (path === '/sign-in/social' || path.startsWith('/callback/')) return getOAuthRateLimiter;
   if (path.startsWith('/sign-in')) return getLoginRateLimiter;
   return null;

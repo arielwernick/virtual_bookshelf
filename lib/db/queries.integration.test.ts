@@ -43,6 +43,8 @@ import {
   getAdminPeriodSummary,
   getAdminSignupSeries,
   getAdminViewSeries,
+  claimWelcomeEmail,
+  getUserById,
 } from './queries';
 
 let counter = 0;
@@ -111,6 +113,30 @@ describe('migrations', () => {
 describe('queries against a real database', () => {
   beforeAll(async () => {
     await resetTestDatabase();
+  });
+
+  describe('claimWelcomeEmail (#268)', () => {
+    it('claims a new user once, so a retried signup sends one welcome', async () => {
+      const user = await createTestUser();
+      expect(user.welcome_sent_at).toBeNull();
+
+      expect(await claimWelcomeEmail(user.id)).toBe(true);
+      expect(await claimWelcomeEmail(user.id)).toBe(false);
+
+      const saved = await getUserById(user.id);
+      expect(saved?.welcome_sent_at).toBeInstanceOf(Date);
+    });
+
+    it('only touches the user it is given', async () => {
+      const first = await createTestUser();
+      const second = await createTestUser();
+      await claimWelcomeEmail(first.id);
+      expect((await getUserById(second.id))?.welcome_sent_at).toBeNull();
+    });
+
+    it('does nothing for an id with no user', async () => {
+      expect(await claimWelcomeEmail('00000000-0000-0000-0000-000000000000')).toBe(false);
+    });
   });
 
   describe('createItem and updateItem', () => {

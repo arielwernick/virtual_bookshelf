@@ -10,8 +10,11 @@ import {
   SESSION_MAX_AGE_SECONDS,
   authDatabaseUrl,
   buildAuthOptions,
+  siteOrigin,
   signupSourceForPath,
+  type AuthDeps,
 } from './config';
+import type { EmailMessage } from '@/lib/email/send';
 import { resolveDatabaseUrl } from '@/lib/db/client';
 
 const ENV = {
@@ -23,7 +26,9 @@ const ENV = {
 
 type Row = Record<string, unknown>;
 
-function createTestAuth() {
+function createTestAuth(overrides: Partial<AuthDeps> = {}) {
+  const sent: EmailMessage[] = [];
+  const welcomed = new Set<string>();
   const db: Record<string, Row[]> = {
     [AUTH_TABLES.user]: [],
     [AUTH_TABLES.session]: [],
@@ -33,13 +38,43 @@ function createTestAuth() {
   const options = buildAuthOptions(memoryAdapter(db), ENV, {
     isUsernameTaken: async (username) =>
       db[AUTH_TABLES.user].some((row) => row.username === username),
+    sendEmail: (message) => sent.push(message),
+    // Same rule as claimWelcomeEmail in lib/db/queries.ts.
+    claimWelcomeEmail: async (userId) => {
+      if (welcomed.has(userId)) return false;
+      welcomed.add(userId);
+      return true;
+    },
+    ...overrides,
   });
   // The memory adapter has no gen_random_uuid(), so let Better Auth make ids.
   const auth = betterAuth({
     ...options,
     advanced: { database: { generateId: () => crypto.randomUUID() } },
   });
-  return { auth, db };
+  return { auth, db, sent, welcomed };
+}
+
+/**
+ * Create a user the way the Google callback does: no password, address
+ * already verified. Runs the same database hooks as a real Google signup.
+ */
+async function createGoogleUser(auth: ReturnType<typeof createTestAuth>['auth']) {
+  const ctx = await auth.$context;
+  type Source = Parameters<typeof ctx.internalAdapter.createUser>[1];
+  return ctx.internalAdapter.createUser(
+    { email: 'google@example.com', name: '', emailVerified: true },
+    { method: 'oauth', oauth: { providerId: 'google' } } as Source
+  );
+}
+
+const subjects = (sent: EmailMessage[]) => sent.map((message) => message.subject);
+
+/** The token in a reset link: <base>/reset-password/<token>?callbackURL=… */
+function resetTokenFrom(message: EmailMessage): string {
+  const match = message.text.match(/\/reset-password\/([^?\s]+)/);
+  if (!match) throw new Error('No reset link in the email');
+  return match[1];
 }
 
 describe('buildAuthOptions', () => {
@@ -244,6 +279,183 @@ describe('buildAuthOptions', () => {
       expect(signupSourceForPath('/sign-up/email')).toBe('email');
       expect(signupSourceForPath('/callback/:id')).toBe('google');
       expect(signupSourceForPath(undefined)).toBe('google');
+    });
+  });
+
+  describe('Account emails (#268)', () => {
+    const signUp = (auth: ReturnType<typeof createTestAuth>['auth'], email = 'reader@example.com') =>
+      auth.api.signUpEmail({
+        body: { email, password: 'hunter22', name: '', username: email.split('@')[0] },
+      });
+
+    describe('Password reset', () => {
+      it('emails a reset link, and the link sets a new password', async () => {
+        const { auth, sent } = createTestAuth();
+        await signUp(auth);
+        sent.length = 0;
+
+        await auth.api.requestPasswordReset({
+          body: { email: 'reader@example.com', redirectTo: '/reset-password' },
+        });
+
+        expect(subjects(sent)).toEqual(['Reset your Virtual Bookshelf password']);
+        expect(sent[0].to).toBe('reader@example.com');
+        expect(sent[0].text).toContain('http://localhost:3000/api/auth/reset-password/');
+        expect(sent[0].text).toContain('callbackURL=%2Freset-password');
+
+        await auth.api.resetPassword({
+          body: { newPassword: 'a-new-password', token: resetTokenFrom(sent[0]) },
+        });
+
+        const result = await auth.api.signInEmail({
+          body: { email: 'reader@example.com', password: 'a-new-password' },
+        });
+        expect(result.user.email).toBe('reader@example.com');
+        await expect(
+          auth.api.signInEmail({ body: { email: 'reader@example.com', password: 'hunter22' } })
+        ).rejects.toThrow();
+      });
+
+      it('works only once', async () => {
+        const { auth, sent } = createTestAuth();
+        await signUp(auth);
+        await auth.api.requestPasswordReset({ body: { email: 'reader@example.com' } });
+        const token = resetTokenFrom(sent[sent.length - 1]);
+
+        await auth.api.resetPassword({ body: { newPassword: 'first-new-one', token } });
+        await expect(
+          auth.api.resetPassword({ body: { newPassword: 'second-new-one', token } })
+        ).rejects.toThrow();
+      });
+
+      it('signs the account out everywhere else', async () => {
+        const { auth, db, sent } = createTestAuth();
+        await signUp(auth);
+        expect(db[AUTH_TABLES.session]).toHaveLength(1);
+
+        await auth.api.requestPasswordReset({ body: { email: 'reader@example.com' } });
+        await auth.api.resetPassword({
+          body: { newPassword: 'a-new-password', token: resetTokenFrom(sent[sent.length - 1]) },
+        });
+
+        expect(db[AUTH_TABLES.session]).toHaveLength(0);
+      });
+
+      it('answers the same for an unknown address and sends nothing', async () => {
+        const { auth, sent } = createTestAuth();
+        await signUp(auth);
+        const known = await auth.api.requestPasswordReset({ body: { email: 'reader@example.com' } });
+        sent.length = 0;
+
+        const unknown = await auth.api.requestPasswordReset({ body: { email: 'nobody@example.com' } });
+
+        expect(unknown).toEqual(known);
+        expect(sent).toHaveLength(0);
+      });
+
+      it('gives a Google-only account a password', async () => {
+        const { auth, db, sent } = createTestAuth();
+        await createGoogleUser(auth);
+        expect(db[AUTH_TABLES.account]).toHaveLength(0);
+
+        await auth.api.requestPasswordReset({ body: { email: 'google@example.com' } });
+        await auth.api.resetPassword({
+          body: { newPassword: 'now-has-one', token: resetTokenFrom(sent[sent.length - 1]) },
+        });
+
+        expect(db[AUTH_TABLES.account][0].provider_id).toBe('credential');
+      });
+    });
+
+    describe('Email verification', () => {
+      it('sends a confirm link on email signup, and the link marks the address verified', async () => {
+        const { auth, db, sent } = createTestAuth();
+        await auth.api.signUpEmail({
+          body: {
+            email: 'reader@example.com',
+            password: 'hunter22',
+            name: '',
+            username: 'reader',
+            callbackURL: '/dashboard',
+          },
+        });
+
+        const confirm = sent.find((message) => message.subject.startsWith('Confirm your email'));
+        expect(confirm?.to).toBe('reader@example.com');
+        expect(confirm?.text).toContain('callbackURL=%2Fdashboard');
+        expect(db[AUTH_TABLES.user][0].email_verified).toBe(false);
+
+        const token = new URL(confirm!.text.match(/https?:\/\/\S+verify-email\S+/)![0]).searchParams.get(
+          'token'
+        );
+        await auth.api.verifyEmail({ query: { token: token! } });
+
+        expect(db[AUTH_TABLES.user][0].email_verified).toBe(true);
+      });
+
+      it('still lets an unverified account sign in', async () => {
+        const { auth } = createTestAuth();
+        await signUp(auth);
+        const result = await auth.api.signInEmail({
+          body: { email: 'reader@example.com', password: 'hunter22' },
+        });
+        expect(result.user.emailVerified).toBe(false);
+      });
+
+      it('sends no confirm link to an address Google already verified', async () => {
+        const { auth, sent } = createTestAuth();
+        await createGoogleUser(auth);
+        expect(subjects(sent)).toEqual(['Welcome to Virtual Bookshelf']);
+      });
+    });
+
+    describe('Welcome email', () => {
+      it('welcomes a new email signup once, with one call to action', async () => {
+        const { auth, sent } = createTestAuth();
+        await signUp(auth);
+
+        const welcome = sent.filter((message) => message.subject === 'Welcome to Virtual Bookshelf');
+        expect(welcome).toHaveLength(1);
+        expect(welcome[0].to).toBe('reader@example.com');
+        expect(welcome[0].text).toContain('Put your first three things on your shelf.');
+        expect(welcome[0].text).toContain('http://localhost:3000/dashboard');
+      });
+
+      it('welcomes users created through the Google path too', async () => {
+        const { auth, sent } = createTestAuth();
+        await createGoogleUser(auth);
+        expect(sent[0].to).toBe('google@example.com');
+      });
+
+      it('sends nothing when the welcome was already claimed', async () => {
+        const { auth, sent } = createTestAuth({ claimWelcomeEmail: async () => false });
+        await signUp(auth);
+        expect(subjects(sent)).not.toContain('Welcome to Virtual Bookshelf');
+      });
+
+      it('never welcomes existing users when they sign in', async () => {
+        const { auth, sent } = createTestAuth();
+        await signUp(auth);
+        sent.length = 0;
+        await auth.api.signInEmail({ body: { email: 'reader@example.com', password: 'hunter22' } });
+        expect(sent).toHaveLength(0);
+      });
+
+      it('still creates the account when the welcome email fails', async () => {
+        const { auth, db } = createTestAuth({
+          claimWelcomeEmail: async () => {
+            throw new Error('database down');
+          },
+        });
+        await signUp(auth);
+        expect(db[AUTH_TABLES.user]).toHaveLength(1);
+      });
+    });
+
+    it('links to the site, not the auth API, and falls back to NEXT_PUBLIC_BASE_URL', () => {
+      expect(siteOrigin('https://preview-abc.vercel.app/api/auth', ENV)).toBe('https://preview-abc.vercel.app');
+      expect(siteOrigin(undefined, ENV)).toBe('http://localhost:3000');
+      expect(siteOrigin('not a url', {})).toBe('https://virtualbookshelf.app');
     });
   });
 

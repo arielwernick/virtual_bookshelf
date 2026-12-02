@@ -17,9 +17,9 @@ describe('TermsPage', () => {
 
     it('shows a machine-readable last updated date', () => {
       renderComponent();
-      const date = screen.getByText('November 21, 2026');
+      const date = screen.getByText('December 2, 2026');
       expect(date.tagName).toBe('TIME');
-      expect(date).toHaveAttribute('datetime', '2026-11-21');
+      expect(date).toHaveAttribute('datetime', '2026-12-02');
     });
 
     it.each([
@@ -66,6 +66,11 @@ describe('TermsPage', () => {
   });
 
   describe('Edge Cases', () => {
+    it('points to password reset now that the site sends email (#268)', () => {
+      renderComponent();
+      expect(screen.getByText(/you can reset it from the sign-in page/)).toBeInTheDocument();
+      expect(screen.queryByText(/does not send email yet/)).not.toBeInTheDocument();
+    });
     it('has no placeholders left and names New York law', () => {
       renderComponent();
       expect(screen.queryAllByTestId('legal-placeholder')).toHaveLength(0);

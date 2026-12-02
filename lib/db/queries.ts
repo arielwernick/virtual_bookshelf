@@ -232,6 +232,22 @@ export async function touchUserLastSeen(userId: string): Promise<void> {
   `;
 }
 
+/**
+ * Mark a user's welcome email as sent and say whether this call did it
+ * (issue #268). Only the first call for a user returns true, so a retried
+ * signup hook can never send a second welcome. Call it before sending.
+ */
+export async function claimWelcomeEmail(userId: string): Promise<boolean> {
+  const result = await sql`
+    UPDATE users
+    SET welcome_sent_at = NOW()
+    WHERE id = ${userId}
+      AND welcome_sent_at IS NULL
+    RETURNING id
+  `;
+  return result.length > 0;
+}
+
 // ============================================================================
 // SHELF QUERIES
 // ============================================================================

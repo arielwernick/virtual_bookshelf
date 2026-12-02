@@ -32,7 +32,8 @@ export default function TermsPage() {
       <LegalSection id="account" title="Your account">
         <p>
           Give a real email address and keep your password to yourself. You are responsible for what happens
-          under your account. The site does not send email yet, so there is no automatic password reset.
+          under your account. If you forget your password, you can reset it from the sign-in page with a link
+          sent to that address.
         </p>
       </LegalSection>
 
