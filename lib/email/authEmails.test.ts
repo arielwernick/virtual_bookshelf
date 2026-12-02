@@ -88,6 +88,10 @@ describe('account emails', () => {
       expect(message.text).toContain('Reply to this email');
     });
 
+    it('is signed as the site, not a person', () => {
+      expect(message.text.endsWith('Reply to this email.\n\nVirtual Bookshelf')).toBe(true);
+    });
+
     it('escapes the username in the HTML part', () => {
       const tricky = welcomeEmail({
         to: 'a@example.com',

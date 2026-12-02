@@ -179,7 +179,8 @@ export function welcomeEmail({
         'Three is enough to see how it looks. When you like it, share the link or embed it anywhere.',
         'Stuck, or have an idea? Reply to this email.',
       ],
-      signature: ['Ariel', 'Virtual Bookshelf'],
+      // Signed as the site, not a person (decided Dec 2, 2026).
+      signature: ['Virtual Bookshelf'],
     }
   );
 }
