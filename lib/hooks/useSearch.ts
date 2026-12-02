@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ItemType } from '@/lib/types/shelf';
 
 export interface SearchResult {
@@ -14,10 +14,14 @@ export function useSearch() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
+  // Bumped on every search and reset, so a response that arrives after the
+  // user started a new search or switched item type is dropped.
+  const requestId = useRef(0);
 
   const handleSearch = async (itemType: ItemType) => {
     if (!searchQuery.trim()) return;
 
+    const id = ++requestId.current;
     setLoading(true);
     try {
       const endpoint = itemType === 'book'
@@ -26,15 +30,24 @@ export function useSearch() {
 
       const res = await fetch(endpoint);
       const data = await res.json();
+      if (id !== requestId.current) return;
 
       if (data.success) {
         setSearchResults(data.data);
       }
     } catch (error) {
-      console.error('Search error:', error);
+      if (id === requestId.current) console.error('Search error:', error);
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
+  };
+
+  /** Clear the query and results, and ignore any search still in flight. */
+  const reset = () => {
+    requestId.current++;
+    setSearchQuery('');
+    setSearchResults([]);
+    setLoading(false);
   };
 
   return {
@@ -43,5 +56,6 @@ export function useSearch() {
     searchResults,
     loading,
     handleSearch,
+    reset,
   };
 }

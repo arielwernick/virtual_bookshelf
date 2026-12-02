@@ -340,6 +340,43 @@ describe('AddItemForm', () => {
     });
   });
 
+  describe('Switching type', () => {
+    it('clears search results so they cannot be added as the new type', async () => {
+      const user = userEvent.setup();
+      mockFetchSuccess([
+        { id: 'p1', title: 'Acquired', creator: 'Ben & David', imageUrl: '', externalUrl: 'https://open.spotify.com/show/x', type: 'podcast' },
+      ]);
+
+      render(<AddItemForm shelfId="shelf-1" onItemAdded={mockOnItemAdded} />);
+
+      await user.click(screen.getByRole('button', { name: 'Podcast' }));
+      await user.type(screen.getByPlaceholderText(/search for podcasts/i), 'acquired');
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      expect(await screen.findByText('Acquired')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Music' }));
+
+      expect(screen.queryByText('Acquired')).not.toBeInTheDocument();
+      expect(screen.getByRole('textbox')).toHaveValue('');
+    });
+
+    it('keeps results when the same type is clicked again', async () => {
+      const user = userEvent.setup();
+      mockFetchSuccess([
+        { id: 'b1', title: 'Gatsby', creator: 'Fitzgerald', imageUrl: '', externalUrl: '', type: 'book' },
+      ]);
+
+      render(<AddItemForm shelfId="shelf-1" onItemAdded={mockOnItemAdded} />);
+
+      await user.type(screen.getByPlaceholderText(/search for books/i), 'gatsby');
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      expect(await screen.findByText('Gatsby')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Book' }));
+      expect(screen.getByText('Gatsby')).toBeInTheDocument();
+    });
+  });
+
   describe('Video Mode', () => {
     it('changes to video type when clicked', async () => {
       const user = userEvent.setup();
