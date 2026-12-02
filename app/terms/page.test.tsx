@@ -59,7 +59,7 @@ describe('TermsPage', () => {
 
     it('has the legal links in the footer', () => {
       renderComponent();
-      const legal = screen.getByRole('navigation', { name: 'Legal' });
+      const legal = screen.getByRole('navigation', { name: 'Footer' });
       expect(within(legal).getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
       expect(within(legal).getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms');
     });

@@ -114,6 +114,17 @@ describe('GuidePage', () => {
       expect(metadata.alternates?.canonical).toBe('/guides/my-guide');
     });
 
+    it('sets Twitter card text to match Open Graph, not the homepage', async () => {
+      vi.mocked(getGuide).mockReturnValue(createMockGuide());
+
+      const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'my-guide' }) });
+
+      expect(metadata.twitter).toMatchObject({
+        title: metadata.openGraph?.title,
+        description: metadata.openGraph?.description,
+      });
+    });
+
     it('pre-builds every guide', () => {
       vi.mocked(getAllGuides).mockReturnValue([createMockGuide()]);
 
