@@ -11,6 +11,7 @@ import { getImageFitMode, isAmazonHostedImage } from '@/lib/utils/imageUtils';
 import { getSpotifyEmbed } from '@/lib/utils/spotifyEmbed';
 import { SpotifyPlayer } from '@/components/shelf/SpotifyPlayer';
 import { BookFacts, BookPreview, useBookDetails } from '@/components/shelf/BookDetails';
+import { ITEM_TYPE_BADGE_LABELS } from '@/lib/constants/itemTypeLabels';
 
 interface ItemModalProps {
   item: Item | null;
@@ -338,7 +339,7 @@ export function ItemModal({ item, isOpen, onClose, items, onNavigate }: ItemModa
                     item.type === 'podcast_episode' ? 'bg-orange-100 dark:bg-orange-900/50 text-orange-800 dark:text-orange-200' :
                     'bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200'
                   }`}>
-                    {item.type === 'podcast_episode' ? 'episode' : item.type}
+                    {ITEM_TYPE_BADGE_LABELS[item.type]}
                   </span>
                   {item.rating && <StarDisplay rating={item.rating} size="md" />}
                 </div>
@@ -412,7 +413,7 @@ export function ItemModal({ item, isOpen, onClose, items, onNavigate }: ItemModa
                     item.type === 'podcast_episode' ? 'bg-orange-100 dark:bg-orange-900/50 text-orange-800 dark:text-orange-200' :
                     'bg-gray-100 dark:bg-gray-900/50 text-gray-800 dark:text-gray-200'
                   }`}>
-                    {item.type}
+                    {ITEM_TYPE_BADGE_LABELS[item.type]}
                   </span>
                 </div>
 

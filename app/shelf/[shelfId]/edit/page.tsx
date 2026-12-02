@@ -251,7 +251,7 @@ export default function EditShelfPage() {
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
                     <div className="flex justify-between items-center">
                         <p className="text-sm text-gray-500 dark:text-gray-400">
-                            Editing • {shelfData.items.length} items
+                            Editing • {shelfData.items.length} {shelfData.items.length === 1 ? 'item' : 'items'}
                         </p>
                         <div className="flex gap-3">
                             <button

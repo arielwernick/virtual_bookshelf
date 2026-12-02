@@ -19,6 +19,7 @@ import { calculateJitter } from '@/lib/utils/imageUtils';
 import { extractVideoId } from '@/lib/api/youtube';
 import { getSpotifyEmbed } from '@/lib/utils/spotifyEmbed';
 import { SpotifyPlayBadge } from './SpotifyPlayBadge';
+import { ITEM_TYPE_BADGE_LABELS } from '@/lib/constants/itemTypeLabels';
 
 interface ItemCardStaticProps {
   item: Item;
@@ -85,7 +86,7 @@ export function ItemCardStatic({ item, priority = false, ...props }: ItemCardSta
           <span
             className={`px-1.5 py-0.5 sm:px-2 sm:py-1 text-[10px] sm:text-xs font-medium rounded-full ${badgeColor[item.type]}`}
           >
-            {item.type}
+            {ITEM_TYPE_BADGE_LABELS[item.type]}
           </span>
         </div>
 
