@@ -209,7 +209,11 @@ export default function EditShelfPage() {
         try {
             const res = await fetch(`/api/shelf/${shelfId}`, { method: 'DELETE' });
             if (res.ok) {
-                router.push('/dashboard');
+                // The Delete button is at the bottom of the page. Next's default
+                // scroll lands on the page segment, below the site header, so the
+                // dashboard opened about 50px down. Go to the very top instead.
+                window.scrollTo(0, 0);
+                router.push('/dashboard', { scroll: false });
             }
         } catch (err) {
             console.error('Delete shelf error:', err);
