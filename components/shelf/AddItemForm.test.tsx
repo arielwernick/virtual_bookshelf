@@ -356,7 +356,7 @@ describe('AddItemForm', () => {
       await user.click(screen.getByRole('button', { name: 'Music' }));
 
       expect(screen.queryByText('Acquired')).not.toBeInTheDocument();
-      expect(screen.getByPlaceholderText(/search for music/i)).toHaveValue('');
+      expect(screen.getByRole('textbox')).toHaveValue('');
     });
 
     it('keeps results when the same type is clicked again', async () => {
