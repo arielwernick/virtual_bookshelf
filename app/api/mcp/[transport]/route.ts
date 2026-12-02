@@ -36,7 +36,6 @@ const ITEM_TYPES = [
   'podcast_episode',
   'video',
   'link',
-  'stock',
 ] as const satisfies readonly ItemType[];
 
 /** Tool result helpers — MCP tools return content blocks, not HTTP responses. */

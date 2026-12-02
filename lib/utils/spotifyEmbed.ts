@@ -15,7 +15,6 @@ const COMPACT_KINDS = new Set(['track', 'episode']);
  * link to something on open.spotify.com that Spotify can embed.
  */
 export function getSpotifyEmbed(item: Pick<Item, 'type' | 'external_url'>): SpotifyEmbed | null {
-  if (item.type === 'stock') return null;
   const identity = deriveItemIdentity(item.type, item.external_url);
   if (identity?.source !== 'spotify') return null;
 

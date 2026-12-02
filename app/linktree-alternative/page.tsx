@@ -73,7 +73,7 @@ export default function LinktreeAlternativePage() {
         items: [
           { title: 'Cards, not a link list', body: "Every book, podcast, album, and video becomes a visual card with real cover art — so your page shows what you're recommending, not just where it goes." },
           { title: 'Filled in automatically', body: 'Search a title or paste a URL and the cover, creator, and source appear on their own. No thumbnails to design or upload.' },
-          { title: 'Built for media', body: 'Books, podcasts, music, video, and even live stock tickers are first-class — not generic buttons with an icon.' },
+          { title: 'Built for media', body: 'Books, podcasts, music, and video are first-class — not generic buttons with an icon.' },
         ],
       }}
       comparison={{
@@ -84,7 +84,6 @@ export default function LinktreeAlternativePage() {
           { feature: 'Page format', cells: [['A shelf of visual cards', true], ['A list of text links', false]] },
           { feature: 'Cover art & metadata', cells: [['Shown automatically', true], ['Not shown', false]] },
           { feature: 'Built for books, podcasts, music & video', cells: [['Yes', true], ['Generic links', false]] },
-          { feature: 'Live stock tickers', cells: [['Yes', true], ['No', false]] },
           { feature: 'Embed live on your own site', cells: [['Yes', true], ['Limited', null]] },
           { feature: 'One link in your bio', cells: [['Yes', true], ['Yes', true]] },
           { feature: 'Free to use', cells: [['Yes', true], ['Free + paid tiers', null]] },

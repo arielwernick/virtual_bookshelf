@@ -239,7 +239,11 @@ describe('validateItemType', () => {
   it('rejects invalid type', () => {
     const result = validateItemType('movie');
     expect(result.valid).toBe(false);
-    expect(result.error).toBe('Type must be one of: book, podcast, music, podcast_episode, video, link, stock');
+    expect(result.error).toBe('Type must be one of: book, podcast, music, podcast_episode, video, link');
+  });
+
+  it('rejects "stock", which was removed (#352)', () => {
+    expect(validateItemType('stock').valid).toBe(false);
   });
 
   it('rejects empty type', () => {

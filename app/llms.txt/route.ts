@@ -102,7 +102,6 @@ ${guideSection}## What you can put on a shelf
 - Music albums and tracks
 - YouTube videos
 - Any link: the title, image and source are pulled in automatically
-- Stock tickers
 
 ## Facts
 

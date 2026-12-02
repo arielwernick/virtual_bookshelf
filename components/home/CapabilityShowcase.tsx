@@ -3,8 +3,7 @@
  *
  * A compact, scannable row of labeled icons, one per media type a shelf can
  * hold. Server component with no remote images, so it always renders crisply
- * and instantly. The novel live-stock capability gets a small "Live" tick.
- * Each icon carries its longer description as a hover title.
+ * and instantly. Each icon carries its longer description as a hover title.
  */
 
 import { CAPABILITY_TILES } from '@/lib/constants/landingShowcase';
@@ -66,13 +65,6 @@ function Icon({ type, className = 'w-7 h-7' }: { type: ItemType; className?: str
           <path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" />
         </svg>
       );
-    case 'stock':
-      return (
-        <svg {...common}>
-          <path d="M3 17l5-5 4 4 8-8" />
-          <path d="M21 8v5h-5" />
-        </svg>
-      );
     default:
       return null;
   }
@@ -92,12 +84,6 @@ export function CapabilityShowcase() {
               <Icon type={tile.type} />
             </span>
             <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{tile.label}</span>
-            {tile.live && (
-              <span className="-mt-1 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-violet-600 dark:text-violet-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse" aria-hidden="true" />
-                Live
-              </span>
-            )}
           </li>
         ))}
       </ul>

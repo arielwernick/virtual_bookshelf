@@ -31,8 +31,6 @@ function getSchemaType(item: Item): string {
       return item.external_url?.includes('/album/') ? 'MusicAlbum' : 'MusicRecording';
     case 'video':
       return 'CreativeWork';
-    case 'stock':
-      return 'Corporation';
     case 'link':
     default:
       return 'WebPage';
@@ -56,9 +54,6 @@ function creatorProperties(item: Item): SchemaObject {
     case 'podcast_episode':
       // For episodes the creator column is the show name.
       return { partOfSeries: { '@type': 'PodcastSeries', name: item.creator } };
-    case 'stock':
-      // For stocks the creator column is the ticker symbol.
-      return { tickerSymbol: item.creator };
     case 'podcast':
     case 'video':
     case 'link':

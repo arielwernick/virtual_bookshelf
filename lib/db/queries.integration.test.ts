@@ -108,6 +108,45 @@ describe('migrations', () => {
     await db.exec(readMigration('007_item_identity.sql'));
     expect(await columns()).toEqual(expect.arrayContaining(['source', 'source_id']));
   });
+
+  it('010 turns stock items into links that keep their logo, and refuses new stocks (#352)', async () => {
+    const db = await resetTestDatabase();
+    // Put the database back as it was before 010, with two stock items on it.
+    await db.exec(readMigration('010_remove_stock_type.down.sql'));
+    const user = await createTestUser();
+    const shelf = await createTestShelf(user.id);
+    await db.query(
+      `INSERT INTO items (shelf_id, user_id, type, title, creator, external_url, image_url, notes, order_index, source, source_id)
+       VALUES ($1, $2, 'stock', 'Apple Inc.', 'aapl', 'https://finance.yahoo.com/quote/AAPL', NULL, 'Long', 0, 'ticker', 'AAPL'),
+              ($1, $2, 'stock', 'Odd one', 'not a ticker!', NULL, 'https://example.com/logo.png', NULL, 1, NULL, NULL)`,
+      [shelf.id, user.id]
+    );
+
+    await db.exec(readMigration('010_remove_stock_type.sql'));
+
+    const items = await getItemsByShelfId(shelf.id);
+    expect(items.map((i) => i.type)).toEqual(['link', 'link']);
+    expect(items[0]).toMatchObject({
+      title: 'Apple Inc.',
+      creator: 'aapl',
+      external_url: 'https://finance.yahoo.com/quote/AAPL',
+      image_url: 'https://financialmodelingprep.com/image-stock/AAPL.png',
+      notes: 'Long',
+    });
+    expect(items[1].image_url).toBe('https://example.com/logo.png');
+    const identity = await db.query<{ source: string | null }>(
+      'SELECT source FROM items WHERE shelf_id = $1',
+      [shelf.id]
+    );
+    expect(identity.rows.every((row) => row.source === null)).toBe(true);
+
+    await expect(
+      db.query(
+        `INSERT INTO items (shelf_id, user_id, type, title, creator, order_index) VALUES ($1, $2, 'stock', 'New', 'NEW', 2)`,
+        [shelf.id, user.id]
+      )
+    ).rejects.toThrow(/items_type_check/);
+  });
 });
 
 describe('queries against a real database', () => {

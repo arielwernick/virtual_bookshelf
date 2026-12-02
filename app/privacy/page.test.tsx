@@ -54,7 +54,7 @@ describe('PrivacyPage', () => {
       const section = screen
         .getByRole('heading', { name: 'Outside services that receive data' })
         .closest('section') as HTMLElement;
-      for (const name of ['Vercel', 'Neon', 'Upstash', 'Google', 'Cloudflare', 'Resend', 'Google Books', 'Spotify', 'YouTube', 'Microlink', 'Yahoo Finance']) {
+      for (const name of ['Vercel', 'Neon', 'Upstash', 'Google', 'Cloudflare', 'Resend', 'Google Books', 'Spotify', 'YouTube', 'Microlink']) {
         expect(within(section).getByText(name, { selector: 'strong' })).toBeInTheDocument();
       }
     });

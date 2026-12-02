@@ -22,8 +22,8 @@ export default function TermsPage() {
     >
       <LegalSection id="service" title="The service">
         <p>
-          Virtual Bookshelf is a free tool for building shelves of books, podcasts, music, videos, links and
-          stock tickers, and sharing them with a link or an embed. It is run by one person, not a company, and
+          Virtual Bookshelf is a free tool for building shelves of books, podcasts, music, videos and links,
+          and sharing them with a link or an embed. It is run by one person, not a company, and
           the code is public on{' '}
           <LegalLink href="https://github.com/arielwernick/virtual_bookshelf">GitHub</LegalLink>.
         </p>
@@ -78,8 +78,7 @@ export default function TermsPage() {
       <LegalSection id="no-warranty" title="No warranty">
         <p>
           The site is free and provided as it is, with no promises. It may have bugs, go offline, change, or shut
-          down. Details pulled in from other services may be wrong or out of date. Stock prices and charts are
-          for interest only and are not financial advice.
+          down. Details pulled in from other services may be wrong or out of date.
         </p>
         <p>
           As far as the law allows, the person who runs the site is not liable for any loss that comes from using

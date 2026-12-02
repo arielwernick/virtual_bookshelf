@@ -21,8 +21,6 @@ export interface CapabilityTile {
   tagline: string;
   /** Tailwind classes for the icon chip — mirrors the per-type badge palette. */
   accent: string;
-  /** Highlights the live/interactive stock capability with a "Live" pill. */
-  live?: boolean;
 }
 
 export const CAPABILITY_TILES: CapabilityTile[] = [
@@ -62,13 +60,6 @@ export const CAPABILITY_TILES: CapabilityTile[] = [
     tagline: 'Save any URL; we pull the title, image, and source for you.',
     accent: 'bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300',
   },
-  {
-    type: 'stock',
-    label: 'Stocks',
-    tagline: 'Track a ticker with a live price, 1-year chart, and headlines.',
-    accent: 'bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300',
-    live: true,
-  },
 ];
 
 /** "Search · Click · Added" — the three-step ease-of-use strip. */
@@ -82,7 +73,7 @@ export const HOW_IT_WORKS: HowItWorksStep[] = [
   {
     step: 1,
     title: 'Search or paste',
-    description: 'Find a book, show, album, or video — or paste any link or ticker.',
+    description: 'Find a book, show, album, or video — or paste any link.',
   },
   {
     step: 2,

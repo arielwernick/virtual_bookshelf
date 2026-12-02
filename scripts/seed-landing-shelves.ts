@@ -3,9 +3,9 @@
  *
  * Creates (or refreshes) a single admin account and a set of public sample
  * shelves that span every item type the app supports — books, podcasts,
- * podcast episodes, music, videos, links, and live stock tickers. These shelves
- * are surfaced on the home page via the `DEMO_USER_ID` mechanism and are fully
- * interactive when clicked through (stock drawers, embeds, sharing).
+ * podcast episodes, music, videos and links. These shelves are surfaced on the
+ * home page via the `DEMO_USER_ID` mechanism and are fully interactive when
+ * clicked through (embeds, sharing).
  *
  * Usage:
  *   npm run seed
@@ -48,7 +48,6 @@ interface CuratedShelf {
 //   podcast -> i.scdn.co/image/<id>   (Spotify)
 //   music   -> i.scdn.co/image/<id>   (Spotify)
 //   video   -> i.ytimg.com/vi/<id>/hqdefault.jpg   (YouTube)
-//   stock   -> derived from the ticker at render time (no image_url needed)
 // All image URLs below were HEAD-checked (200 + image/*) when this seed was
 // written. Google Books covers fall back to Open Library by ISBN where Google
 // returns a "no cover" placeholder.
@@ -60,20 +59,6 @@ const ytThumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const ytWatch = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 
 const SHELVES: CuratedShelf[] = [
-  {
-    name: 'Stocks to Watch',
-    description: 'Tickers I follow — tap any one for a live price, 1-year chart, and headlines.',
-    items: [
-      { type: 'stock', title: 'Apple', creator: 'AAPL' },
-      { type: 'stock', title: 'NVIDIA', creator: 'NVDA' },
-      { type: 'stock', title: 'Microsoft', creator: 'MSFT' },
-      { type: 'stock', title: 'Amazon', creator: 'AMZN' },
-      { type: 'stock', title: 'Alphabet', creator: 'GOOGL' },
-      { type: 'stock', title: 'Tesla', creator: 'TSLA' },
-      { type: 'stock', title: 'Berkshire Hathaway', creator: 'BRK-B' },
-      { type: 'stock', title: 'Costco', creator: 'COST' },
-    ],
-  },
   {
     name: 'Essential Reads',
     description: 'Books worth your time, with a few notes on why.',
@@ -162,8 +147,6 @@ const SHELVES: CuratedShelf[] = [
         image_url: scdn('ab6772ab000015be114d0745f4adc5b52463db41'),
         external_url: 'https://open.spotify.com/show/2MAi0BvDc6GTFvKFPXnkCL',
       },
-      { type: 'stock', title: 'Berkshire Hathaway', creator: 'BRK-B' },
-      { type: 'stock', title: 'NVIDIA', creator: 'NVDA' },
       {
         type: 'link',
         title: 'How to Start a Startup',

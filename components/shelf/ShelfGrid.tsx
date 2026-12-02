@@ -95,7 +95,6 @@ export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, 
     music: items.filter((i) => i.type === 'music').length,
     video: items.filter((i) => i.type === 'video').length,
     link: items.filter((i) => i.type === 'link').length,
-    stock: items.filter((i) => i.type === 'stock').length,
   };
 
   const activeColor: Record<string, string> = {
@@ -105,7 +104,6 @@ export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, 
     music:   'border-green-600 text-green-600',
     video:   'border-red-600 text-red-600',
     link:    'border-orange-500 text-orange-500',
-    stock:   'border-purple-600 text-purple-600',
   };
 
   const filterButton = (type: ItemType | 'all', label: string, count: number) => (
@@ -138,7 +136,6 @@ export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, 
           {filterButton('music', 'Music', counts.music)}
           {filterButton('video', 'Videos', counts.video)}
           {counts.link > 0 && filterButton('link', 'Links', counts.link)}
-          {counts.stock > 0 && filterButton('stock', 'Stocks', counts.stock)}
         </div>
 
         {/* Shelves or empty state */}

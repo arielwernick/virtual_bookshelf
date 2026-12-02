@@ -22,8 +22,7 @@ export type ItemSource =
   | 'open_library'
   | 'apple_podcasts'
   | 'goodreads'
-  | 'amazon'
-  | 'ticker';
+  | 'amazon';
 
 export interface ItemIdentity {
   source: ItemSource;
@@ -118,21 +117,11 @@ const URL_RESOLVERS: Array<[ItemSource, (url: URL) => string | null]> = [
   ['amazon', amazonAsin],
 ];
 
-/**
- * Work out an item's canonical identity, or null when its URL carries none.
- *
- * For stocks the identity is the ticker, which the app stores in `creator`.
- */
+/** Work out an item's canonical identity, or null when its URL carries none. */
 export function deriveItemIdentity(
   type: ItemType,
-  externalUrl: string | null | undefined,
-  creator?: string | null
+  externalUrl: string | null | undefined
 ): ItemIdentity | null {
-  if (type === 'stock') {
-    const ticker = clean(creator?.toUpperCase(), /^[A-Z0-9.\-^=]{1,15}$/);
-    return ticker ? { source: 'ticker', sourceId: ticker } : null;
-  }
-
   if (!externalUrl) return null;
 
   let url: URL;
@@ -152,7 +141,7 @@ export function deriveItemIdentity(
 
 /**
  * The clean, canonical URL for an identity, for `sameAs` in structured data.
- * Returns null for sources with no single public address (tickers, ASINs).
+ * Returns null for sources with no single public address (ASINs).
  */
 export function canonicalUrlForIdentity(
   source: string | null | undefined,
