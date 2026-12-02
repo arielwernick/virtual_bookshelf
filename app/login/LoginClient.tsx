@@ -10,6 +10,7 @@ export default function LoginClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = searchParams.get('returnTo');
+  const passwordWasReset = searchParams.get('reset') === '1';
 
   const [formData, setFormData] = useState({
     username: '',
@@ -128,6 +129,15 @@ export default function LoginClient() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {passwordWasReset && !error && (
+              <div
+                role="status"
+                className="bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-200 px-4 py-3 rounded-lg text-sm"
+              >
+                Password changed. Sign in with your new one.
+              </div>
+            )}
+
             {error && (
               <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-200 px-4 py-3 rounded-lg text-sm">
                 {error}
@@ -152,9 +162,17 @@ export default function LoginClient() {
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Password
-              </label>
+              <div className="flex items-baseline justify-between mb-1">
+                <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Password
+                </label>
+                <Link
+                  href="/forgot-password"
+                  className="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
               <input
                 type="password"
                 id="password"

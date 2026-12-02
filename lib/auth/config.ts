@@ -17,6 +17,17 @@ import { resolveDatabaseUrl } from '@/lib/db/client';
 import { hashPassword, verifyPassword } from '@/lib/utils/password';
 import { ATTRIBUTION_COOKIE, parseAttributionCookie } from '@/lib/utils/attribution';
 import type { SignupSource } from '@/lib/types/shelf';
+import { sendEmailInBackground, type EmailMessage } from '@/lib/email/send';
+import {
+  RESET_LINK_HOURS,
+  VERIFY_LINK_HOURS,
+  passwordResetEmail,
+  verificationEmail,
+  welcomeEmail,
+} from '@/lib/email/authEmails';
+import { createLogger } from '@/lib/utils/logger';
+
+const logger = createLogger('Auth');
 import {
   MAX_USERNAME_LENGTH,
   MIN_USERNAME_LENGTH,
@@ -49,11 +60,56 @@ type AuthEnv = Record<string, string | undefined>;
 export interface AuthDeps {
   /** Whether a username is already in use. Used for Google signups. */
   isUsernameTaken: (username: string) => Promise<boolean>;
+  /** Queue an email to go out after the response. Never throws. */
+  sendEmail?: (message: EmailMessage) => void;
+  /**
+   * Mark the welcome email as sent; true only the first time for a user.
+   * Without it no welcome email is sent.
+   */
+  claimWelcomeEmail?: (userId: string) => Promise<boolean>;
 }
 
 async function isUsernameTakenInDb(username: string): Promise<boolean> {
   const { getUserByUsername } = await import('@/lib/db/queries');
   return (await getUserByUsername(username)) !== null;
+}
+
+async function claimWelcomeEmailInDb(userId: string): Promise<boolean> {
+  const { claimWelcomeEmail } = await import('@/lib/db/queries');
+  return claimWelcomeEmail(userId);
+}
+
+const DEFAULT_DEPS: AuthDeps = {
+  isUsernameTaken: isUsernameTakenInDb,
+  sendEmail: sendEmailInBackground,
+  claimWelcomeEmail: claimWelcomeEmailInDb,
+};
+
+/** The username plugin's field, when the user has one. */
+function usernameOf(user: object): string | null {
+  const value = (user as { username?: unknown }).username;
+  return typeof value === 'string' && value ? value : null;
+}
+
+/** Seconds, matching the wording in lib/email/authEmails.ts. */
+export const RESET_PASSWORD_EXPIRES_IN = RESET_LINK_HOURS * 60 * 60;
+export const VERIFY_EMAIL_EXPIRES_IN = VERIFY_LINK_HOURS * 60 * 60;
+
+/**
+ * The site's origin for links in emails. Better Auth's base URL is
+ * `<origin>/api/auth`, read from the request on previews, so a preview's
+ * emails link back to that preview.
+ */
+export function siteOrigin(baseURL: string | undefined, env: AuthEnv): string {
+  for (const candidate of [baseURL, env.NEXT_PUBLIC_BASE_URL]) {
+    if (!candidate) continue;
+    try {
+      return new URL(candidate).origin;
+    } catch {
+      // Try the next one.
+    }
+  }
+  return 'https://virtualbookshelf.app';
 }
 
 /**
@@ -90,8 +146,10 @@ function readCookie(cookieHeader: string | null | undefined, name: string): stri
 export function buildAuthOptions(
   database: BetterAuthOptions['database'],
   env: AuthEnv = process.env,
-  deps: AuthDeps = { isUsernameTaken: isUsernameTakenInDb }
+  deps: AuthDeps = DEFAULT_DEPS
 ) {
+  const send = (message: EmailMessage) => deps.sendEmail?.(message);
+
   const googleConfigured = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
   const isPreview = env.VERCEL_ENV === 'preview';
 
@@ -138,6 +196,25 @@ export function buildAuthOptions(
                 firstLandingPath: attribution?.landingPath ?? null,
               },
             };
+          },
+          // One welcome email per new user, for email and Google signups
+          // alike. Existing users never get one: this only runs on create.
+          after: async (user, ctx) => {
+            if (!deps.claimWelcomeEmail || !user.email) return;
+            try {
+              if (!(await deps.claimWelcomeEmail(user.id))) return;
+              send(
+                welcomeEmail({
+                  to: user.email,
+                  userId: user.id,
+                  username: usernameOf(user),
+                  dashboardUrl: `${siteOrigin(ctx?.context?.baseURL, env)}/dashboard`,
+                })
+              );
+            } catch (error) {
+              // Never fail a signup over the welcome email.
+              logger.errorWithException('Welcome email not queued', error);
+            }
           },
         },
       },
@@ -225,6 +302,34 @@ export function buildAuthOptions(
         hash: hashPassword,
         verify: ({ hash, password }: { hash: string; password: string }) =>
           verifyPassword(password, hash),
+      },
+      // Better Auth answers the same whether or not the address has an
+      // account, so the form can't be used to find out who is signed up.
+      // A Google-only account that resets gets a password as well.
+      sendResetPassword: async ({ user, url, token }, request) => {
+        send(
+          passwordResetEmail({
+            to: user.email,
+            url,
+            token,
+            username: usernameOf(user),
+            forgotPasswordUrl: `${siteOrigin(request?.url, env)}/forgot-password`,
+          })
+        );
+      },
+      resetPasswordTokenExpiresIn: RESET_PASSWORD_EXPIRES_IN,
+      // A reset signs out every other device.
+      revokeSessionsOnPasswordReset: true,
+    },
+
+    // Confirm the address on email signups. Not required to sign in yet.
+    // Google signups arrive already verified, so they get no email.
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      expiresIn: VERIFY_EMAIL_EXPIRES_IN,
+      sendVerificationEmail: async ({ user, url, token }) => {
+        send(verificationEmail({ to: user.email, url, token, username: usernameOf(user) }));
       },
     },
 

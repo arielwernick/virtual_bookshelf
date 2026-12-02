@@ -157,11 +157,18 @@ export async function sendEmail(
  * the request.
  */
 export function sendEmailInBackground(message: EmailMessage): void {
-  after(async () => {
+  const send = async () => {
     try {
       await sendEmail(message);
     } catch (error) {
       logger.errorWithException('Background email failed', error, { subject: message.subject });
     }
-  });
+  };
+  try {
+    after(send);
+  } catch {
+    // `after` only works inside a request. Scripts that call Better Auth
+    // directly have none, so send now without waiting.
+    void send();
+  }
 }

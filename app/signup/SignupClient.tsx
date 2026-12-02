@@ -112,6 +112,8 @@ export default function SignupClient() {
         // Better Auth requires a name. The form doesn't ask for one, and
         // display names stay private for now.
         name: '',
+        // Where the link in the confirm-your-email message lands.
+        callbackURL: '/dashboard',
       });
 
       if (signUpError) {

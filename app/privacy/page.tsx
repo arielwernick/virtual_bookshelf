@@ -9,7 +9,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * Every statement here was checked against the code on November 21, 2026,
+ * Every statement here was checked against the code on November 21, 2026
+ * (email section updated December 2, 2026 for issue #268),
  * after the switch to Better Auth
  * (issue #305). If you change what the app stores, sets or sends, change this
  * page and LEGAL_LAST_UPDATED in the same pull request.
@@ -194,8 +195,8 @@ export default function PrivacyPage() {
             forwards your message to a Gmail inbox, which Google runs.
           </li>
           <li>
-            <strong>Resend</strong> is set up to send the site&apos;s email. It does not send anything to users
-            yet, so it has not received your address.
+            <strong>Resend</strong> sends the site&apos;s email, the three kinds listed below. It receives your
+            email address and the message each time one is sent.
           </li>
         </ul>
         <p>
@@ -246,9 +247,11 @@ export default function PrivacyPage() {
           items it has.
         </p>
         <p>
-          We do not sell your data, and the site has no advertising. We do not send you email yet, not even a
-          welcome message, so there is no automatic password reset yet. When that changes, this page will say
-          what we send and how to stop it.
+          We do not sell your data, and the site has no advertising. We send you email only for your account:
+          one welcome message when you sign up, a link to confirm your address if you sign up with email, and a
+          password reset link when you ask for one. There are no newsletters or other mailings, so there is
+          nothing to unsubscribe from. If we ever add any, this page will say so first, and you will be able to
+          turn them off.
         </p>
       </LegalSection>
 

@@ -26,6 +26,7 @@ const FRIENDLY_ERRORS: Record<string, string> = {
   PASSWORD_TOO_SHORT: 'Password must be at least 6 characters',
   PASSWORD_TOO_LONG: 'Password must be 100 characters or less',
   INVALID_EMAIL: 'Invalid email address',
+  INVALID_TOKEN: 'This link has expired. Ask for a new one.',
 };
 
 export function friendlyAuthError(

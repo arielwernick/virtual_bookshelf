@@ -34,6 +34,17 @@ describe('limiterForPath', () => {
     expect(limiterForPath('/api/auth/callback/google')).toBe(getOAuthRateLimiter);
   });
 
+  it('limits the routes that send email as tightly as sign-up', () => {
+    expect(limiterForPath('/api/auth/request-password-reset')).toBe(getSignupRateLimiter);
+    expect(limiterForPath('/api/auth/send-verification-email')).toBe(getSignupRateLimiter);
+  });
+
+  it('limits setting a new password like sign-in, but not opening the email link', () => {
+    expect(limiterForPath('/api/auth/reset-password')).toBe(getLoginRateLimiter);
+    expect(limiterForPath('/api/auth/reset-password/some-token')).toBeNull();
+    expect(limiterForPath('/api/auth/verify-email')).toBeNull();
+  });
+
   it('does not limit session reads or sign-out', () => {
     expect(limiterForPath('/api/auth/get-session')).toBeNull();
     expect(limiterForPath('/api/auth/sign-out')).toBeNull();
