@@ -63,9 +63,11 @@ export function Navigation() {
               <rect x="19.5" y="7" width="2" height="11" />
               <line x1="1" y1="19" x2="23" y2="19" stroke="currentColor" strokeWidth="1.5" />
             </svg>
-            {isHomePage && (
-              <span className="text-base font-semibold">Virtual Bookshelf</span>
-            )}
+            {/* Always on the homepage; elsewhere from sm up, so the signed-in
+                links still fit on a phone. */}
+            <span className={`text-base font-semibold ${isHomePage ? '' : 'hidden sm:inline'}`}>
+              Virtual Bookshelf
+            </span>
           </Link>
 
           {/* Right side - auth actions */}

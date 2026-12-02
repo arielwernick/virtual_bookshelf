@@ -7,6 +7,7 @@ import { CapabilityShowcase } from '@/components/home/CapabilityShowcase';
 import { HOW_IT_WORKS } from '@/lib/constants/landingShowcase';
 import { ImportFlow } from '@/components/import/ImportFlow';
 import { LegalLinks } from '@/components/legal/LegalLinks';
+import { HeroAuthCta, FinalAuthCta } from '@/components/home/HomeAuthCta';
 
 const MAX_DEMO_SHELVES = 5;
 const MAX_ITEMS_PER_SHELF = 12;
@@ -150,20 +151,7 @@ export default async function Home() {
             then share a link anywhere.
           </p>
 
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link
-              href="/signup"
-              className="inline-block px-8 py-3.5 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-all font-medium text-lg shadow-md hover:shadow-lg"
-            >
-              Create your shelf
-            </Link>
-            <Link
-              href="/login"
-              className="inline-block px-8 py-3.5 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 font-medium text-lg"
-            >
-              Sign in
-            </Link>
-          </div>
+          <HeroAuthCta />
         </section>
 
         {/* Live demo gallery — real, click-through example shelves */}
@@ -309,20 +297,7 @@ export default async function Home() {
             <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 tracking-tight">
               Start your shelf in minutes
             </h2>
-            <div className="mt-7">
-              <Link
-                href="/signup"
-                className="inline-block px-8 py-3.5 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-all font-medium text-lg shadow-md hover:shadow-lg"
-              >
-                Create your shelf
-              </Link>
-              <p className="mt-5 text-sm text-gray-600 dark:text-gray-400">
-                Already have an account?{' '}
-                <Link href="/login" className="text-gray-900 dark:text-gray-100 hover:underline font-medium">
-                  Sign in
-                </Link>
-              </p>
-            </div>
+            <FinalAuthCta />
           </section>
         </div>
       </main>
