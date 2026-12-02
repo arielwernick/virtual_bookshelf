@@ -83,11 +83,91 @@ describe('migrations', () => {
     );
   });
 
-  it('can be run twice without error (idempotent)', async () => {
-    const db = await resetTestDatabase();
-    for (const file of migrationFiles()) {
-      await expect(db.exec(readMigration(file))).resolves.toBeDefined();
+  it('can each be run twice in a row without error (idempotent)', async () => {
+    // The runner records each file and never reruns it, so a file only has to
+    // survive a retry of itself. Replaying 001 after 010 is not a real case:
+    // 001 indexes users.google_id, which 010 drops.
+    const rerun: string[] = [];
+    await resetTestDatabase(async (db, file) => {
+      await expect(db.exec(readMigration(file)), file).resolves.toBeDefined();
+      rerun.push(file);
+    });
+    expect(rerun).toEqual(migrationFiles());
+  });
+
+  describe('010 drops users.password_hash and users.google_id (#269)', () => {
+    const userColumns = async (db: Awaited<ReturnType<typeof resetTestDatabase>>) =>
+      (
+        await db.query<{ column_name: string }>(
+          "SELECT column_name FROM information_schema.columns WHERE table_name = 'users'"
+        )
+      ).rows.map((row) => row.column_name);
+
+    /** A database at 009, with one old-style user per case. */
+    async function at009() {
+      const db = await resetTestDatabase();
+      await db.exec(readMigration('010_drop_users_old_auth_columns.down.sql'));
+      return db;
     }
+
+    async function oldUser(db: Awaited<ReturnType<typeof resetTestDatabase>>, name: string, fields: { password_hash?: string; google_id?: string }) {
+      const { rows } = await db.query<{ id: string }>(
+        `INSERT INTO users (username, email, password_hash, google_id) VALUES ($1, $2, $3, $4) RETURNING id`,
+        [name, `${name}@example.com`, fields.password_hash ?? null, fields.google_id ?? null]
+      );
+      return rows[0].id;
+    }
+
+    it('drops both columns and the Google id index', async () => {
+      const db = await resetTestDatabase();
+      const columns = await userColumns(db);
+      expect(columns).not.toContain('password_hash');
+      expect(columns).not.toContain('google_id');
+      const indexes = await db.query("SELECT 1 FROM pg_indexes WHERE indexname = 'idx_users_google_id'");
+      expect(indexes.rows).toHaveLength(0);
+    });
+
+    it('refuses to drop them while a password or Google id is missing from auth_accounts', async () => {
+      const db = await at009();
+      const withPassword = await oldUser(db, 'oldpw', { password_hash: 'hash-1' });
+      await oldUser(db, 'oldgoogle', { google_id: 'g-1' });
+      await db.query(
+        `INSERT INTO auth_accounts (user_id, account_id, provider_id, password) VALUES ($1::uuid, $1::text, 'credential', 'hash-1')`,
+        [withPassword]
+      );
+
+      await expect(
+        db.exec(`BEGIN; ${readMigration('010_drop_users_old_auth_columns.sql')} COMMIT;`)
+      ).rejects.toThrow(/0 user\(s\) have a password and 1 a Google id/);
+      await db.exec('ROLLBACK');
+      expect(await userColumns(db)).toEqual(expect.arrayContaining(['password_hash', 'google_id']));
+    });
+
+    it('drops them once every old value is in auth_accounts, and the down file restores them', async () => {
+      const db = await at009();
+      const withPassword = await oldUser(db, 'pw2', { password_hash: 'hash-2' });
+      const withGoogle = await oldUser(db, 'google2', { google_id: 'g-2' });
+      await db.query(
+        `INSERT INTO auth_accounts (user_id, account_id, provider_id, password) VALUES ($1::uuid, $1::text, 'credential', 'hash-2')`,
+        [withPassword]
+      );
+      await db.query(
+        `INSERT INTO auth_accounts (user_id, account_id, provider_id) VALUES ($1, 'g-2', 'google')`,
+        [withGoogle]
+      );
+
+      await db.exec(readMigration('010_drop_users_old_auth_columns.sql'));
+      expect(await userColumns(db)).not.toContain('password_hash');
+
+      await db.exec(readMigration('010_drop_users_old_auth_columns.down.sql'));
+      const { rows } = await db.query<{ username: string; password_hash: string | null; google_id: string | null }>(
+        `SELECT username, password_hash, google_id FROM users WHERE username IN ('pw2', 'google2') ORDER BY username`
+      );
+      expect(rows).toEqual([
+        { username: 'google2', password_hash: null, google_id: 'g-2' },
+        { username: 'pw2', password_hash: 'hash-2', google_id: null },
+      ]);
+    });
   });
 
   it('007 adds the identity columns and its down file removes them', async () => {

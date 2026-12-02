@@ -39,12 +39,19 @@ export function readMigration(filename: string): string {
   return readFileSync(join(MIGRATIONS_DIR, filename), 'utf8');
 }
 
-/** Start a fresh, empty database and apply every migration to it. */
-export async function resetTestDatabase(): Promise<PGlite> {
+/**
+ * Start a fresh, empty database and apply every migration to it.
+ * `runEach` runs once per file, after it is applied (the idempotency test
+ * uses it to apply each file a second time).
+ */
+export async function resetTestDatabase(
+  runEach?: (db: PGlite, file: string) => Promise<void>
+): Promise<PGlite> {
   if (db) await db.close();
   db = new PGlite({ extensions: { pgcrypto } });
   for (const file of migrationFiles()) {
     await db.exec(readMigration(file));
+    if (runEach) await runEach(db, file);
   }
   return db;
 }
