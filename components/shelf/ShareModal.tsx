@@ -125,8 +125,9 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
 
     useEffect(() => {
         if (!prevIsPublicRef.current && isPublic) {
+            // Stay on the tab the user is on: someone who publishes from the
+            // Embed tab wants the embed code, not the link.
             setJustPublished(true);
-            setActiveTab('link');
             const timer = setTimeout(() => setJustPublished(false), 4000);
             prevIsPublicRef.current = isPublic;
             return () => clearTimeout(timer);
@@ -193,7 +194,9 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
                                 Your shelf is live
                             </h3>
                             <p className="celebration-subtext text-sm text-gray-600 mt-1">
-                                Share the link below with anyone.
+                                {activeTab === 'embed'
+                                    ? 'Copy the embed code below into your site.'
+                                    : 'Share the link below with anyone.'}
                             </p>
                         </div>
                     ) : isPublic ? (
