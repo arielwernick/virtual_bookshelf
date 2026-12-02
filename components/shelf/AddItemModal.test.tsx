@@ -80,6 +80,15 @@ describe('AddItemModal', () => {
       expect(push).toHaveBeenCalledWith('/shelf/shelf-1/edit');
     });
 
+    it('pins its buttons in the modal footer, outside the scrolling form (#369)', () => {
+      renderComponent();
+
+      const footer = screen.getByTestId('modal-footer');
+      expect(footer).toContainElement(screen.getByRole('button', { name: 'View Empty Shelf' }));
+      expect(footer).toContainElement(screen.getByRole('button', { name: 'Add Items Later' }));
+      expect(screen.getByTestId('modal-body')).not.toContainElement(footer);
+    });
+
     it('with nothing added, the buttons view the empty shelf or close', async () => {
       const { onClose } = renderComponent();
 

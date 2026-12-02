@@ -204,8 +204,8 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
     <div className="p-6">
       <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">Add Item</h2>
 
-      {/* Type Selector */}
-      <div className="flex gap-2 mb-6">
+      {/* Type Selector. Wraps so every type fits on a 375px phone (#369) */}
+      <div className="flex flex-wrap gap-2 mb-6" data-testid="item-type-tabs">
         <button
           onClick={() => changeType('book')}
           className={`px-4 py-2 rounded-lg font-medium transition-colors ${

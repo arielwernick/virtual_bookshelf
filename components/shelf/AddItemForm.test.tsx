@@ -25,6 +25,12 @@ describe('AddItemForm', () => {
       expect(screen.getByRole('button', { name: 'Music' })).toBeInTheDocument();
     });
 
+    it('lets the type tabs wrap so they fit on a phone (#369)', () => {
+      render(<AddItemForm shelfId="shelf-1" onItemAdded={mockOnItemAdded} />);
+
+      expect(screen.getByTestId('item-type-tabs')).toHaveClass('flex-wrap');
+    });
+
     it('renders search input', () => {
       render(
         <AddItemForm
