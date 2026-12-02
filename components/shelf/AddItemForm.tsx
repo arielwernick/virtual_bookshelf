@@ -55,6 +55,15 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
   const episodes = useEpisodes();
   const manual = useManualEntry();
 
+  // Results and the episode browser belong to the type they were fetched for.
+  // Leaving them up after a switch would let Add save them as the new type.
+  const changeType = (next: ItemType) => {
+    if (next === itemType) return;
+    setItemType(next);
+    search.reset();
+    episodes.resetEpisodeBrowsing();
+  };
+
   const handleAddFromSearch = async (result: SearchResult) => {
     setAdding(true);
     try {
@@ -198,7 +207,7 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
       {/* Type Selector */}
       <div className="flex gap-2 mb-6">
         <button
-          onClick={() => setItemType('book')}
+          onClick={() => changeType('book')}
           className={`px-4 py-2 rounded-lg font-medium transition-colors ${
             itemType === 'book'
               ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300'
@@ -208,7 +217,7 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
           Book
         </button>
         <button
-          onClick={() => setItemType('podcast')}
+          onClick={() => changeType('podcast')}
           className={`px-4 py-2 rounded-lg font-medium transition-colors ${
             itemType === 'podcast'
               ? 'bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300'
@@ -219,7 +228,7 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
         </button>
 
         <button
-          onClick={() => setItemType('music')}
+          onClick={() => changeType('music')}
           className={`px-4 py-2 rounded-lg font-medium transition-colors ${
             itemType === 'music'
               ? 'bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300'
@@ -230,7 +239,7 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
         </button>
 
         <button
-          onClick={() => setItemType('video')}
+          onClick={() => changeType('video')}
           className={`px-4 py-2 rounded-lg font-medium transition-colors ${
             itemType === 'video'
               ? 'bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300'
@@ -241,7 +250,7 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
         </button>
 
         <button
-          onClick={() => setItemType('link')}
+          onClick={() => changeType('link')}
           disabled={linkQuotaExceeded}
           className={`px-4 py-2 rounded-lg font-medium transition-colors ${
             linkQuotaExceeded
