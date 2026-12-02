@@ -405,7 +405,7 @@ describe('buildAuthOptions', () => {
       it('sends no confirm link to an address Google already verified', async () => {
         const { auth, sent } = createTestAuth();
         await createGoogleUser(auth);
-        expect(subjects(sent)).toEqual(['Welcome to Virtual Bookshelf']);
+        expect(subjects(sent)).toEqual(['Your shelf is ready']);
       });
     });
 
@@ -414,7 +414,7 @@ describe('buildAuthOptions', () => {
         const { auth, sent } = createTestAuth();
         await signUp(auth);
 
-        const welcome = sent.filter((message) => message.subject === 'Welcome to Virtual Bookshelf');
+        const welcome = sent.filter((message) => message.subject === 'Your shelf is ready');
         expect(welcome).toHaveLength(1);
         expect(welcome[0].to).toBe('reader@example.com');
         expect(welcome[0].text).toContain('Put your first three things on your shelf.');
@@ -430,7 +430,7 @@ describe('buildAuthOptions', () => {
       it('sends nothing when the welcome was already claimed', async () => {
         const { auth, sent } = createTestAuth({ claimWelcomeEmail: async () => false });
         await signUp(auth);
-        expect(subjects(sent)).not.toContain('Welcome to Virtual Bookshelf');
+        expect(subjects(sent)).not.toContain('Your shelf is ready');
       });
 
       it('never welcomes existing users when they sign in', async () => {

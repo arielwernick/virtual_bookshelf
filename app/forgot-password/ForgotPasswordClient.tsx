@@ -18,7 +18,7 @@ export default function ForgotPasswordClient() {
 
     const address = email.trim().toLowerCase();
     if (!address.includes('@')) {
-      setError('Enter the email address on your account');
+      setError('Enter the email you signed up with, like you@example.com');
       return;
     }
 
@@ -44,26 +44,27 @@ export default function ForgotPasswordClient() {
 
   return (
     <AuthCard
-      heading="Reset your password"
+      heading="Forgot your password?"
       footer={
         <>
-          Remembered it?{' '}
+          Signed up with Google? You don&apos;t need a password.{' '}
           <Link href="/login" className={linkClass}>
-            Sign in
+            Sign in with Google
           </Link>
         </>
       }
     >
       {sentTo ? (
         <div role="status" className="space-y-3 text-gray-700 dark:text-gray-300">
+          <p className="font-medium text-gray-900 dark:text-gray-100">Check your inbox</p>
           <p>
-            If an account uses <strong className="text-gray-900 dark:text-gray-100">{sentTo}</strong>, we sent it
-            a link to choose a new password. The link works for {RESET_LINK_HOURS} hour.
+            If <strong className="text-gray-900 dark:text-gray-100">{sentTo}</strong> has a Virtual Bookshelf
+            account, a reset link is on its way. It expires in {RESET_LINK_HOURS} hour.
           </p>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Nothing after a few minutes? Check your spam folder, or{' '}
+            Not there after a few minutes? Check spam, or{' '}
             <button type="button" onClick={() => setSentTo(null)} className={linkClass}>
-              try another address
+              try a different email
             </button>
             .
           </p>
@@ -71,7 +72,7 @@ export default function ForgotPasswordClient() {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <p className="text-sm text-gray-600 dark:text-gray-400">
-            Enter the email address on your account and we&apos;ll send you a link to choose a new password.
+            Enter the email on your account and we&apos;ll send you a link to choose a new one.
           </p>
 
           {error && <FormError message={error} />}
@@ -95,7 +96,7 @@ export default function ForgotPasswordClient() {
           </div>
 
           <button type="submit" disabled={loading} className={submitClass}>
-            {loading ? 'Sending...' : 'Send reset link'}
+            {loading ? 'Sending...' : 'Email me a reset link'}
           </button>
         </form>
       )}

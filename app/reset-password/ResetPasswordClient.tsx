@@ -12,9 +12,10 @@ const MAX_PASSWORD_LENGTH = 100;
 function ExpiredLink() {
   return (
     <div role="alert" className="space-y-4 text-gray-700 dark:text-gray-300">
-      <p>This link has expired or was already used. Reset links work once, for one hour.</p>
+      <p className="font-medium text-gray-900 dark:text-gray-100">This link has expired</p>
+      <p>Reset links work once and expire after an hour. Ask for a new one and use it right away.</p>
       <Link href="/forgot-password" className={`${submitClass} block text-center`}>
-        Send a new link
+        Email me a new link
       </Link>
     </div>
   );
@@ -127,7 +128,7 @@ export default function ResetPasswordClient() {
           </div>
 
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Changing it signs you out on your other devices.
+            You&apos;ll stay signed out on your other devices until you sign in there again.
           </p>
 
           <button type="submit" disabled={loading} className={submitClass}>

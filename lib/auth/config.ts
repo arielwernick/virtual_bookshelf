@@ -85,6 +85,12 @@ const DEFAULT_DEPS: AuthDeps = {
   claimWelcomeEmail: claimWelcomeEmailInDb,
 };
 
+/** The username plugin's field, when the user has one. */
+function usernameOf(user: object): string | null {
+  const value = (user as { username?: unknown }).username;
+  return typeof value === 'string' && value ? value : null;
+}
+
 /** Seconds, matching the wording in lib/email/authEmails.ts. */
 export const RESET_PASSWORD_EXPIRES_IN = RESET_LINK_HOURS * 60 * 60;
 export const VERIFY_EMAIL_EXPIRES_IN = VERIFY_LINK_HOURS * 60 * 60;
@@ -201,7 +207,7 @@ export function buildAuthOptions(
                 welcomeEmail({
                   to: user.email,
                   userId: user.id,
-                  username: typeof user.username === 'string' ? user.username : null,
+                  username: usernameOf(user),
                   dashboardUrl: `${siteOrigin(ctx?.context?.baseURL, env)}/dashboard`,
                 })
               );
@@ -300,8 +306,16 @@ export function buildAuthOptions(
       // Better Auth answers the same whether or not the address has an
       // account, so the form can't be used to find out who is signed up.
       // A Google-only account that resets gets a password as well.
-      sendResetPassword: async ({ user, url, token }) => {
-        send(passwordResetEmail({ to: user.email, url, token }));
+      sendResetPassword: async ({ user, url, token }, request) => {
+        send(
+          passwordResetEmail({
+            to: user.email,
+            url,
+            token,
+            username: usernameOf(user),
+            forgotPasswordUrl: `${siteOrigin(request?.url, env)}/forgot-password`,
+          })
+        );
       },
       resetPasswordTokenExpiresIn: RESET_PASSWORD_EXPIRES_IN,
       // A reset signs out every other device.
@@ -315,7 +329,7 @@ export function buildAuthOptions(
       autoSignInAfterVerification: true,
       expiresIn: VERIFY_EMAIL_EXPIRES_IN,
       sendVerificationEmail: async ({ user, url, token }) => {
-        send(verificationEmail({ to: user.email, url, token }));
+        send(verificationEmail({ to: user.email, url, token, username: usernameOf(user) }));
       },
     },
 

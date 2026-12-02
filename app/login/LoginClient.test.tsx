@@ -104,7 +104,7 @@ describe('LoginClient password reset (#268)', () => {
 
   it('confirms a password change after a reset', () => {
     renderWith('reset=1');
-    expect(screen.getByRole('status')).toHaveTextContent('Your password is changed');
+    expect(screen.getByRole('status')).toHaveTextContent('Password changed');
   });
 
   it('shows no confirmation on a normal visit', () => {

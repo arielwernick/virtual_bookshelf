@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  REPLY_TO,
   WELCOME_CALL_TO_ACTION,
   escapeHtml,
   passwordResetEmail,
@@ -11,31 +12,51 @@ const RESET_URL = 'https://virtualbookshelf.app/api/auth/reset-password/tok123?c
 
 describe('account emails', () => {
   describe('passwordResetEmail', () => {
-    it('puts the link in both parts and says how long it lasts', () => {
-      const message = passwordResetEmail({ to: 'a@example.com', url: RESET_URL, token: 'tok123' });
-      expect(message.to).toBe('a@example.com');
+    const message = passwordResetEmail({
+      to: 'a@example.com',
+      url: RESET_URL,
+      token: 'tok123',
+      username: 'reader',
+      forgotPasswordUrl: 'https://virtualbookshelf.app/forgot-password',
+    });
+
+    it('has a plain subject and names the account it is for', () => {
       expect(message.subject).toBe('Reset your Virtual Bookshelf password');
+      expect(message.text.startsWith('Hi reader,')).toBe(true);
+      expect(message.text).toContain('account on a@example.com');
+    });
+
+    it('has one button, says when it expires and where to get another', () => {
+      expect(message.html?.match(/<a /g)).toHaveLength(1);
+      expect(message.html).toContain('>Choose a new password</a>');
       expect(message.text).toContain(RESET_URL);
-      expect(message.text).toContain('1 hour');
-      expect(message.html).toContain(escapeHtml(RESET_URL));
+      expect(message.text).toContain('expires in 1 hour');
+      expect(message.text).toContain('https://virtualbookshelf.app/forgot-password');
+    });
+
+    it('tells someone who did not ask that nothing changed', () => {
+      expect(message.text).toContain("Didn't ask for this? Ignore this email. Your password stays the same");
     });
 
     it('uses one idempotency key per link', () => {
-      const message = passwordResetEmail({ to: 'a@example.com', url: RESET_URL, token: 'tok123' });
       expect(message.idempotencyKey).toBe('password-reset/tok123');
     });
   });
 
   describe('verificationEmail', () => {
-    it('says the account works before confirming', () => {
-      const message = verificationEmail({
-        to: 'a@example.com',
-        url: 'https://virtualbookshelf.app/api/auth/verify-email?token=t',
-        token: 't',
-      });
+    const message = verificationEmail({
+      to: 'a@example.com',
+      url: 'https://virtualbookshelf.app/api/auth/verify-email?token=t',
+      token: 't',
+      username: 'reader',
+    });
+
+    it('names the address and says the shelf works before confirming', () => {
       expect(message.subject).toBe('Confirm your email for Virtual Bookshelf');
+      expect(message.text).toContain('confirm that a@example.com is yours');
+      expect(message.text).toContain('Your shelf works fine in the meantime');
       expect(message.text).toContain('24 hours');
-      expect(message.text).toContain('keep using the site');
+      expect(message.html).toContain('>Confirm my email</a>');
       expect(message.idempotencyKey).toBe('verify-email/t');
     });
   });
@@ -48,8 +69,9 @@ describe('account emails', () => {
       dashboardUrl: 'https://virtualbookshelf.app/dashboard',
     });
 
-    it('has the one call to action, linked to the dashboard', () => {
-      expect(message.text).toContain(WELCOME_CALL_TO_ACTION);
+    it('leads with the one call to action, linked to the dashboard', () => {
+      expect(message.subject).toBe('Your shelf is ready');
+      expect(message.text).toContain(`Your shelf is ready. ${WELCOME_CALL_TO_ACTION}`);
       expect(message.html).toContain('href="https://virtualbookshelf.app/dashboard"');
       expect(message.html?.match(/<a /g)).toHaveLength(1);
     });
@@ -62,7 +84,8 @@ describe('account emails', () => {
 
     it('can only go out once per user at Resend, and replies reach a person', () => {
       expect(message.idempotencyKey).toBe('welcome/user-1');
-      expect(message.replyTo).toBe('hello@virtualbookshelf.app');
+      expect(message.replyTo).toBe(REPLY_TO);
+      expect(message.text).toContain('Reply to this email');
     });
 
     it('escapes the username in the HTML part', () => {
@@ -73,7 +96,7 @@ describe('account emails', () => {
         dashboardUrl: 'https://x.test/dashboard',
       });
       expect(tricky.html).not.toContain('<script>');
-      expect(tricky.html).toContain('&lt;script&gt;');
+      expect(tricky.html).toContain(escapeHtml('<script>'));
     });
   });
 });

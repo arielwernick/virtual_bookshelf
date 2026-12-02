@@ -44,8 +44,8 @@ describe('ResetPasswordClient', () => {
 
     it('offers a new link when Better Auth says the link is bad', () => {
       renderComponent('error=INVALID_TOKEN');
-      expect(screen.getByRole('alert')).toHaveTextContent('expired or was already used');
-      expect(screen.getByRole('link', { name: 'Send a new link' })).toHaveAttribute('href', '/forgot-password');
+      expect(screen.getByRole('alert')).toHaveTextContent('This link has expired');
+      expect(screen.getByRole('link', { name: 'Email me a new link' })).toHaveAttribute('href', '/forgot-password');
     });
 
     it('offers a new link when there is no token at all', () => {
@@ -83,7 +83,7 @@ describe('ResetPasswordClient', () => {
       resetPassword.mockResolvedValue({ data: null, error: { code: 'INVALID_TOKEN', status: 400 } });
       renderComponent();
       await fillIn('a-new-password');
-      expect(await screen.findByRole('link', { name: 'Send a new link' })).toBeInTheDocument();
+      expect(await screen.findByRole('link', { name: 'Email me a new link' })).toBeInTheDocument();
       expect(push).not.toHaveBeenCalled();
     });
   });
