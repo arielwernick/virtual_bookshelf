@@ -77,11 +77,24 @@ describe('GuidePage', () => {
       expect(screen.getByRole('link', { name: /create your shelf/i })).toHaveAttribute('href', '/signup');
     });
 
-    it('includes FAQ and breadcrumb structured data', async () => {
+    it('includes Article, FAQ and breadcrumb structured data', async () => {
       const { container } = await renderPage();
 
       expect(screen.getByText('A question?')).toBeInTheDocument();
-      expect(getJsonLdTypes(container)).toEqual(['FAQPage', 'BreadcrumbList']);
+      expect(getJsonLdTypes(container)).toEqual(['Article', 'FAQPage', 'BreadcrumbList']);
+    });
+
+    it('shows when the guide was last updated, in the page and in the Article markup', async () => {
+      const { container } = await renderPage();
+
+      expect(screen.getByText('November 5, 2026').tagName).toBe('TIME');
+      expect(screen.getByText('November 5, 2026')).toHaveAttribute('dateTime', '2026-11-05');
+      const article = JSON.parse(container.querySelector('script[type="application/ld+json"]')!.innerHTML);
+      expect(article).toMatchObject({
+        headline: 'How do you do it?',
+        dateModified: '2026-11-05T00:00:00.000Z',
+        url: expect.stringContaining('/guides/my-guide'),
+      });
     });
   });
 
@@ -90,7 +103,7 @@ describe('GuidePage', () => {
       const { container } = await renderPage(createMockGuide({ faq: [] }));
 
       expect(screen.queryByRole('heading', { name: /frequently asked/i })).not.toBeInTheDocument();
-      expect(getJsonLdTypes(container)).toEqual(['BreadcrumbList']);
+      expect(getJsonLdTypes(container)).toEqual(['Article', 'BreadcrumbList']);
     });
 
     it('does not render raw HTML from Markdown', async () => {
