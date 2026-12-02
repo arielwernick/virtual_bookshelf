@@ -85,7 +85,6 @@ export default function BentoAlternativePage() {
           { feature: 'Rich visual cards', cells: [['Yes', true], ['Yes', true], ['List of links', false]] },
           { feature: 'Automatic cover art & metadata', cells: [['Automatic', true], ['Manual', null], ['No', false]] },
           { feature: 'Built for books, podcasts, music & video', cells: [['Yes', true], ['Generic blocks', null], ['Links only', false]] },
-          { feature: 'Live stock tickers', cells: [['Yes', true], ['No', false], ['No', false]] },
           { feature: 'One shareable link', cells: [['Yes', true], ['Yes', true], ['Yes', true]] },
           { feature: 'Embed live on your own site', cells: [['Yes', true], ['Limited', null], ['Limited', null]] },
           { feature: 'Free to use', cells: [['Yes', true], ['—', null], ['Free + paid tiers', null]] },

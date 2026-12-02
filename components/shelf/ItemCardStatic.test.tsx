@@ -159,16 +159,6 @@ describe('ItemCardStatic', () => {
       naturalWidth.mockRestore();
     });
 
-    it('does not cover a stock logo with the placeholder', () => {
-      render(<ItemCardStatic item={createMockItem({ type: 'stock', creator: 'AAPL', image_url: null, rating: null, notes: null })} />);
-
-      expect(screen.getByRole('img', { name: /gatsby/i })).toHaveAttribute(
-        'src',
-        'https://financialmodelingprep.com/image-stock/AAPL.png'
-      );
-      expect(screen.queryByTestId('cover-placeholder')).not.toBeInTheDocument();
-    });
-
     it('includes the image in server-rendered HTML', () => {
       const html = renderToString(<ItemCardStatic item={createMockItem()} />);
 

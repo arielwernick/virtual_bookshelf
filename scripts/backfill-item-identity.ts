@@ -46,7 +46,7 @@ export function planBackfill(rows: Row[]): { changes: BackfillChange[]; bySource
   let unidentified = 0;
 
   for (const row of rows) {
-    const identity = deriveItemIdentity(row.type, row.external_url, row.creator);
+    const identity = deriveItemIdentity(row.type, row.external_url);
     if (!identity) {
       unidentified += 1;
       continue;

@@ -93,7 +93,7 @@ describe('generateShelfSchema (collection page)', () => {
   });
 
   it('only emits types that exist on schema.org, for every item type', () => {
-    const types: ItemType[] = ['book', 'podcast', 'podcast_episode', 'music', 'video', 'link', 'stock'];
+    const types: ItemType[] = ['book', 'podcast', 'podcast_episode', 'music', 'video', 'link'];
     const items = types.map((type, i) =>
       createMockItem({ id: `i${i}`, type, order_index: i, rating: 4 })
     );
@@ -108,7 +108,6 @@ describe('generateShelfSchema (collection page)', () => {
     ['podcast', 'PodcastSeries'],
     ['podcast_episode', 'PodcastEpisode'],
     ['link', 'WebPage'],
-    ['stock', 'Corporation'],
   ] as Array<[ItemType, string]>)('maps %s to %s', (type, expected) => {
     const inner = getFirstItemSchema(createMockShelf(), [createMockItem({ type })]);
     expect(inner['@type']).toBe(expected);
@@ -150,12 +149,10 @@ describe('generateShelfSchema (collection page)', () => {
     const book = getFirstItemSchema(shelf, [createMockItem({ type: 'book', creator: 'Ursula K. Le Guin' })]);
     const music = getFirstItemSchema(shelf, [createMockItem({ type: 'music', creator: 'Radiohead' })]);
     const episode = getFirstItemSchema(shelf, [createMockItem({ type: 'podcast_episode', creator: 'The Show' })]);
-    const stock = getFirstItemSchema(shelf, [createMockItem({ type: 'stock', creator: 'AAPL' })]);
 
     expect(book.author).toEqual({ '@type': 'Person', name: 'Ursula K. Le Guin' });
     expect(music.byArtist).toEqual({ '@type': 'MusicGroup', name: 'Radiohead' });
     expect(episode.partOfSeries).toEqual({ '@type': 'PodcastSeries', name: 'The Show' });
-    expect(stock.tickerSymbol).toBe('AAPL');
   });
 
   it('emits the curator note as a Review, not as the work description', () => {

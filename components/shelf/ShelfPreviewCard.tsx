@@ -12,7 +12,7 @@ import { VisibilityBadge } from '@/components/ui/VisibilityBadge';
  * media shelf. Items stand bottom-aligned on a wooden ledge and flex to fill
  * the card width, so the shelf always looks full regardless of item count.
  * Books show as portrait (2:3) covers; all other media (podcast / music /
- * podcast_episode / stock / video / link) show as squares so artwork isn't
+ * podcast_episode / video / link) show as squares so artwork isn't
  * distorted. Items without art become colored tiles showing the title.
  */
 
@@ -48,14 +48,6 @@ function spineColor(seed: string): string {
   return SPINE_COLORS[stableHash(seed, SPINE_COLORS.length)];
 }
 
-// Stock logos are derived from the ticker (creator) at display time, like ItemCard.
-function tileImageUrl(item: ShelfPreviewItem): string | null {
-  if (item.type === 'stock') {
-    return `https://financialmodelingprep.com/image-stock/${encodeURIComponent(item.creator)}.png`;
-  }
-  return item.image_url;
-}
-
 const times = (count: number) => `${count} time${count === 1 ? '' : 's'}`;
 
 /**
@@ -80,7 +72,6 @@ function PreviewTile({ item }: { item: ShelfPreviewItem }) {
   const [imageError, setImageError] = useState(false);
 
   const isBook = item.type === 'book';
-  const isLogo = item.type === 'stock';
   const shape = isBook ? BOOK : SQUARE;
   const style: React.CSSProperties = {
     flex: '1 1 0',
@@ -88,16 +79,12 @@ function PreviewTile({ item }: { item: ShelfPreviewItem }) {
     aspectRatio: shape.aspect,
   };
 
-  const src = tileImageUrl(item);
+  const src = item.image_url;
 
   if (src && !imageError) {
     return (
       <div
-        className={`relative min-w-0 self-end rounded-sm overflow-hidden shadow-sm ring-1 ring-black/10 dark:ring-white/10 ${
-          isLogo
-            ? 'bg-white'
-            : 'bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-700'
-        }`}
+        className="relative min-w-0 self-end rounded-sm overflow-hidden shadow-sm ring-1 ring-black/10 dark:ring-white/10 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-700"
         style={style}
         title={item.title}
       >
@@ -106,15 +93,14 @@ function PreviewTile({ item }: { item: ShelfPreviewItem }) {
           alt={item.title}
           fill
           sizes="64px"
-          className={isLogo ? 'object-contain p-1.5' : 'object-cover'}
-          unoptimized={isLogo}
+          className="object-cover"
           onError={() => setImageError(true)}
         />
       </div>
     );
   }
 
-  const label = isLogo ? item.creator : item.title;
+  const label = item.title;
   return (
     <div
       className={`min-w-0 self-end rounded-sm shadow-sm flex items-center justify-center overflow-hidden ${spineColor(item.title)}`}

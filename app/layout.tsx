@@ -30,7 +30,7 @@ const organizationSchema = {
   url: baseUrl,
   logo: `${baseUrl}/favicon.svg`,
   description:
-    'Curate and share shelves of books, podcasts, music, videos, links, and live stock tickers — all behind one link.',
+    'Curate and share shelves of books, podcasts, music, videos, and links — all behind one link.',
   sameAs: [
     'https://github.com/arielwernick/virtual_bookshelf',
   ],
@@ -42,11 +42,11 @@ export const metadata: Metadata = {
     default: 'Virtual Bookshelf — A shelf for everything you love',
     template: '%s | Virtual Bookshelf',
   },
-  description: 'Curate shelves of books, podcasts, music, videos, links — even live stock tickers. Share a single link anywhere.',
+  description: 'Curate shelves of books, podcasts, music, videos, and links. Share a single link anywhere.',
   authors: [{ name: "Virtual Bookshelf" }],
   openGraph: {
     title: 'Virtual Bookshelf — A shelf for everything you love',
-    description: 'Curate shelves of books, podcasts, music, videos, links — even live stock tickers. Share a single link anywhere.',
+    description: 'Curate shelves of books, podcasts, music, videos, and links. Share a single link anywhere.',
     type: "website",
     siteName: "Virtual Bookshelf",
     locale: "en_US",
@@ -63,7 +63,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: 'Virtual Bookshelf — A shelf for everything you love',
-    description: 'Curate shelves of books, podcasts, music, videos, links — even live stock tickers. Share a single link anywhere.',
+    description: 'Curate shelves of books, podcasts, music, videos, and links. Share a single link anywhere.',
     images: [`${baseUrl}/api/og/landing`],
   },
   icons: {

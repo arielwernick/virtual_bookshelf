@@ -10,7 +10,8 @@ export const metadata: Metadata = {
 
 /**
  * Every statement here was checked against the code on November 21, 2026
- * (email section updated December 2, 2026 for issue #268),
+ * (email section updated December 2, 2026 for issue #268; stocks removed the
+ * same day for issue #352),
  * after the switch to Better Auth
  * (issue #305). If you change what the app stores, sets or sends, change this
  * page and LEGAL_LAST_UPDATED in the same pull request.
@@ -208,7 +209,6 @@ export default function PrivacyPage() {
           <li><strong>Spotify</strong> receives the words you search for when adding music or a podcast.</li>
           <li><strong>YouTube</strong> receives the ID of a video you add.</li>
           <li><strong>Microlink</strong> receives the address of a link you add, to fetch its title and image.</li>
-          <li><strong>Yahoo Finance</strong> receives the ticker symbol of a stock you add or view.</li>
           <li>
             <strong>The site a link points to</strong> may be contacted by our server, for example to follow a
             shortened link to its real address.
@@ -223,7 +223,6 @@ export default function PrivacyPage() {
             Cover images are loaded from wherever they are hosted, such as Google Books, Spotify, YouTube or the
             site an item links to.
           </li>
-          <li>Stock logos are loaded from Financial Modeling Prep.</li>
           <li>Opening a video shows the YouTube player, which YouTube runs under its own privacy policy.</li>
         </ul>
       </LegalSection>

@@ -561,7 +561,7 @@ export async function createItem(shelfId: string, itemData: CreateItemData, user
  * addable. The backfill script fills in anything missed.
  */
 async function saveItemIdentity(item: Item): Promise<Item> {
-  const identity = deriveItemIdentity(item.type, item.external_url, item.creator);
+  const identity = deriveItemIdentity(item.type, item.external_url);
   const source = identity?.source ?? null;
   const sourceId = identity?.sourceId ?? null;
 
@@ -724,9 +724,8 @@ export async function updateItem(itemId: string, itemData: UpdateItemData): Prom
   const result = await execParameterized(query, values);
   const item = result[0] as Item;
 
-  // Keep the canonical identity in step when the URL (or a stock's ticker,
-  // stored in creator) changes.
-  if (item && (itemData.external_url !== undefined || itemData.creator !== undefined)) {
+  // Keep the canonical identity in step when the URL changes.
+  if (item && itemData.external_url !== undefined) {
     return saveItemIdentity(item);
   }
 

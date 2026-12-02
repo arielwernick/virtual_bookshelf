@@ -87,7 +87,7 @@ All queries are in `lib/db/queries.ts`. Always use `sql\`...\`` tagged template 
 
 ### Item Types
 
-`type ItemType = 'book' | 'podcast' | 'music' | 'podcast_episode' | 'video' | 'link' | 'stock'`
+`type ItemType = 'book' | 'podcast' | 'music' | 'podcast_episode' | 'video' | 'link'`
 
 ### Testing Patterns
 

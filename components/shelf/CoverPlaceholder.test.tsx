@@ -24,14 +24,6 @@ describe('CoverPlaceholder', () => {
       expect(screen.getByTestId('cover-placeholder')).toHaveAttribute('aria-hidden', 'true');
     });
 
-    it('shows the ticker alone for stocks', () => {
-      renderComponent({ type: 'stock', title: 'Apple Inc.', creator: 'AAPL' });
-
-      const cover = screen.getByTestId('cover-placeholder');
-      expect(cover).toHaveTextContent('AAPL');
-      expect(cover).not.toHaveTextContent('Apple Inc.');
-    });
-
     it('shows the show name alone for podcast episodes', () => {
       renderComponent({ type: 'podcast_episode', title: 'Google: The AI Company', creator: 'Acquired' });
 

@@ -41,7 +41,4 @@ describe('getSpotifyEmbed', () => {
     expect(embed('podcast', `https://open.spotify.com/show/${ID}`)).not.toBeNull();
   });
 
-  it('returns null for stocks', () => {
-    expect(embed('stock', `https://open.spotify.com/track/${ID}`)).toBeNull();
-  });
 });

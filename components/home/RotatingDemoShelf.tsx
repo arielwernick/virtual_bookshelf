@@ -12,16 +12,6 @@ export interface ShelfPreview {
   items: Item[];
 }
 
-// Stock items derive their logo from the ticker (creator) at render time —
-// their image_url is null. Mirrors ItemCardStatic / ShelfPreviewCard so stocks
-// show a logo in the preview gallery instead of a bare text tile.
-function itemImageUrl(item: Item): string | null {
-  if (item.type === 'stock') {
-    return `https://financialmodelingprep.com/image-stock/${encodeURIComponent(item.creator)}.png`;
-  }
-  return item.image_url;
-}
-
 interface RotatingDemoShelfProps {
   shelves: ShelfPreview[];
   autoRotateInterval?: number; // ms, default 3000
@@ -225,14 +215,14 @@ export function RotatingDemoShelf({
                         className="flex-shrink-0 w-[80px] sm:w-[100px] transform transition-transform duration-300 group-hover:scale-[1.02]"
                         style={{ transitionDelay: `${itemIndex * 30}ms` }}
                       >
-                        <div className={`relative aspect-[2/3] rounded overflow-hidden shadow-md group-hover:shadow-lg transition-shadow duration-300 ${item.type === 'stock' ? 'bg-white' : 'bg-gray-100 dark:bg-gray-800'}`}>
-                          {itemImageUrl(item) ? (
+                        <div className={`relative aspect-[2/3] rounded overflow-hidden shadow-md group-hover:shadow-lg transition-shadow duration-300 bg-gray-100 dark:bg-gray-800`}>
+                          {item.image_url ? (
                             <Image
-                              src={itemImageUrl(item)!}
+                              src={item.image_url}
                               alt={item.title}
                               fill
                               sizes="100px"
-                              className={item.type === 'stock' ? 'object-contain p-2' : 'object-cover'}
+                              className="object-cover"
                               unoptimized
                             />
                           ) : (

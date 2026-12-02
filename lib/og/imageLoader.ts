@@ -56,7 +56,7 @@ export function coverRequestUrl(url: string): string | null {
       return `https://is4-ssl.mzstatic.com/${rest}`;
     case 'is5-ssl.mzstatic.com':
       return `https://is5-ssl.mzstatic.com/${rest}`;
-    // Stock logos (app/api/finance/quote)
+    // Company logos on links that used to be stock items (#352)
     case 'financialmodelingprep.com':
       return `https://financialmodelingprep.com/${rest}`;
     case 't1.gstatic.com':
