@@ -26,6 +26,19 @@ function createMockItem(overrides: Partial<Item> = {}): Item {
 
 describe('ItemCardStatic', () => {
   describe('Rendering', () => {
+    it('is a keyboard-reachable button named for the item (#371)', () => {
+      render(<ItemCardStatic item={createMockItem({ title: 'Dune', creator: 'Frank Herbert' })} />);
+
+      const button = screen.getByRole('button', { name: 'View details for Dune by Frank Herbert' });
+      expect(button).toHaveAttribute('type', 'button');
+      expect(button.closest('[data-item-id]')).toHaveAttribute('data-item-id', 'item-1');
+    });
+
+    it('puts the item button in the server HTML', () => {
+      const html = renderToString(<ItemCardStatic item={createMockItem({ title: 'Dune', creator: '' })} />);
+      expect(html).toContain('aria-label="View details for Dune"');
+    });
+
     it('renders item title', () => {
       render(<ItemCardStatic item={createMockItem({ title: 'Test Book Title' })} />);
       expect(screen.getByText('Test Book Title')).toBeInTheDocument();
