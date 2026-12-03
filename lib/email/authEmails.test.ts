@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   REPLY_TO,
   WELCOME_CALL_TO_ACTION,
+  EMAIL_COLORS,
   escapeHtml,
   passwordResetEmail,
   verificationEmail,
@@ -69,11 +70,37 @@ describe('account emails', () => {
       dashboardUrl: 'https://virtualbookshelf.app/dashboard',
     });
 
-    it('leads with the one call to action, linked to the dashboard', () => {
-      expect(message.subject).toBe('Your shelf is ready');
-      expect(message.text).toContain(`Your shelf is ready. ${WELCOME_CALL_TO_ACTION}`);
+    it('says what it is in the subject, and never claims a shelf already exists', () => {
+      expect(message.subject).toBe('Welcome to Virtual Bookshelf');
+      // Signing up doesn't create a shelf; the dashboard asks for the first one.
+      expect(message.subject).not.toMatch(/shelf is ready/i);
+      expect(message.text).not.toMatch(/shelf is ready/i);
+    });
+
+    it('has one call to action, a button linked to the dashboard', () => {
+      expect(message.text).toContain(WELCOME_CALL_TO_ACTION);
+      expect(message.text).toContain('Create my first shelf:\nhttps://virtualbookshelf.app/dashboard');
       expect(message.html).toContain('href="https://virtualbookshelf.app/dashboard"');
+      expect(message.html).toContain('>Create my first shelf</a>');
       expect(message.html?.match(/<a /g)).toHaveLength(1);
+    });
+
+    it('names the call to action once, without the old "first three" rule', () => {
+      expect(message.text.split(WELCOME_CALL_TO_ACTION)).toHaveLength(2);
+      expect(message.text).not.toMatch(/three/i);
+    });
+
+    it('has a hidden preview line in the HTML, not in the plain text', () => {
+      expect(message.html).toMatch(/<div style="display:none[^>]*>A home for the books/);
+      expect(message.text).not.toContain('A home for the books');
+    });
+
+    it('carries the same words in the plain-text and HTML parts', () => {
+      for (const line of message.text.split('\n\n')) {
+        for (const piece of line.split('\n')) {
+          expect(message.html).toContain(escapeHtml(piece.replace(/:$/, '')));
+        }
+      }
     });
 
     it('greets by username, and without one when there is none', () => {
@@ -101,6 +128,31 @@ describe('account emails', () => {
       });
       expect(tricky.html).not.toContain('<script>');
       expect(tricky.html).toContain(escapeHtml('<script>'));
+    });
+  });
+  describe('layout', () => {
+    const { html } = welcomeEmail({
+      to: 'a@example.com',
+      userId: 'u',
+      username: 'reader',
+      dashboardUrl: 'https://x.test/dashboard',
+    });
+
+    it('lays out with tables, so Outlook for Windows renders it', () => {
+      expect(html).toContain('<table role="presentation"');
+      expect(html).not.toContain('<div style="max-width');
+    });
+
+    it('uses the site palette in light mode and has dark colours for inboxes that ask', () => {
+      expect(html).toContain('<meta name="color-scheme" content="light dark">');
+      expect(html).toContain(`background:${EMAIL_COLORS.light.button}`);
+      expect(html).toContain('@media (prefers-color-scheme: dark)');
+      expect(html).toContain(`.vb-card{background:${EMAIL_COLORS.dark.card}!important`);
+    });
+
+    it('brands with text, not an image, so it shows with images off', () => {
+      expect(html).toContain('>Virtual Bookshelf</span>');
+      expect(html).not.toContain('<img');
     });
   });
 });
