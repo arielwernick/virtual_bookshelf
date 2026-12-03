@@ -90,15 +90,33 @@ describe('account emails', () => {
       expect(message.text).not.toMatch(/three/i);
     });
 
+    it('opens with the coffee table, then three ways to use a shelf', () => {
+      expect(message.text).toContain('their bookshelf, or the coffee table');
+      const bullets = message.text.split('\n').filter((line) => line.startsWith('- '));
+      expect(bullets).toEqual([
+        expect.stringContaining('- Show a little personality.'),
+        expect.stringContaining('- Make a list of links worth clicking.'),
+        expect.stringContaining('- Share what taught you something.'),
+      ]);
+      expect(message.html).toContain('<strong>Show a little personality.</strong>');
+      // The list comes before the button, so the button follows the reasons.
+      expect(message.text.indexOf('Share what taught you')).toBeLessThan(
+        message.text.indexOf(WELCOME_CALL_TO_ACTION)
+      );
+    });
+
     it('has a hidden preview line in the HTML, not in the plain text', () => {
-      expect(message.html).toMatch(/<div style="display:none[^>]*>A home for the books/);
-      expect(message.text).not.toContain('A home for the books');
+      expect(message.html).toMatch(/<div style="display:none[^>]*>A shelf for the things you love/);
+      expect(message.text).not.toContain('A shelf for the things you love');
     });
 
     it('carries the same words in the plain-text and HTML parts', () => {
-      for (const line of message.text.split('\n\n')) {
-        for (const piece of line.split('\n')) {
-          expect(message.html).toContain(escapeHtml(piece.replace(/:$/, '')));
+      for (const line of message.text.split('\n')) {
+        if (!line) continue;
+        const words = line.replace(/^- /, '').replace(/:$/, '');
+        // List items are a bold lead-in and the rest, so check each half.
+        for (const sentence of words.split(/(?<=\.) (?=[A-Z])/)) {
+          expect(message.html).toContain(escapeHtml(sentence));
         }
       }
     });
@@ -109,14 +127,14 @@ describe('account emails', () => {
       expect(anonymous.text.startsWith('Hi,')).toBe(true);
     });
 
-    it('can only go out once per user at Resend, and replies reach a person', () => {
+    it('can only go out once per user at Resend, and invites a reply', () => {
       expect(message.idempotencyKey).toBe('welcome/user-1');
       expect(message.replyTo).toBe(REPLY_TO);
-      expect(message.text).toContain('Reply to this email');
+      expect(message.text).toContain("I'd love to see it. Just reply.");
     });
 
-    it('is signed as the site, not a person', () => {
-      expect(message.text.endsWith('Reply to this email.\n\nVirtual Bookshelf')).toBe(true);
+    it('is signed by Ariel, for Virtual Bookshelf', () => {
+      expect(message.text.endsWith('Just reply.\n\n— Ariel\nVirtual Bookshelf')).toBe(true);
     });
 
     it('escapes the username in the HTML part', () => {

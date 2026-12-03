@@ -9,7 +9,7 @@
  * - One button with a verb. The raw link only as a fallback below it.
  * - Say when the link expires and how to get a new one.
  * - Tell people who didn't ask what it means for them and what to do.
- * - Short. One job per email. The welcome leads with the first step.
+ * - Short. One job per email. The welcome has one button: the first shelf.
  *
  * Plain text is the main part. The HTML part is the same words with the
  * button, so it reads the same in any inbox.
@@ -26,7 +26,7 @@ export const VERIFY_LINK_HOURS = 24;
  * shelf, so the welcome asks for the first one (the dashboard's empty state
  * says the same: "Create your first shelf").
  */
-export const WELCOME_CALL_TO_ACTION = 'Start with one shelf.';
+export const WELCOME_CALL_TO_ACTION = 'Create my first shelf';
 
 /** Replies to the welcome email reach the project inbox. */
 export const REPLY_TO = 'hello@virtualbookshelf.app';
@@ -48,14 +48,22 @@ function greeting(username?: string | null): string {
   return username ? `Hi ${username},` : 'Hi,';
 }
 
+/** A short list where each item starts with a bold lead-in. */
+interface EmailList {
+  list: { lead: string; text: string }[];
+}
+
+/** A paragraph, or a list. */
+type EmailBlock = string | EmailList;
+
 /**
- * Paragraphs before the button, the button, paragraphs after it, and a
+ * Blocks before the button, the button, paragraphs after it, and a
  * signature. Text and HTML are built from the same pieces. The preheader is
  * the preview line inboxes show after the subject; it is hidden in the body.
  */
 interface EmailBody {
   preheader?: string;
-  before: string[];
+  before: EmailBlock[];
   button: { label: string; url: string };
   after: string[];
   signature?: string[];
@@ -95,9 +103,14 @@ export const EMAIL_COLORS = {
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
+function blockText(block: EmailBlock): string {
+  if (typeof block === 'string') return block;
+  return block.list.map(({ lead, text }) => `- ${lead} ${text}`).join('\n');
+}
+
 function renderText({ before, button, after, signature }: EmailBody): string {
   return [
-    ...before,
+    ...before.map(blockText),
     `${button.label}:\n${button.url}`,
     ...after,
     ...(signature ? [signature.join('\n')] : []),
@@ -113,6 +126,18 @@ function renderHtml({ preheader, before, button, after, signature }: EmailBody):
   const dark = EMAIL_COLORS.dark;
   const paragraph = (text: string, className: string, style: string) =>
     `<p class="${className}" style="margin:0 0 16px;line-height:1.6;${style}">${escapeHtml(text)}</p>`;
+  // A table rather than <ul>, so the bullets line up in Outlook too.
+  const list = ({ list: items }: EmailList) =>
+    [
+      '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px">',
+      ...items.map(
+        ({ lead, text }) =>
+          `<tr><td class="vb-brand" valign="top" style="padding:0 10px 12px 0;line-height:1.6;color:${light.brand}">&#8226;</td>` +
+          `<td class="vb-text" style="padding:0 0 12px;line-height:1.6;color:${light.text}">` +
+          `<strong>${escapeHtml(lead)}</strong> ${escapeHtml(text)}</td></tr>`
+      ),
+      '</table>',
+    ].join('');
   const url = escapeHtml(button.url);
   const darkStyles = [
     '@media (prefers-color-scheme: dark){',
@@ -145,7 +170,9 @@ function renderHtml({ preheader, before, button, after, signature }: EmailBody):
     '</td></tr>',
     `<tr><td class="vb-card" style="padding:32px;background:${light.card};border:1px solid ${light.border};border-radius:12px;`,
     `font-family:${FONT};font-size:16px;color:${light.text}">`,
-    ...before.map((text) => paragraph(text, 'vb-text', `color:${light.text}`)),
+    ...before.map((block) =>
+      typeof block === 'string' ? paragraph(block, 'vb-text', `color:${light.text}`) : list(block)
+    ),
     '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0"><tr>',
     `<td class="vb-button" style="border-radius:8px;background:${light.button}">`,
     `<a href="${url}" style="display:inline-block;padding:14px 24px;font-family:${FONT};font-size:16px;font-weight:600;`,
@@ -250,19 +277,38 @@ export function welcomeEmail({
       idempotencyKey: `welcome/${userId}`,
     },
     {
-      preheader: 'A home for the books, podcasts and music you would recommend to a friend.',
+      preheader: 'A shelf for the things you love, learn from and recommend.',
+      // The coffee table idea is from the "Why I built it" blog draft.
       before: [
         greeting(username),
-        'Welcome to Virtual Bookshelf. This is your place for the books, podcasts, albums and videos you would recommend to a friend.',
-        `${WELCOME_CALL_TO_ACTION} Give it a name, add a few favourites, and you will see how it comes together.`,
+        'Welcome to Virtual Bookshelf.',
+        "Visit someone's home and sooner or later you end up at their bookshelf, or the coffee table. What's sitting out tells you who they are. A shelf here does the same thing online.",
+        'What you put on it is up to you:',
+        {
+          list: [
+            {
+              lead: 'Show a little personality.',
+              text: 'Embed the books, albums and podcasts you love on your own site, with a line on why each one made the cut.',
+            },
+            {
+              lead: 'Make a list of links worth clicking.',
+              text: 'Every link becomes a card with its cover or preview, not another plain URL.',
+            },
+            {
+              lead: 'Share what taught you something.',
+              text: 'Gather the tutorials and talks you keep recommending on one page.',
+            },
+          ],
+        },
       ],
-      button: { label: 'Create my first shelf', url: dashboardUrl },
+      button: { label: WELCOME_CALL_TO_ACTION, url: dashboardUrl },
       after: [
-        'When you like how it looks, share the link or embed it on your own site.',
-        'Questions or ideas? Reply to this email.',
+        "Start small. A few things are enough to see it come together, and you can share or embed it whenever you're ready.",
+        "If you make one, I'd love to see it. Just reply.",
       ],
-      // Signed as the site, not a person (decided Dec 2, 2026).
-      signature: ['Virtual Bookshelf'],
+      // Signed by Ariel, in the voice of the blog (owner's call, Dec 2, 2026;
+      // this replaces the earlier same-day choice to sign as the site).
+      signature: ['— Ariel', 'Virtual Bookshelf'],
     }
   );
 }
