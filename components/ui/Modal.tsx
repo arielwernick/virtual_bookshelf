@@ -6,9 +6,15 @@ interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   children: React.ReactNode;
+  /**
+   * Buttons pinned to the bottom of the modal. With a footer the modal is
+   * capped to the screen height and only the body scrolls, so the footer
+   * stays reachable however long the content gets (issue #369).
+   */
+  footer?: React.ReactNode;
 }
 
-export function Modal({ isOpen, onClose, children }: ModalProps) {
+export function Modal({ isOpen, onClose, children, footer }: ModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
 
@@ -120,7 +126,7 @@ export function Modal({ isOpen, onClose, children }: ModalProps) {
       
       {/* Modal - Centered */}
       <div className="flex min-h-full items-center justify-center p-4">
-        <div className="relative bg-white dark:bg-gray-900 rounded-lg shadow-xl w-full max-w-lg overflow-hidden transform transition-all duration-300 animate-in zoom-in-95 slide-in-from-bottom-4">
+        <div className={`relative bg-white dark:bg-gray-900 rounded-lg shadow-xl w-full max-w-lg overflow-hidden transform transition-all duration-300 animate-in zoom-in-95 slide-in-from-bottom-4 ${footer ? 'flex flex-col max-h-[calc(100dvh-2rem)]' : ''}`}>
           {/* Close button */}
           <button
             onClick={onClose}
@@ -131,7 +137,16 @@ export function Modal({ isOpen, onClose, children }: ModalProps) {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
-          {children}
+          {footer ? (
+            <>
+              <div className="flex-1 min-h-0 overflow-y-auto" data-testid="modal-body">{children}</div>
+              <div className="shrink-0 border-t border-gray-200 dark:border-gray-700 px-6 py-4" data-testid="modal-footer">
+                {footer}
+              </div>
+            </>
+          ) : (
+            children
+          )}
         </div>
       </div>
     </div>

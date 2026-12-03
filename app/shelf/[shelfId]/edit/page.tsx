@@ -453,7 +453,21 @@ export default function EditShelfPage() {
             {/* Add Item Modal */}
             {/* Add Item Modal. It stays open after an add so several items can
                 go on in a row; the shelf behind it refreshes each time. */}
-            <Modal isOpen={showAddModal} onClose={() => setShowAddModal(false)}>
+            <Modal
+                isOpen={showAddModal}
+                onClose={() => setShowAddModal(false)}
+                // Pinned so it stays on screen under a long episode list (#369)
+                footer={
+                    <div className="flex justify-end">
+                        <button
+                            onClick={() => setShowAddModal(false)}
+                            className="px-4 py-2 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors text-sm font-medium"
+                        >
+                            Done
+                        </button>
+                    </div>
+                }
+            >
                 {addedCount > 0 && (
                     // Padding matches AddItemForm; the right gap clears the close button
                     <div className="px-6 pt-6 pr-12 -mb-4">
@@ -468,16 +482,6 @@ export default function EditShelfPage() {
                         fetchShelf();
                     }}
                 />
-                {addedCount > 0 && (
-                    <div className="px-6 pb-6 -mt-2 flex justify-end">
-                        <button
-                            onClick={() => setShowAddModal(false)}
-                            className="px-4 py-2 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors text-sm font-medium"
-                        >
-                            Done
-                        </button>
-                    </div>
-                )}
             </Modal>
 
             <ShareModal

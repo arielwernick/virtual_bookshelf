@@ -54,8 +54,36 @@ export function AddItemModal({
     onClose();
   };
 
+  const footer = (
+    <>
+      {/* Action buttons, pinned to the bottom of the modal */}
+      <div className={`flex flex-col sm:flex-row gap-3 ${animationClasses.actions}`}>
+        <button
+          onClick={handleViewShelf}
+          className="flex-1 px-4 py-3 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-all duration-200 font-medium text-center transform hover:scale-105 active:scale-95"
+        >
+          {hasAddedItems ? 'Done' : 'View Empty Shelf'}
+        </button>
+        <button
+          onClick={handleSkip}
+          className="flex-1 px-4 py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-all duration-200 font-medium text-center transform hover:scale-105 active:scale-95"
+        >
+          {hasAddedItems ? 'Back to My Shelves' : 'Add Items Later'}
+        </button>
+      </div>
+
+      {/* Helper Text */}
+      <p className={`text-xs text-gray-500 dark:text-gray-400 text-center mt-3 ${animationClasses.actions}`}>
+        {hasAddedItems 
+          ? 'Done takes you to your shelf, where you can arrange it and share it' 
+          : 'You can always add or edit items later from your shelf page'
+        }
+      </p>
+    </>
+  );
+
   return (
-    <Modal isOpen={isOpen} onClose={onClose}>
+    <Modal isOpen={isOpen} onClose={onClose} footer={footer}>
       <div className="p-6">
         {/* Success Header */}
         <div className="mb-6 text-center">
@@ -90,7 +118,7 @@ export function AddItemModal({
         </div>
 
         {/* Add Item Form */}
-        <div className={`mb-6 ${animationClasses.form}`}>
+        <div className={animationClasses.form}>
           <AddedItemPrompt item={lastAdded} count={addedCount} onNoteSaved={onItemAdded} />
           <AddItemForm
             shelfId={shelfId}
@@ -98,29 +126,6 @@ export function AddItemModal({
           />
         </div>
 
-        {/* Action Buttons */}
-        <div className={`flex flex-col sm:flex-row gap-3 pt-4 border-t border-gray-200 dark:border-gray-700 ${animationClasses.actions}`}>
-          <button
-            onClick={handleViewShelf}
-            className="flex-1 px-4 py-3 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-all duration-200 font-medium text-center transform hover:scale-105 active:scale-95"
-          >
-            {hasAddedItems ? 'Done' : 'View Empty Shelf'}
-          </button>
-          <button
-            onClick={handleSkip}
-            className="flex-1 px-4 py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-all duration-200 font-medium text-center transform hover:scale-105 active:scale-95"
-          >
-            {hasAddedItems ? 'Back to My Shelves' : 'Add Items Later'}
-          </button>
-        </div>
-
-        {/* Helper Text */}
-        <p className={`text-xs text-gray-500 dark:text-gray-400 text-center mt-3 ${animationClasses.actions}`}>
-          {hasAddedItems 
-            ? 'Done takes you to your shelf, where you can arrange it and share it' 
-            : 'You can always add or edit items later from your shelf page'
-          }
-        </p>
       </div>
     </Modal>
   );
