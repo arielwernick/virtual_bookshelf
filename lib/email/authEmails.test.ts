@@ -3,6 +3,7 @@ import {
   REPLY_TO,
   WELCOME_CALL_TO_ACTION,
   EMAIL_COLORS,
+  EMAIL_LOGO_URL,
   escapeHtml,
   passwordResetEmail,
   verificationEmail,
@@ -121,10 +122,11 @@ describe('account emails', () => {
       }
     });
 
-    it('greets by username, and without one when there is none', () => {
-      expect(message.text.startsWith('Hi reader,')).toBe(true);
+    it('opens with a headline, then greets by username, or without one when there is none', () => {
+      expect(message.text.startsWith('Welcome to Virtual Bookshelf\n\nHi reader,')).toBe(true);
+      expect(message.html).toMatch(/<h1[^>]*>Welcome to Virtual Bookshelf<\/h1>/);
       const anonymous = welcomeEmail({ to: 'a@example.com', userId: 'u', dashboardUrl: 'https://x.test/dashboard' });
-      expect(anonymous.text.startsWith('Hi,')).toBe(true);
+      expect(anonymous.text).toContain('\n\nHi,\n\n');
     });
 
     it('can only go out once per user at Resend, and invites a reply', () => {
@@ -161,16 +163,19 @@ describe('account emails', () => {
       expect(html).not.toContain('<div style="max-width');
     });
 
-    it('uses the site palette in light mode and has dark colours for inboxes that ask', () => {
+    it('uses the site\'s gray ink and dark button, inverted for inboxes in dark mode', () => {
       expect(html).toContain('<meta name="color-scheme" content="light dark">');
+      expect(EMAIL_COLORS.light.button).toBe('#101828');
       expect(html).toContain(`background:${EMAIL_COLORS.light.button}`);
       expect(html).toContain('@media (prefers-color-scheme: dark)');
-      expect(html).toContain(`.vb-card{background:${EMAIL_COLORS.dark.card}!important`);
+      expect(html).toContain(`.vb-button{background:${EMAIL_COLORS.dark.button}!important}`);
+      expect(html).toContain('font-family:Arial,Helvetica,sans-serif');
     });
 
-    it('brands with text, not an image, so it shows with images off', () => {
-      expect(html).toContain('>Virtual Bookshelf</span>');
-      expect(html).not.toContain('<img');
+    it('shows the logo beside the wordmark, which carries the name with images off', () => {
+      expect(html).toContain(`<img src="${EMAIL_LOGO_URL}" width="28" height="28" alt=""`);
+      expect(html).toMatch(/>Virtual Bookshelf<\/td>/);
+      expect(html?.match(/<img /g)).toHaveLength(1);
     });
   });
 });

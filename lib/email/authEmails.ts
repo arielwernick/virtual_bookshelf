@@ -57,12 +57,14 @@ interface EmailList {
 type EmailBlock = string | EmailList;
 
 /**
- * Blocks before the button, the button, paragraphs after it, and a
- * signature. Text and HTML are built from the same pieces. The preheader is
- * the preview line inboxes show after the subject; it is hidden in the body.
+ * An optional headline, blocks before the button, the button, paragraphs
+ * after it, and a signature. Text and HTML are built from the same pieces.
+ * The preheader is the preview line inboxes show after the subject; it is
+ * hidden in the body.
  */
 interface EmailBody {
   preheader?: string;
+  heading?: string;
   before: EmailBlock[];
   button: { label: string; url: string };
   after: string[];
@@ -70,46 +72,57 @@ interface EmailBody {
 }
 
 /**
- * The site's warm palette (app/globals.css), light and dark. Dark colours
- * apply where the inbox supports prefers-color-scheme (Apple Mail, iOS Mail,
- * Outlook for Mac). Gmail and Outlook.com invert the light ones themselves,
- * so the light set has to read well inverted too: no images, no dark text
- * baked onto a coloured background except the button.
+ * The site's own colours: the Tailwind gray it uses everywhere, measured on
+ * virtualbookshelf.app (Virtual Bookshelf brand kit, "Email" section). Ink is
+ * gray-900, the one button is gray-900 and inverts to white in dark mode,
+ * like the site. Dark colours apply where the inbox supports
+ * prefers-color-scheme (Apple Mail, iOS Mail, Outlook for Mac). Gmail and
+ * Outlook.com invert the light ones themselves.
  */
 export const EMAIL_COLORS = {
   light: {
-    page: '#f9f7f4',
-    card: '#fefcf8',
-    border: '#e6d6c4',
-    text: '#3d2518',
-    muted: '#6b4e3d',
-    faint: '#8b7565',
-    brand: '#8b5f47',
-    button: '#8b5f47',
+    page: '#f9fafb', // gray-50
+    card: '#ffffff',
+    border: '#e5e7eb', // gray-200
+    text: '#101828', // gray-900
+    muted: '#4a5565', // gray-600
+    faint: '#6a7282', // gray-500
+    button: '#101828',
     buttonText: '#ffffff',
   },
   dark: {
-    page: '#1a120d',
-    card: '#261b14',
-    border: '#4a3427',
-    text: '#f3ebe2',
-    muted: '#d8c6b4',
-    faint: '#a8927f',
-    brand: '#e6d6c4',
-    button: '#e6d6c4',
-    buttonText: '#3d2518',
+    page: '#030712', // gray-950
+    card: '#101828', // gray-900
+    border: '#1e2939', // gray-800
+    text: '#f3f4f6', // gray-100
+    muted: '#d1d5dc', // gray-300
+    faint: '#99a1af', // gray-400
+    button: '#ffffff',
+    buttonText: '#101828',
   },
 } as const;
 
-const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+/**
+ * The bookshelf mark on a white tile (public/email-logo.png), so it reads on
+ * light and dark grounds alike. Inboxes need an absolute URL; it has empty
+ * alt text because the wordmark beside it carries the name when images are
+ * off.
+ */
+export const EMAIL_LOGO_URL = 'https://virtualbookshelf.app/email-logo.png';
+
+/** The site's one family. */
+const FONT = 'Arial,Helvetica,sans-serif';
+/** radius-lg in the brand kit: buttons and cards. */
+const RADIUS = '7px';
 
 function blockText(block: EmailBlock): string {
   if (typeof block === 'string') return block;
   return block.list.map(({ lead, text }) => `- ${lead} ${text}`).join('\n');
 }
 
-function renderText({ before, button, after, signature }: EmailBody): string {
+function renderText({ heading, before, button, after, signature }: EmailBody): string {
   return [
+    ...(heading ? [heading] : []),
     ...before.map(blockText),
     `${button.label}:\n${button.url}`,
     ...after,
@@ -121,7 +134,7 @@ function renderText({ before, button, after, signature }: EmailBody): string {
  * Tables and inline styles, so Outlook for Windows lays it out too. The one
  * <style> block only adds the dark colours; without it the email is complete.
  */
-function renderHtml({ preheader, before, button, after, signature }: EmailBody): string {
+function renderHtml({ preheader, heading, before, button, after, signature }: EmailBody): string {
   const light = EMAIL_COLORS.light;
   const dark = EMAIL_COLORS.dark;
   const paragraph = (text: string, className: string, style: string) =>
@@ -132,7 +145,7 @@ function renderHtml({ preheader, before, button, after, signature }: EmailBody):
       '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px">',
       ...items.map(
         ({ lead, text }) =>
-          `<tr><td class="vb-brand" valign="top" style="padding:0 10px 12px 0;line-height:1.6;color:${light.brand}">&#8226;</td>` +
+          `<tr><td class="vb-text" valign="top" style="padding:0 10px 12px 0;line-height:1.6;color:${light.text}">&#8226;</td>` +
           `<td class="vb-text" style="padding:0 0 12px;line-height:1.6;color:${light.text}">` +
           `<strong>${escapeHtml(lead)}</strong> ${escapeHtml(text)}</td></tr>`
       ),
@@ -146,7 +159,6 @@ function renderHtml({ preheader, before, button, after, signature }: EmailBody):
     `.vb-text{color:${dark.text}!important}`,
     `.vb-muted{color:${dark.muted}!important}`,
     `.vb-faint{color:${dark.faint}!important}`,
-    `.vb-brand{color:${dark.brand}!important}`,
     `.vb-button{background:${dark.button}!important}`,
     `.vb-button a{color:${dark.buttonText}!important}`,
     '}',
@@ -164,19 +176,25 @@ function renderHtml({ preheader, before, button, after, signature }: EmailBody):
     `<table role="presentation" class="vb-page" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${light.page}">`,
     '<tr><td align="center" style="padding:32px 16px">',
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px">',
-    // Wordmark: text, not an image, so it shows with images off and in dark mode.
+    // The site nav: the bookshelf mark beside "Virtual Bookshelf" in bold ink.
     `<tr><td style="padding:0 4px 16px;font-family:${FONT}">`,
-    `<span class="vb-brand" style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:bold;color:${light.brand}">Virtual Bookshelf</span>`,
+    '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>',
+    `<td style="padding-right:8px;vertical-align:middle"><img src="${EMAIL_LOGO_URL}" width="28" height="28" alt="" style="display:block;border:0;border-radius:6px"></td>`,
+    `<td class="vb-text" style="vertical-align:middle;font-family:${FONT};font-size:16px;font-weight:bold;color:${light.text}">Virtual Bookshelf</td>`,
+    '</tr></table>',
     '</td></tr>',
-    `<tr><td class="vb-card" style="padding:32px;background:${light.card};border:1px solid ${light.border};border-radius:12px;`,
-    `font-family:${FONT};font-size:16px;color:${light.text}">`,
+    `<tr><td class="vb-card" style="padding:28px;background:${light.card};border:1px solid ${light.border};border-radius:${RADIUS};`,
+    `box-shadow:0 1px 3px 0 rgba(0,0,0,0.1);font-family:${FONT};font-size:16px;color:${light.text}">`,
+    heading
+      ? `<h1 class="vb-text" style="margin:0 0 20px;font-family:${FONT};font-size:22px;line-height:1.3;font-weight:bold;color:${light.text}">${escapeHtml(heading)}</h1>`
+      : '',
     ...before.map((block) =>
       typeof block === 'string' ? paragraph(block, 'vb-text', `color:${light.text}`) : list(block)
     ),
     '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0"><tr>',
-    `<td class="vb-button" style="border-radius:8px;background:${light.button}">`,
-    `<a href="${url}" style="display:inline-block;padding:14px 24px;font-family:${FONT};font-size:16px;font-weight:600;`,
-    `color:${light.buttonText};text-decoration:none;border-radius:8px">${escapeHtml(button.label)}</a>`,
+    `<td class="vb-button" style="border-radius:${RADIUS};background:${light.button}">`,
+    `<a href="${url}" style="display:inline-block;padding:14px 28px;font-family:${FONT};font-size:16px;font-weight:bold;`,
+    `color:${light.buttonText};text-decoration:none;border-radius:${RADIUS}">${escapeHtml(button.label)}</a>`,
     '</td></tr></table>',
     ...after.map((text) => paragraph(text, 'vb-muted', `font-size:15px;color:${light.muted}`)),
     ...(signature
@@ -279,9 +297,9 @@ export function welcomeEmail({
     {
       preheader: 'A shelf for the things you love, learn from and recommend.',
       // The coffee table idea is from the "Why I built it" blog draft.
+      heading: 'Welcome to Virtual Bookshelf',
       before: [
         greeting(username),
-        'Welcome to Virtual Bookshelf.',
         "Visit someone's home and sooner or later you end up at their bookshelf, or the coffee table. What's sitting out tells you who they are. A shelf here does the same thing online.",
         'What you put on it is up to you:',
         {
