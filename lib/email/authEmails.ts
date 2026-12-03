@@ -311,7 +311,7 @@ export function welcomeEmail({
       heading: 'Welcome to Virtual Bookshelf',
       before: [
         greeting(username),
-        "Visit someone's home and sooner or later you end up at their bookshelf, or the coffee table. What's sitting out tells you who they are. A shelf here does the same thing online.",
+        "Visit someone's home and sooner or later you end up staring at their bookshelf, or the coffee table. What's sitting out tells you who they are. A shelf here does the same thing online.",
         'What you put on it is up to you:',
         {
           list: [
