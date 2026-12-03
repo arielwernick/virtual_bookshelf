@@ -20,6 +20,16 @@ const markdownComponents: Components = {
   ul: ({ children }) => <ul className="mt-4 ml-5 list-disc space-y-3 text-gray-600 dark:text-gray-400 leading-relaxed">{children}</ul>,
   strong: ({ children }) => <strong className="font-semibold text-gray-900 dark:text-gray-100">{children}</strong>,
   a: ({ href, children }) => <a href={href} className="underline text-gray-900 dark:text-gray-100">{children}</a>,
+  blockquote: ({ children }) => (
+    <blockquote className="mt-4 rounded-r-lg border-l-4 border-gray-300 dark:border-gray-700 bg-white/60 dark:bg-gray-900/50 px-5 py-1 italic">
+      {children}
+    </blockquote>
+  ),
+  code: ({ children }) => (
+    <code className="rounded bg-gray-200/70 dark:bg-gray-800 px-1.5 py-0.5 font-mono text-sm text-gray-900 dark:text-gray-100 break-all">
+      {children}
+    </code>
+  ),
 };
 
 type PageProps = { params: Promise<{ slug: string }> };
