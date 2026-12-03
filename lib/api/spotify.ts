@@ -1,5 +1,5 @@
 import { isMockMode } from './mockMode';
-import { MOCK_ALBUMS, MOCK_EPISODES, MOCK_PODCASTS, wantsNoResults } from './mockFixtures';
+import { MOCK_ALBUMS, MOCK_EPISODES, MOCK_PODCASTS, MOCK_TRACKS, wantsNoResults } from './mockFixtures';
 // Spotify API integration for music and podcast search
 
 import { createLogger } from '@/lib/utils/logger';
@@ -157,6 +157,41 @@ export async function searchAlbums(query: string): Promise<SpotifyItem[]> {
     creator: album.artists?.map(a => a.name).join(', ') || 'Unknown Artist',
     imageUrl: album.images?.[0]?.url || '',
     externalUrl: album.external_urls.spotify,
+    type: 'music' as const,
+  }));
+}
+
+/**
+ * Search for single songs (tracks) on Spotify. Results are `music` items whose
+ * link is the track, with the album's artwork as the cover.
+ */
+export async function searchTracks(query: string): Promise<SpotifyItem[]> {
+  if (isMockMode()) return wantsNoResults(query) ? [] : MOCK_TRACKS;
+
+  const token = await getAccessToken();
+
+  const response = await fetch(
+    `https://api.spotify.com/v1/search?q=${encodeURIComponent(query)}&type=track&limit=10`,
+    {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error('Failed to search Spotify tracks');
+  }
+
+  const data = await response.json();
+  const tracks = data.tracks?.items || [];
+
+  return tracks.map((track: SpotifySearchResult) => ({
+    id: track.id,
+    title: track.name,
+    creator: track.artists?.map(a => a.name).join(', ') || 'Unknown Artist',
+    imageUrl: track.album?.images?.[0]?.url || '',
+    externalUrl: track.external_urls.spotify,
     type: 'music' as const,
   }));
 }

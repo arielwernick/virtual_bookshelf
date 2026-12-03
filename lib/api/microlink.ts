@@ -19,6 +19,23 @@ export class MicrolinkQuotaExceededError extends Error {
   }
 }
 
+/**
+ * Smallest image, in pixels on either side, worth using as a cover. Pages with
+ * no preview image make Microlink fall back to the first <img> it finds, which
+ * can be a 14x14 bullet or spacer GIF that the card would stretch into a
+ * pixelated cover. A placeholder looks better.
+ */
+export const MIN_COVER_IMAGE_PX = 100;
+
+/** The image URL, unless Microlink measured it and it is too small for a cover. */
+export function usableImageUrl(image: MicrolinkResponse['data']['image']): string | null {
+  if (!image?.url) return null;
+  const { width, height } = image;
+  if (typeof width === 'number' && width < MIN_COVER_IMAGE_PX) return null;
+  if (typeof height === 'number' && height < MIN_COVER_IMAGE_PX) return null;
+  return image.url;
+}
+
 /** Kept for existing imports; the shape is shared with our own page reader. */
 export type MicrolinkData = LinkMetadata;
 
@@ -29,6 +46,8 @@ interface MicrolinkResponse {
     description?: string;
     image?: {
       url: string;
+      width?: number;
+      height?: number;
     };
     publisher?: string;
     url?: string;
@@ -108,7 +127,7 @@ export async function fetchMicrolinkMetadata(url: string, timeoutMs: number = 10
 
     return {
       title: data.title || domain,
-      image: data.image?.url || null,
+      image: usableImageUrl(data.image),
       publisher: data.publisher || domain,
       description: data.description || null,
       url: data.url || url,

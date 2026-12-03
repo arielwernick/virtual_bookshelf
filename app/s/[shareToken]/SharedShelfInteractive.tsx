@@ -38,9 +38,12 @@ export function SharedShelfInteractive({ items, children }: SharedShelfInteracti
       const itemCard = (e.target as HTMLElement).closest('[data-item-id]');
       if (!itemCard) return;
 
-      // Video cards contain a real <a> to their /v/[videoId] watch page.
-      // Let modified clicks (cmd/ctrl/shift/alt) follow the link so users can
-      // open the watch page in a new tab; a plain click keeps the modal UX.
+      // Video cards contain a real <a> (next/link) to their /v/[videoId]
+      // watch page. Let modified clicks (cmd/ctrl/shift/alt) follow the link so
+      // users can open the watch page in a new tab; a plain click keeps the
+      // modal UX. This runs in the capture phase, before the Link's own click
+      // handler: Link skips navigation when the event is already
+      // defaultPrevented, so the modal opens instead of the click being lost.
       const isModifiedClick = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
       if (isModifiedClick && (e.target as HTMLElement).closest('a')) {
         return;
@@ -85,7 +88,7 @@ export function SharedShelfInteractive({ items, children }: SharedShelfInteracti
         through event delegation.
       */}
       <div
-        onClick={handleClick}
+        onClickCapture={handleClick}
         onKeyDown={handleKeyDown}
         className="cursor-pointer"
         role="region"
