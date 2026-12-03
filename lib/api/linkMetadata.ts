@@ -26,6 +26,8 @@ import {
   setCachedLinkMetadata,
 } from './linkMetadataCache';
 import type { LinkMetadata } from './linkMetadataTypes';
+import { getBookVolume } from './googleBooks';
+import { getGoogleBooksVolumeId, isSpotifyUrl, parseSpotifyPageTitle } from '@/lib/utils/importLinks';
 
 export type { LinkMetadata } from './linkMetadataTypes';
 export { MicrolinkQuotaExceededError, isYouTubeUrl } from './microlink';
@@ -60,6 +62,39 @@ export async function fetchLinkMetadata(
   url: string,
   timeoutMs: number = 10000
 ): Promise<LinkMetadata> {
+  return refineLinkMetadata(url, await fetchPageOrMicrolinkMetadata(url, timeoutMs));
+}
+
+/**
+ * Fix what generic page metadata gets wrong for sites we know (#374):
+ * - Google Books names itself as the publisher; the volume knows the author.
+ * - Spotify puts the artist inside the title and names itself as publisher.
+ * Runs after the cache too, so entries cached before this fix come out right.
+ */
+export async function refineLinkMetadata(url: string, metadata: LinkMetadata): Promise<LinkMetadata> {
+  const volumeId = getGoogleBooksVolumeId(url);
+  if (volumeId) {
+    const volume = await getBookVolume(volumeId);
+    if (volume) {
+      return {
+        ...metadata,
+        title: volume.title,
+        publisher: volume.creator || metadata.publisher,
+        image: metadata.image ?? (volume.imageUrl || null),
+      };
+    }
+    return metadata;
+  }
+
+  if (isSpotifyUrl(url)) {
+    const parsed = parseSpotifyPageTitle(metadata.title);
+    if (parsed) return { ...metadata, title: parsed.title, publisher: parsed.creator };
+  }
+
+  return metadata;
+}
+
+async function fetchPageOrMicrolinkMetadata(url: string, timeoutMs: number): Promise<LinkMetadata> {
   validate(url);
   if (isMockMode()) return mockLinkMetadata(url);
 
