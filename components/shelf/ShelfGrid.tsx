@@ -1,6 +1,7 @@
 'use client';
 
-import { Item, ItemType } from '@/lib/types/shelf';
+import { Item } from '@/lib/types/shelf';
+import { ShelfFilterTabs, filterShelfItems, effectiveShelfFilter, type ShelfFilter } from './ShelfFilterTabs';
 import { ItemCard } from './ItemCard';
 import { useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -80,45 +81,9 @@ interface ShelfGridProps {
 }
 
 export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, onEditNote }: ShelfGridProps) {
-  const [selectedType, setSelectedType] = useState<ItemType | 'all'>('all');
-
-  const filteredItems = selectedType === 'all' 
-    ? items 
-    : selectedType === 'podcast'
-    ? items.filter((item) => item.type === 'podcast' || item.type === 'podcast_episode')
-    : items.filter((item) => item.type === selectedType);
-
-  const counts = {
-    all: items.length,
-    book: items.filter((i) => i.type === 'book').length,
-    podcast: items.filter((i) => i.type === 'podcast' || i.type === 'podcast_episode').length,
-    music: items.filter((i) => i.type === 'music').length,
-    video: items.filter((i) => i.type === 'video').length,
-    link: items.filter((i) => i.type === 'link').length,
-  };
-
-  const activeColor: Record<string, string> = {
-    all:     'border-gray-900 dark:border-gray-100 text-gray-900 dark:text-gray-100',
-    book:    'border-blue-600 text-blue-600',
-    podcast: 'border-purple-600 text-purple-600',
-    music:   'border-green-600 text-green-600',
-    video:   'border-red-600 text-red-600',
-    link:    'border-orange-500 text-orange-500',
-  };
-
-  const filterButton = (type: ItemType | 'all', label: string, count: number) => (
-    <button
-      key={type}
-      onClick={() => setSelectedType(type)}
-      className={`px-4 py-2 font-medium text-sm border-b-2 transition-colors ${
-        selectedType === type
-          ? activeColor[type]
-          : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
-      }`}
-    >
-      {label} ({count})
-    </button>
-  );
+  const [chosenFilter, setChosenFilter] = useState<ShelfFilter>('all');
+  const selectedType = effectiveShelfFilter(items, chosenFilter);
+  const filteredItems = filterShelfItems(items, selectedType);
 
   return (
     <ShelfProvider
@@ -128,15 +93,8 @@ export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, 
       onItemClick={onItemClick}
     >
       <div>
-        {/* Filter tabs */}
-        <div className="flex flex-wrap gap-2 mb-6 border-b border-gray-200 dark:border-gray-700">
-          {filterButton('all', 'All', counts.all)}
-          {filterButton('book', 'Books', counts.book)}
-          {filterButton('podcast', 'Podcasts', counts.podcast)}
-          {filterButton('music', 'Music', counts.music)}
-          {filterButton('video', 'Videos', counts.video)}
-          {counts.link > 0 && filterButton('link', 'Links', counts.link)}
-        </div>
+        {/* Filter tabs: only kinds the shelf has, none for a single-kind shelf (#370) */}
+        <ShelfFilterTabs items={items} selected={selectedType} onSelect={setChosenFilter} />
 
         {/* Shelves or empty state */}
         {filteredItems.length === 0 ? (
