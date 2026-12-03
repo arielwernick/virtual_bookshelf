@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 
 /** What the connector can do. Keep in step with app/api/mcp/[transport]/route.ts. */
 const TOOLS: { name: string; body: string }[] = [
-  { name: 'search_catalog', body: 'Find books, albums, podcasts and podcast episodes, with cover art.' },
+  { name: 'search_catalog', body: 'Find books, albums, songs, podcasts and podcast episodes, with cover art.' },
   { name: 'create_shelf', body: 'Start a new shelf. New shelves are private.' },
   { name: 'add_item', body: 'Add a catalog result, a YouTube video or any link to a shelf.' },
   { name: 'review_item', body: 'Give an item a star rating or a short note on why it is there.' },

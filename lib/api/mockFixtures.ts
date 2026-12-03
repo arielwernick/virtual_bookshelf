@@ -66,6 +66,17 @@ export const MOCK_ALBUMS: SpotifyItem[] = [
   },
 ];
 
+export const MOCK_TRACKS: SpotifyItem[] = [
+  {
+    id: '4uLU6hMCjMI75M1A2tKUQC',
+    title: 'Never Gonna Give You Up',
+    creator: 'Rick Astley',
+    imageUrl: '',
+    externalUrl: 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
+    type: 'music',
+  },
+];
+
 export const MOCK_PODCASTS: SpotifyItem[] = [
   {
     id: '7Fj0XEuUQLUqoMZQdsLXqp',
