@@ -4,6 +4,7 @@ import {
   WELCOME_CALL_TO_ACTION,
   EMAIL_COLORS,
   EMAIL_LOGO_URL,
+  EMAIL_PLANK,
   escapeHtml,
   passwordResetEmail,
   verificationEmail,
@@ -170,6 +171,18 @@ describe('account emails', () => {
       expect(html).toContain('@media (prefers-color-scheme: dark)');
       expect(html).toContain(`.vb-button{background:${EMAIL_COLORS.dark.button}!important}`);
       expect(html).toContain('font-family:Arial,Helvetica,sans-serif');
+    });
+
+    it('stands the card on the amber shelf plank, the one warm touch, never used for text', () => {
+      const plank = html?.match(/<td class="vb-plank"[^>]*>/)?.[0] ?? '';
+      expect(plank).toContain(`background:${EMAIL_PLANK.base}`);
+      expect(plank).toContain(
+        `linear-gradient(90deg,${EMAIL_PLANK.base},${EMAIL_PLANK.highlight},${EMAIL_PLANK.base})`
+      );
+      // Plank right after the card, so the card sits on it.
+      expect(html?.indexOf('vb-plank')).toBeGreaterThan(html?.indexOf('Create my first shelf') ?? Infinity);
+      expect(html).not.toContain(`color:${EMAIL_PLANK.base}`);
+      expect(html).not.toContain(`color:${EMAIL_PLANK.highlight}`);
     });
 
     it('shows the logo beside the wordmark, which carries the name with images off', () => {

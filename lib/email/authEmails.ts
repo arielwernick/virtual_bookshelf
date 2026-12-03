@@ -103,6 +103,14 @@ export const EMAIL_COLORS = {
 } as const;
 
 /**
+ * The shelf plank every shelf on the site stands on (ShelfGrid: warm-brown,
+ * muted-gold, warm-brown). Amber means "the shelf" in the brand kit, so the
+ * email uses it once, as the plank under the card, and never for text. The
+ * solid colour is the fallback where gradients don't render (Outlook).
+ */
+export const EMAIL_PLANK = { base: '#8b5f47', highlight: '#d4921a' } as const;
+
+/**
  * The bookshelf mark on a white tile (public/email-logo.png), so it reads on
  * light and dark grounds alike. Inboxes need an absolute URL; it has empty
  * alt text because the wordmark beside it carries the name when images are
@@ -183,7 +191,8 @@ function renderHtml({ preheader, heading, before, button, after, signature }: Em
     `<td class="vb-text" style="vertical-align:middle;font-family:${FONT};font-size:16px;font-weight:bold;color:${light.text}">Virtual Bookshelf</td>`,
     '</tr></table>',
     '</td></tr>',
-    `<tr><td class="vb-card" style="padding:28px;background:${light.card};border:1px solid ${light.border};border-radius:${RADIUS};`,
+    // The card sits on the plank: square bottom corners, the plank rounds them.
+    `<tr><td class="vb-card" style="padding:28px;background:${light.card};border:1px solid ${light.border};border-bottom:0;border-radius:${RADIUS} ${RADIUS} 0 0;`,
     `box-shadow:0 1px 3px 0 rgba(0,0,0,0.1);font-family:${FONT};font-size:16px;color:${light.text}">`,
     heading
       ? `<h1 class="vb-text" style="margin:0 0 20px;font-family:${FONT};font-size:22px;line-height:1.3;font-weight:bold;color:${light.text}">${escapeHtml(heading)}</h1>`
@@ -201,6 +210,8 @@ function renderHtml({ preheader, heading, before, button, after, signature }: Em
       ? [paragraph(signature.join('\n'), 'vb-text', `margin:24px 0 0;white-space:pre-line;color:${light.text}`)]
       : []),
     '</td></tr>',
+    `<tr><td class="vb-plank" height="7" style="height:7px;line-height:7px;font-size:0;background:${EMAIL_PLANK.base};` +
+      `background-image:linear-gradient(90deg,${EMAIL_PLANK.base},${EMAIL_PLANK.highlight},${EMAIL_PLANK.base});border-radius:0 0 ${RADIUS} ${RADIUS}">&nbsp;</td></tr>`,
     `<tr><td class="vb-faint" style="padding:16px 4px 0;font-family:${FONT};font-size:12px;line-height:1.5;color:${light.faint};word-break:break-all">`,
     `Button not working? Paste this link into your browser: ${url}`,
     '</td></tr>',
