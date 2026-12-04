@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
-import { parseTextWithContext, validateParseResults } from '@/lib/utils/textParser';
+import {
+  countSkippedLinesWithoutLinks,
+  parseTextWithContext,
+  validateParseResults,
+} from '@/lib/utils/textParser';
 import { createLogger } from '@/lib/utils/logger';
 
 const logger = createLogger('ImportParse');
@@ -29,6 +33,7 @@ export async function POST(request: Request) {
 
     // Parse the text to extract URLs and context
     const parsedItems = parseTextWithContext(text);
+    const skippedLines = countSkippedLinesWithoutLinks(text);
 
     // Validate and potentially truncate results
     const { items, warning } = validateParseResults(parsedItems, MAX_ITEMS);
@@ -41,6 +46,7 @@ export async function POST(request: Request) {
         items,
         count: items.length,
         warning,
+        skippedLines,
       },
     });
   } catch (error) {
