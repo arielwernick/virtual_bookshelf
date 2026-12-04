@@ -57,5 +57,16 @@ describe('ShelfFilterTabs', () => {
       expect(effectiveShelfFilter([book, video], 'podcast')).toBe('all');
       expect(effectiveShelfFilter([book, video], 'video')).toBe('video');
     });
+
+    it('uses high-contrast light text on dark embed theme (#399)', () => {
+      renderComponent({ theme: 'dark', selected: 'all' });
+
+      const allTab = screen.getByRole('button', { name: 'All (3)' });
+      const booksTab = screen.getByRole('button', { name: 'Books (1)' });
+
+      expect(allTab.className).toContain('text-gray-100');
+      expect(allTab.className).not.toContain('text-gray-900');
+      expect(booksTab.className).toContain('text-gray-400');
+    });
   });
 });

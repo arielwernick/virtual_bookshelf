@@ -34,6 +34,19 @@ export function ItemCard({ item }: ItemCardProps) {
   // Get state from context
   const shelf = useShelf();
   const editMode = shelf?.editMode ?? false;
+  const theme = shelf?.theme;
+  const cardBg =
+    theme === 'dark' ? 'bg-gray-900' : theme === 'light' ? 'bg-white' : 'bg-white dark:bg-gray-900';
+  const titleColor =
+    theme === 'dark' ? 'text-gray-100' : theme === 'light' ? 'text-gray-900' : 'text-gray-900 dark:text-gray-100';
+  const creatorColor =
+    theme === 'dark' ? 'text-gray-400' : theme === 'light' ? 'text-gray-600' : 'text-gray-600 dark:text-gray-400';
+  const noteColor =
+    theme === 'dark'
+      ? 'border-gray-800 text-gray-300'
+      : theme === 'light'
+      ? 'border-gray-100 text-gray-700'
+      : 'border-gray-100 dark:border-gray-800 text-gray-700 dark:text-gray-300';
   
   // Get callbacks from context
   const handleItemClick = shelf?.onItemClick 
@@ -80,7 +93,7 @@ export function ItemCard({ item }: ItemCardProps) {
 
   return (
     <div
-      className={`group relative bg-white dark:bg-gray-900 rounded-lg shadow-sm overflow-hidden transition-all hover:shadow-lg hover:-translate-y-1 focus-within:ring-2 focus-within:ring-gray-500 focus-within:ring-offset-2 ${
+      className={`group relative ${cardBg} rounded-lg shadow-sm overflow-hidden transition-all hover:shadow-lg hover:-translate-y-1 focus-within:ring-2 focus-within:ring-gray-500 focus-within:ring-offset-2 ${
         isClickable ? 'cursor-pointer' : ''
       }`}
       onClick={handleClick}
@@ -188,10 +201,10 @@ export function ItemCard({ item }: ItemCardProps) {
 
       {/* Item Metadata */}
       <div className="p-2 sm:p-3">
-        <h3 className="font-semibold text-xs sm:text-sm text-gray-900 dark:text-gray-100 line-clamp-2 mb-0.5 sm:mb-1">
+        <h3 className={`font-semibold text-xs sm:text-sm ${titleColor} line-clamp-2 mb-0.5 sm:mb-1`}>
           {item.title}
         </h3>
-        <p className="text-[10px] sm:text-xs text-gray-600 dark:text-gray-400 line-clamp-1">{item.creator}</p>
+        <p className={`text-[10px] sm:text-xs ${creatorColor} line-clamp-1`}>{item.creator}</p>
         
         {/* Rating display */}
         {item.rating && (
@@ -202,7 +215,7 @@ export function ItemCard({ item }: ItemCardProps) {
         
         {/* Note teaser - the full note is in the HTML; the popup shows it in full */}
         {!editMode && hasNotes && (
-          <p className="mt-1.5 sm:mt-2 pt-1.5 sm:pt-2 border-t border-gray-100 dark:border-gray-800 font-serif italic text-[9px] sm:text-[9.75px] text-gray-700 dark:text-gray-300 line-clamp-2 leading-snug" data-testid="note-preview">
+          <p className={`mt-1.5 sm:mt-2 pt-1.5 sm:pt-2 border-t font-serif italic text-[9px] sm:text-[9.75px] ${noteColor} line-clamp-2 leading-snug`} data-testid="note-preview">
             {item.notes}
           </p>
         )}
