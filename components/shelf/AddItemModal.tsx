@@ -1,10 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { AddItemForm, AddedItem } from '@/components/shelf/AddItemForm';
-import { AddedItemPrompt } from '@/components/shelf/AddedItemPrompt';
 import { useRouter } from 'next/navigation';
+
+/** How long the "added" confirmation shows before the shelf opens. */
+export const OPEN_SHELF_DELAY_MS = 1000;
 
 interface AddItemModalProps {
   isOpen: boolean;
@@ -22,18 +24,23 @@ export function AddItemModal({
   onItemAdded 
 }: AddItemModalProps) {
   const router = useRouter();
-  const [addedCount, setAddedCount] = useState(0);
-  const [lastAdded, setLastAdded] = useState<AddedItem | undefined>();
-  const hasAddedItems = addedCount > 0;
+  const [added, setAdded] = useState<{ item?: AddedItem } | null>(null);
+  const hasAddedItems = added !== null;
 
-  // Stay in the form after an add. It used to send the person to the
-  // read-only shelf page a second later, so adding a second item meant
-  // finding "Edit Shelf" and "Add Item" again (issue #292).
+  // After the first add, confirm it, then open the shelf's edit page, where
+  // more items and notes can be added. This is the flow from before #292,
+  // landing on the edit page instead of the read-only one (#392). Staying in
+  // the window with a note prompt read as unfinished.
   const handleItemAdded = (item?: AddedItem) => {
-    setAddedCount((count) => count + 1);
-    setLastAdded(item);
+    setAdded({ item });
     onItemAdded();
   };
+
+  useEffect(() => {
+    if (!added) return;
+    const timer = setTimeout(() => router.push(`/shelf/${shelfId}/edit`), OPEN_SHELF_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [added, router, shelfId]);
 
   // Handle animation state based on modal visibility
   // Use isOpen directly in classes instead of separate animation state to avoid effect issues
@@ -44,17 +51,17 @@ export function AddItemModal({
     actions: `transform transition-all duration-700 delay-600 ${isOpen ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}`
   };
 
-  // With items on it, "done" lands on the edit page, where the shelf can be
-  // arranged, annotated and published.
   const handleViewShelf = () => {
-    router.push(hasAddedItems ? `/shelf/${shelfId}/edit` : `/shelf/${shelfId}`);
+    router.push(`/shelf/${shelfId}`);
   };
 
   const handleSkip = () => {
     onClose();
   };
 
-  const footer = (
+  // Once an item is in, the shelf opens on its own; the buttons go away so
+  // nothing competes with the confirmation.
+  const footer = hasAddedItems ? undefined : (
     <>
       {/* Action buttons, pinned to the bottom of the modal */}
       <div className={`flex flex-col sm:flex-row gap-3 ${animationClasses.actions}`}>
@@ -62,22 +69,19 @@ export function AddItemModal({
           onClick={handleViewShelf}
           className="flex-1 px-4 py-3 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-all duration-200 font-medium text-center transform hover:scale-105 active:scale-95"
         >
-          {hasAddedItems ? 'Done' : 'View Empty Shelf'}
+          View Empty Shelf
         </button>
         <button
           onClick={handleSkip}
           className="flex-1 px-4 py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-all duration-200 font-medium text-center transform hover:scale-105 active:scale-95"
         >
-          {hasAddedItems ? 'Back to My Shelves' : 'Add Items Later'}
+          Add Items Later
         </button>
       </div>
 
       {/* Helper Text */}
       <p className={`text-xs text-gray-500 dark:text-gray-400 text-center mt-3 ${animationClasses.actions}`}>
-        {hasAddedItems 
-          ? 'Done takes you to your shelf, where you can arrange it and share it' 
-          : 'You can always add or edit items later from your shelf page'
-        }
+        You can always add or edit items later from your shelf page
       </p>
     </>
   );
@@ -111,20 +115,29 @@ export function AddItemModal({
             <p className="text-gray-600 dark:text-gray-400 mb-1">
               <span className="font-medium">&ldquo;{shelfName}&rdquo;</span> is ready to go
             </p>
-            <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              {hasAddedItems ? 'Keep going, add another' : "Let's add your first item ✨"}
-            </p>
+            {!hasAddedItems && (
+              <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                Let&apos;s add your first item ✨
+              </p>
+            )}
           </div>
         </div>
 
-        {/* Add Item Form */}
-        <div className={animationClasses.form}>
-          <AddedItemPrompt item={lastAdded} count={addedCount} onNoteSaved={onItemAdded} />
-          <AddItemForm
-            shelfId={shelfId}
-            onItemAdded={handleItemAdded}
-          />
-        </div>
+        {added ? (
+          <div
+            role="status"
+            className="rounded-lg border border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-950/40 p-4 text-center"
+          >
+            <p className="font-medium text-green-900 dark:text-green-200">
+              {added.item ? <>Added &ldquo;{added.item.title}&rdquo; to your shelf.</> : 'Added to your shelf.'}
+            </p>
+            <p className="mt-1 text-sm text-green-800 dark:text-green-300">Opening your shelf…</p>
+          </div>
+        ) : (
+          <div className={animationClasses.form}>
+            <AddItemForm shelfId={shelfId} onItemAdded={handleItemAdded} />
+          </div>
+        )}
 
       </div>
     </Modal>
