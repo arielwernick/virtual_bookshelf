@@ -191,3 +191,61 @@ export function validateParseResults(items: ParsedItem[], maxItems: number = 50)
     warning: `Found ${items.length} links, but only the first ${maxItems} will be imported.`,
   };
 }
+
+/**
+ * Count non-empty lines that contain no URL and are not part of a URL's
+ * preceding context block (blank-line-separated paragraphs with no links,
+ * plus any trailing non-empty lines after the final URL).
+ *
+ * Returns 0 for well-formed lists where every block has a link (like EXAMPLE_LIST)
+ * and >0 when a user mixes plain titles with URLs (#400).
+ */
+export function countSkippedLinesWithoutLinks(text: string): number {
+  if (!text || typeof text !== 'string') {
+    return 0;
+  }
+
+  const urls = extractUrls(text);
+  if (urls.length === 0) {
+    return 0;
+  }
+
+  let skipped = 0;
+
+  // 1. Blank-line-separated blocks that contain no URL at all.
+  const blocks = text.split(/\r?\n\s*\r?\n/);
+  for (const block of blocks) {
+    const nonEmptyLines = block
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    if (nonEmptyLines.length === 0) continue;
+    if (extractUrls(block).length === 0) {
+      skipped += nonEmptyLines.length;
+    }
+  }
+
+  // 2. Trailing lines after the last URL within the final URL-containing block
+  // (parseTextWithContext only inspects text before each URL).
+  const lastBlockWithUrl = [...blocks].reverse().find((b) => extractUrls(b).length > 0);
+  if (lastBlockWithUrl) {
+    const blockUrls = extractUrls(lastBlockWithUrl);
+    const lastUrl = blockUrls[blockUrls.length - 1];
+    const lastIdx = lastBlockWithUrl.lastIndexOf(lastUrl);
+    if (lastIdx !== -1) {
+      const afterLastUrl = lastBlockWithUrl.slice(lastIdx + lastUrl.length);
+      // Only count subsequent lines (not trailing punctuation/text on the same line as the URL).
+      const newlineIdx = afterLastUrl.indexOf('\n');
+      if (newlineIdx !== -1) {
+        const trailingLines = afterLastUrl
+          .slice(newlineIdx + 1)
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0);
+        skipped += trailingLines.length;
+      }
+    }
+  }
+
+  return skipped;
+}

@@ -102,6 +102,7 @@ export function ImportFlow({ variant = 'page' }: ImportFlowProps) {
   const [items, setItems] = useState<PreviewItem[]>([]);
   const [shelfTitle, setShelfTitle] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [progress, setProgress] = useState({ current: 0, total: 0, step: '' });
   const [createdShelfId, setCreatedShelfId] = useState<string | null>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -211,6 +212,7 @@ export function ImportFlow({ variant = 'page' }: ImportFlowProps) {
     }
 
     setError('');
+    setNotice('');
     setState('processing');
     setProgress({ current: 0, total: 0, step: 'Parsing text...' });
 
@@ -235,6 +237,18 @@ export function ImportFlow({ variant = 'page' }: ImportFlowProps) {
         setState('input');
         return;
       }
+
+      const notices: string[] = [];
+      if (parseJson.data.warning) {
+        notices.push(parseJson.data.warning);
+      }
+      const skippedLines = Number(parseJson.data.skippedLines || 0);
+      if (skippedLines > 0) {
+        notices.push(
+          `Skipped ${skippedLines} ${skippedLines === 1 ? 'line' : 'lines'} without a link — add a URL (https://…) to include ${skippedLines === 1 ? 'it' : 'them'}.`
+        );
+      }
+      setNotice(notices.join(' '));
 
       // Start with a name so the shelf can be saved in one click
       setShelfTitle((current) => (current.trim() ? current : DEFAULT_SHELF_TITLE));
@@ -375,6 +389,7 @@ export function ImportFlow({ variant = 'page' }: ImportFlowProps) {
     setItems([]);
     setShelfTitle('');
     setError('');
+    setNotice('');
     setState('input');
     setProgress({ current: 0, total: 0, step: '' });
     setEditingIndex(null);
@@ -503,6 +518,14 @@ https://books.google.com/books?id=wrOQLV6xB-wC`}
       {/* Preview step */}
       {state === 'preview' && items.length > 0 && (
         <>
+          {notice && (
+            <div
+              role="status"
+              className="mb-4 p-3 rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 text-sm"
+            >
+              {notice}
+            </div>
+          )}
           <ImportPreviewList
             items={items}
             shelfTitle={shelfTitle}
