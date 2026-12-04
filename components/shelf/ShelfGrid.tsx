@@ -4,7 +4,7 @@ import { Item } from '@/lib/types/shelf';
 import { ShelfFilterTabs, filterShelfItems, effectiveShelfFilter, type ShelfFilter } from './ShelfFilterTabs';
 import { ItemCard } from './ItemCard';
 import { type ComponentType, useEffect, useRef, useState } from 'react';
-import { ShelfProvider } from '@/lib/contexts/ShelfContext';
+import { ShelfProvider, type ShelfTheme } from '@/lib/contexts/ShelfContext';
 import { useShelfRows } from '@/lib/hooks/useShelfRows';
 
 type DndContainerComponent = ComponentType<{ items: Item[] }>;
@@ -23,15 +23,22 @@ export function _resetDndContainerCacheForTest() {
 
 interface ShelfRowProps {
   items: Item[];
+  theme?: ShelfTheme;
 }
 
 /**
  * ShelfRow - A single shelf displaying items with a visual divider (view mode).
  * Uses ShelfContext for callbacks (no prop drilling).
  */
-function ShelfRow({ items }: ShelfRowProps) {
+function ShelfRow({ items, theme }: ShelfRowProps) {
+  const rowSurface =
+    theme === 'dark'
+      ? 'bg-gray-900/70 border-gray-800'
+      : theme === 'light'
+      ? 'bg-white/80 border-gray-100'
+      : 'bg-white/50 dark:bg-gray-900/50 border-gray-100 dark:border-gray-800';
   return (
-    <div className="bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm rounded-lg border border-gray-100 dark:border-gray-800 shadow-xs overflow-hidden">
+    <div className={`${rowSurface} backdrop-blur-sm rounded-lg border shadow-xs overflow-hidden`}>
       <div
         className="px-3 py-3 sm:px-6 sm:py-5 flex flex-wrap"
         style={{
@@ -57,6 +64,7 @@ function ShelfRow({ items }: ShelfRowProps) {
 
 interface ShelfContainerProps {
   items: Item[];
+  theme?: ShelfTheme;
 }
 
 /**
@@ -64,13 +72,13 @@ interface ShelfContainerProps {
  * Rows are sized to the live container width via useShelfRows so a shelf never
  * wraps its items onto a second visual line under one ledge.
  */
-function ShelfContainer({ items }: ShelfContainerProps) {
+function ShelfContainer({ items, theme }: ShelfContainerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const rows = useShelfRows(items, containerRef);
   return (
     <div ref={containerRef} className="space-y-4 sm:space-y-6">
       {rows.map((rowItems, index) => (
-        <ShelfRow key={`shelf-${index}`} items={rowItems} />
+        <ShelfRow key={`shelf-${index}`} items={rowItems} theme={theme} />
       ))}
     </div>
   );
@@ -82,9 +90,10 @@ interface ShelfGridProps {
   editMode?: boolean;
   onDeleteItem?: (itemId: string) => void;
   onEditNote?: (item: Item) => void;
+  theme?: ShelfTheme;
 }
 
-export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, onEditNote }: ShelfGridProps) {
+export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, onEditNote, theme }: ShelfGridProps) {
   const [chosenFilter, setChosenFilter] = useState<ShelfFilter>('all');
   const [DndContainer, setDndContainer] = useState<DndContainerComponent | null>(() => cachedDndContainer);
   const selectedType = effectiveShelfFilter(items, chosenFilter);
@@ -114,13 +123,14 @@ export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, 
   return (
     <ShelfProvider
       editMode={editMode}
+      theme={theme}
       onDeleteItem={onDeleteItem}
       onEditNote={onEditNote}
       onItemClick={onItemClick}
     >
       <div>
         {/* Filter tabs: only kinds the shelf has, none for a single-kind shelf (#370) */}
-        <ShelfFilterTabs items={items} selected={selectedType} onSelect={setChosenFilter} />
+        <ShelfFilterTabs items={items} selected={selectedType} onSelect={setChosenFilter} theme={theme} />
 
         {/* Shelves or empty state */}
         {filteredItems.length === 0 ? (
@@ -143,7 +153,7 @@ export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, 
         ) : editMode && DndContainer ? (
           <DndContainer items={filteredItems} />
         ) : (
-          <ShelfContainer items={filteredItems} />
+          <ShelfContainer items={filteredItems} theme={theme} />
         )}
       </div>
     </ShelfProvider>
