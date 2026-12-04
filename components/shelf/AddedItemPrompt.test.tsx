@@ -37,6 +37,22 @@ describe('AddedItemPrompt', () => {
       expect(screen.getByRole('status')).toHaveTextContent('Added.');
       expect(screen.queryByLabelText(/Why this one\?/)).not.toBeInTheDocument();
     });
+    it('skips the note question when the item was added with a note', () => {
+      renderComponent({ item: { id: 'item-1', title: 'Deep Work', notes: 'Changed my week' } });
+
+      expect(screen.getByRole('status')).toHaveTextContent('Added “Deep Work”.');
+      expect(screen.getByRole('status')).toHaveTextContent('Your note was saved with it.');
+      expect(screen.queryByLabelText(/Why this one\?/)).not.toBeInTheDocument();
+    });
+
+    it('scrolls the confirmation into view after an add', () => {
+      const scrollIntoView = vi.fn();
+      Element.prototype.scrollIntoView = scrollIntoView;
+
+      renderComponent();
+
+      expect(scrollIntoView).toHaveBeenCalled();
+    });
   });
 
   describe('Interactions', () => {
