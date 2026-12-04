@@ -46,7 +46,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: 'How is Virtual Bookshelf different from Linktree?',
-    a: 'Linktree shows a vertical list of text links. Virtual Bookshelf shows rich content — cover art, titles, creators, and live prices — for everything on your shelf, which is much closer to the visual experience Bento offered.',
+    a: 'Linktree shows a vertical list of text links. Virtual Bookshelf shows rich content — cover art, titles, creators, notes, and inline playback — for everything on your shelf, which is much closer to the visual experience Bento offered.',
   },
   {
     q: 'Is Virtual Bookshelf a good Bento alternative for creators?',
