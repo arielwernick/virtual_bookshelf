@@ -23,7 +23,7 @@ interface AddItemFormProps {
   shelfId: string;
   /**
    * Called after each successful add. The created item is passed along when
-   * known, so the caller can offer to add a note to it straight away (#292).
+   * known, so the caller can name it in a confirmation.
    */
   onItemAdded: (item?: AddedItem) => void;
 }
