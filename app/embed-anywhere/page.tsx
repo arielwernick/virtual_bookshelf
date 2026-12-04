@@ -31,11 +31,11 @@ export const metadata: Metadata = {
 const FAQ: FaqItem[] = [
   {
     q: 'Can I embed a curated link list in a newsletter?',
-    a: 'Yes. Most newsletter tools (Substack, ConvertKit, beehiiv, Mailchimp) support an HTML or iframe embed block. Paste your shelf\'s embed snippet into that block and the shelf renders live inside the newsletter, with every card clickable.',
+    a: 'Yes. For newsletter web editions or blogs that accept iframes, paste the live iframe snippet. For email newsletters (Substack, ConvertKit, beehiiv, Mailchimp), pick "Newsletter / Email (image card)" in your shelf\'s Share → Embed menu for an email-safe HTML card that links straight to your live shelf.',
   },
   {
     q: 'Does the embed work inside an email?',
-    a: 'Many email clients strip iframes for security, so for email we recommend either linking to the shelf with a styled preview image, or using the embed inside email-builder tools that support live web content blocks. For guaranteed rendering in any inbox, share the shelf link directly — the Open Graph preview already looks like a rich card.',
+    a: 'Email clients strip iframes for security, so choose "Newsletter / Email (image card)" in Share → Embed. It generates a lightweight HTML image card powered by your shelf\'s live preview image — guaranteed to render in Gmail, Apple Mail, and Outlook without taking manual screenshots.',
   },
   {
     q: 'How do I embed a resource shelf on my website?',
@@ -109,7 +109,7 @@ export default function EmbedAnywherePage() {
             </h2>
             <div className="space-y-4 text-gray-600 dark:text-gray-400 leading-relaxed">
               <p>
-                Anywhere that accepts HTML or an iframe: a newsletter platform like Substack or beehiiv, a website or blog post, a Notion or Webflow page, or your own docs site. Paste one snippet and the shelf renders live — clickable cards, real thumbnails, no manual upkeep.
+                Any website, blog post, Notion, or Webflow page that accepts HTML or an iframe renders your shelf live with clickable cards and real thumbnails. For email newsletters (Substack, beehiiv, Mailchimp) and inbox emails where clients strip iframes, pick the Newsletter / Email image card from the same Share menu — it stays up to date and links directly to your interactive shelf.
               </p>
             </div>
           </section>
@@ -165,7 +165,7 @@ export default function EmbedAnywherePage() {
             <ol className="grid gap-6 sm:grid-cols-3">
               {[
                 { n: 1, title: 'Build your shelf', body: 'Add the books, podcasts, talks, or links you want to share. Cover art and titles fill in automatically.' },
-                { n: 2, title: 'Open share settings', body: 'Copy the embed snippet from your shelf\'s share menu. Pick auto-sizing or a fixed height.' },
+                { n: 2, title: 'Open share settings', body: 'Copy the embed snippet from your shelf\'s share menu. Pick auto-sizing, fixed height, or the Newsletter / Email image card.' },
                 { n: 3, title: 'Paste it anywhere', body: 'Drop the snippet into your newsletter platform, website, or docs page. It renders live immediately.' },
               ].map((step) => (
                 <li key={step.n} className="text-center">
