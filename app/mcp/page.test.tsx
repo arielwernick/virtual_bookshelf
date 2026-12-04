@@ -33,6 +33,13 @@ describe('McpPage', () => {
     it('sets its own Twitter card instead of the homepage text', () => {
       expect(metadata.twitter).toMatchObject({ title: metadata.title });
     });
+
+    it('provides one-click copy buttons for the server URL and client snippets (#397)', () => {
+      renderComponent();
+
+      expect(screen.getByRole('button', { name: 'Copy MCP server URL' })).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: /^Copy / }).length).toBeGreaterThanOrEqual(5);
+    });
   });
 
   describe('Edge Cases', () => {

@@ -285,6 +285,13 @@ export default async function Home() {
                   <span aria-hidden="true">→</span>
                 </Link>
               </div>
+
+              <p className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
+                Using Claude or ChatGPT?{' '}
+                <Link href="/mcp" className="hover:text-gray-900 dark:hover:text-gray-100 underline underline-offset-2">
+                  Connect via MCP
+                </Link>
+              </p>
             </div>
           </section>
 

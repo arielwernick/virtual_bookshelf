@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { faqPageJsonLd, breadcrumbJsonLd, type FaqItem } from '@/lib/utils/landingSchema';
 import { LegalLinks } from '@/components/legal/LegalLinks';
+import { CopyCodeBlock } from '@/components/mcp/CopyCodeBlock';
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.app';
 const endpoint = `${baseUrl}/api/mcp/mcp`;
@@ -95,8 +96,6 @@ const FAQ: FaqItem[] = [
 const primaryCta =
   'inline-block px-8 py-3.5 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-all font-medium text-lg shadow-md hover:shadow-lg';
 const h2Class = 'text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 tracking-tight';
-const codeClass =
-  'mt-3 block overflow-x-auto rounded-lg bg-gray-900 dark:bg-gray-950 border border-gray-800 px-4 py-3 text-sm text-gray-100 font-mono whitespace-pre';
 
 const jsonLd = [
   faqPageJsonLd(FAQ),
@@ -132,7 +131,7 @@ export default function McpPage() {
 
           <div className="mt-8">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Server URL</h2>
-            <code className={codeClass}>{endpoint}</code>
+            <CopyCodeBlock code={endpoint} label="MCP server URL" />
           </div>
         </section>
 
@@ -147,7 +146,7 @@ export default function McpPage() {
                 <li key={client.name} className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white/60 dark:bg-gray-900/50 p-6">
                   <h3 className="font-semibold text-lg text-gray-900 dark:text-gray-100">{client.name}</h3>
                   <p className="mt-2 text-gray-600 dark:text-gray-400 leading-relaxed">{client.steps}</p>
-                  {client.code && <code className={codeClass}>{client.code}</code>}
+                  {client.code && <CopyCodeBlock code={client.code} label={`${client.name} setup`} />}
                 </li>
               ))}
             </ul>
