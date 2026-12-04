@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { Navigation } from './Navigation';
 
 // Mock next/navigation
@@ -97,9 +97,10 @@ describe('Navigation', () => {
       render(<Navigation />);
 
       expect(await screen.findByText('Sign In')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'MCP' })).toHaveAttribute('href', '/mcp');
     });
 
-    it('shows dashboard and sign out when logged in', async () => {
+    it('shows dashboard, MCP, and sign out when logged in', async () => {
       global.fetch = vi.fn(() =>
         Promise.resolve({
           ok: true,
@@ -110,6 +111,7 @@ describe('Navigation', () => {
       render(<Navigation />);
 
       expect(await screen.findByText('Dashboard')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'MCP' })).toHaveAttribute('href', '/mcp');
       expect(await screen.findByText('Sign Out')).toBeInTheDocument();
     });
   });
