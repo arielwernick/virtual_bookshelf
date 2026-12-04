@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, act, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const push = vi.fn();
@@ -13,7 +13,7 @@ vi.mock('@/components/shelf/AddItemForm', () => ({
   ),
 }));
 
-import { AddItemModal } from './AddItemModal';
+import { AddItemModal, OPEN_SHELF_DELAY_MS } from './AddItemModal';
 
 function renderComponent(props: Partial<React.ComponentProps<typeof AddItemModal>> = {}) {
   const onItemAdded = vi.fn();
@@ -47,37 +47,46 @@ describe('AddItemModal', () => {
   });
 
   describe('Interactions', () => {
-    it('stays open after an add, confirms it and offers a note', async () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('confirms the first add, then opens the edit page, with no note prompt', () => {
+      vi.useFakeTimers();
       const { onItemAdded } = renderComponent();
 
-      await userEvent.click(screen.getByRole('button', { name: 'Add a test item' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Add a test item' }));
 
-      expect(screen.getByRole('status')).toHaveTextContent('Added “Deep Work”.');
-      expect(screen.getByLabelText(/Why this one\?/)).toBeInTheDocument();
-      expect(screen.getByText('Keep going, add another')).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('Added “Deep Work” to your shelf.');
+      expect(screen.getByRole('status')).toHaveTextContent('Opening your shelf…');
+      expect(screen.queryByLabelText(/Why this one\?/)).not.toBeInTheDocument();
+      // The form and the footer buttons go away, so the add reads as finished
+      expect(screen.queryByRole('button', { name: 'Add a test item' })).not.toBeInTheDocument();
+      expect(screen.queryByTestId('modal-footer')).not.toBeInTheDocument();
       expect(onItemAdded).toHaveBeenCalledTimes(1);
-      // The old behaviour was to leave for the read-only shelf page
       expect(push).not.toHaveBeenCalled();
-    });
 
-    it('counts several adds in a row', async () => {
-      renderComponent();
-      const add = screen.getByRole('button', { name: 'Add a test item' });
+      act(() => {
+        vi.advanceTimersByTime(OPEN_SHELF_DELAY_MS);
+      });
 
-      await userEvent.click(add);
-      await userEvent.click(add);
-      await userEvent.click(add);
-
-      expect(screen.getByRole('status')).toHaveTextContent('3 items so far.');
-    });
-
-    it('Done leads to the edit page once something is on the shelf', async () => {
-      renderComponent();
-
-      await userEvent.click(screen.getByRole('button', { name: 'Add a test item' }));
-      await userEvent.click(screen.getByRole('button', { name: 'Done' }));
-
+      expect(push).toHaveBeenCalledTimes(1);
       expect(push).toHaveBeenCalledWith('/shelf/shelf-1/edit');
+    });
+
+    it('does not navigate if the window is closed before the delay', () => {
+      vi.useFakeTimers();
+      const { unmount } = render(
+        <AddItemModal isOpen onClose={vi.fn()} shelfId="shelf-1" shelfName="Favorite Books" onItemAdded={vi.fn()} />
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add a test item' }));
+      unmount();
+      act(() => {
+        vi.advanceTimersByTime(OPEN_SHELF_DELAY_MS);
+      });
+
+      expect(push).not.toHaveBeenCalled();
     });
 
     it('pins its buttons in the modal footer, outside the scrolling form (#369)', () => {
