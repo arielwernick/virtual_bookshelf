@@ -88,6 +88,12 @@ export default function EditShelfPage() {
         checkAuthAndFetch();
     }, [shelfId, checkAuthAndFetch]);
 
+    useEffect(() => {
+        if (shelfData?.name) {
+            document.title = `Edit ${shelfData.name} | Virtual Bookshelf`;
+        }
+    }, [shelfData?.name]);
+
     const fetchShelf = async () => {
         try {
             const res = await fetch(`/api/shelf/${shelfId}`);
