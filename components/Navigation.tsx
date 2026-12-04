@@ -79,12 +79,6 @@ export function Navigation() {
               // Logged in
               <>
                 <Link
-                  href="/mcp"
-                  className="text-sm text-gray-700 hover:text-gray-900 font-medium transition-colors"
-                >
-                  MCP
-                </Link>
-                <Link
                   href="/import"
                   className="text-sm text-gray-700 hover:text-gray-900 font-medium transition-colors"
                 >
@@ -105,20 +99,12 @@ export function Navigation() {
               </>
             ) : (
               // Not logged in
-              <>
-                <Link
-                  href="/mcp"
-                  className="text-sm text-gray-600 hover:text-gray-900 font-medium transition-colors"
-                >
-                  MCP
-                </Link>
-                <Link
-                  href="/login"
-                  className="text-sm text-gray-700 hover:text-gray-900 font-medium transition-colors"
-                >
-                  Sign In
-                </Link>
-              </>
+              <Link
+                href="/login"
+                className="text-sm text-gray-700 hover:text-gray-900 font-medium transition-colors"
+              >
+                Sign In
+              </Link>
             )}
           </div>
         </div>

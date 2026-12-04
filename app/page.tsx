@@ -237,31 +237,6 @@ export default async function Home() {
             </p>
           </section>
 
-          {/* Build with Claude / AI via MCP (#397) */}
-          <section aria-labelledby="mcp-heading" className="mb-20 sm:mb-28">
-            <div className="max-w-3xl mx-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white/70 dark:bg-gray-900/60 shadow-sm p-6 sm:p-10 text-center">
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
-                Claude · ChatGPT · Cursor · MCP
-              </span>
-              <h2 id="mcp-heading" className="mt-4 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 tracking-tight">
-                Build shelves with your AI assistant
-              </h2>
-              <p className="mt-3 text-gray-600 dark:text-gray-400 max-w-xl mx-auto leading-relaxed">
-                Connect Virtual Bookshelf via MCP, then ask Claude or ChatGPT to find books,
-                podcasts, songs, and videos, add notes, and publish a shareable shelf in seconds.
-              </p>
-              <div className="mt-6">
-                <Link
-                  href="/mcp"
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-sm font-medium hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors"
-                >
-                  Connect via MCP
-                  <span aria-hidden="true">→</span>
-                </Link>
-              </div>
-            </div>
-          </section>
-
           {/* Embed anywhere */}
           <section aria-labelledby="embed-heading" className="mb-20 sm:mb-28">
             <div className="text-center mb-10">
@@ -310,6 +285,13 @@ export default async function Home() {
                   <span aria-hidden="true">→</span>
                 </Link>
               </div>
+
+              <p className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
+                Using Claude or ChatGPT?{' '}
+                <Link href="/mcp" className="hover:text-gray-900 dark:hover:text-gray-100 underline underline-offset-2">
+                  Connect via MCP
+                </Link>
+              </p>
             </div>
           </section>
 

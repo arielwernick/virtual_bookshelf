@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { EmptyState, BookshelfIcon } from '@/components/ui/EmptyState';
 import { SkeletonShelfGrid } from '@/components/ui/SkeletonLoader';
@@ -292,6 +293,13 @@ export default function DashboardClient() {
             >
               Export my data
             </a>
+            {' · '}
+            <Link
+              href="/mcp"
+              className="font-medium text-gray-700 dark:text-gray-300 underline hover:text-gray-900 dark:hover:text-gray-100"
+            >
+              Connect via MCP
+            </Link>
           </p>
         )}
       </main>
