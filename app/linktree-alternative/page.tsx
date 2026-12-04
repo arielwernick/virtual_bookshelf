@@ -34,7 +34,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: 'What is the difference between Virtual Bookshelf and Linktree?',
-    a: 'Linktree shows a vertical list of text links. Virtual Bookshelf shows visual cards with cover art, titles, creators, and even live prices — a curated shelf rather than a menu of links.',
+    a: 'Linktree shows a vertical list of text links. Virtual Bookshelf shows visual cards with cover art, titles, creators, notes, and inline playback — a curated shelf rather than a menu of links.',
   },
   {
     q: 'Is there a free Linktree alternative?',

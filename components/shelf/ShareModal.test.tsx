@@ -57,5 +57,20 @@ describe('ShareModal', () => {
       expect(screen.getByText(/share a read-only link/i)).toBeInTheDocument();
       expect(screen.getByText(/share the link below with anyone/i)).toBeInTheDocument();
     });
+
+    it('generates an email-safe image card snippet for newsletters without iframe or script (#396)', async () => {
+      const user = userEvent.setup();
+      renderComponent({ isPublic: true, shelfName: 'Books "2026" & More' });
+
+      await user.click(screen.getByRole('button', { name: 'Embed' }));
+      await user.selectOptions(screen.getByLabelText('Embed Style'), 'email');
+
+      const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
+      expect(textarea.value).toContain('/api/og/abc12345');
+      expect(textarea.value).toContain('/s/books-2026-more-abc12345');
+      expect(textarea.value).toContain('alt="Books &quot;2026&quot; &amp; More — Virtual Bookshelf"');
+      expect(textarea.value).not.toContain('<iframe');
+      expect(textarea.value).not.toContain('<script');
+    });
   });
 });

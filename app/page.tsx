@@ -30,7 +30,7 @@ const faqSchema = {
     { '@type': 'Question', name: 'How do I share my shelf?', acceptedAnswer: { '@type': 'Answer', text: 'Every shelf gets a public link. Paste it in your bio, newsletter, LinkedIn, or anywhere you want people to find it.' } },
     { '@type': 'Question', name: 'Is Virtual Bookshelf free?', acceptedAnswer: { '@type': 'Answer', text: 'Yes, Virtual Bookshelf is free to use.' } },
     { '@type': 'Question', name: 'What happened to Bento.me?', acceptedAnswer: { '@type': 'Answer', text: 'Bento.me shut down in February 2026 after being acquired by Linktree. Virtual Bookshelf is a great alternative for creators who want to showcase what they are reading, watching, and listening to with rich cover art and metadata.' } },
-    { '@type': 'Question', name: 'How is Virtual Bookshelf different from Linktree?', acceptedAnswer: { '@type': 'Answer', text: 'Linktree shows a list of links. Virtual Bookshelf shows rich content — cover art, metadata, and live prices — for everything on your shelf.' } },
+    { '@type': 'Question', name: 'How is Virtual Bookshelf different from Linktree?', acceptedAnswer: { '@type': 'Answer', text: 'Linktree shows a list of links. Virtual Bookshelf shows rich content — cover art, notes, ratings, and inline playback — for everything on your shelf.' } },
   ],
 };
 
@@ -111,11 +111,26 @@ function EmbedPreviewCard() {
         <span className="w-2.5 h-2.5 rounded-full bg-green-400" />
         <span className="ml-2 text-xs text-gray-400 dark:text-gray-500 truncate">yoursite.com</span>
       </div>
-      <div className="relative px-5 py-6 sm:px-6 grid grid-cols-3 gap-3">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="rounded-lg bg-gray-100 dark:bg-gray-800 aspect-square" />
-        ))}
-        <div className="absolute inset-0 flex items-center justify-center bg-white/70 dark:bg-gray-900/70 backdrop-blur-[1px]">
+      <div className="relative px-5 py-6 sm:px-6">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 items-end">
+          {[
+            { label: 'Book', gradient: 'from-amber-700 to-amber-900', ratio: 'aspect-[2/3]' },
+            { label: 'Podcast', gradient: 'from-purple-600 to-indigo-800', ratio: 'aspect-square' },
+            { label: 'Book', gradient: 'from-sky-700 to-blue-900', ratio: 'aspect-[2/3]' },
+            { label: 'Music', gradient: 'from-emerald-600 to-teal-800', ratio: 'aspect-square' },
+            { label: 'Video', gradient: 'from-rose-600 to-red-800', ratio: 'aspect-video' },
+            { label: 'Link', gradient: 'from-orange-500 to-amber-700', ratio: 'aspect-square' },
+          ].map((tile, i) => (
+            <div
+              key={i}
+              className={`rounded-md bg-gradient-to-br ${tile.gradient} ${tile.ratio} p-2 flex flex-col justify-end shadow-sm opacity-80`}
+            >
+              <span className="text-[10px] font-medium text-white/90 truncate">{tile.label}</span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-1 h-1.5 rounded-full bg-gradient-to-r from-warm-brown via-muted-gold to-warm-brown opacity-80" />
+        <div className="absolute inset-0 flex items-center justify-center bg-white/45 dark:bg-gray-900/50 backdrop-blur-[1px]">
           <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-sm font-medium shadow-md transition group-hover:scale-105">
             See it embedded, live
             <span aria-hidden="true">→</span>
@@ -255,7 +270,7 @@ export default async function Home() {
               </h2>
               <p className="mt-3 text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
                 Every shelf gets a public link. Drop it into Notion or a site builder
-                and it embeds live — cover art, metadata, and prices included. Change
+                and it embeds live — cover art, notes, and ratings included. Change
                 the shelf, and every embed updates with it.
               </p>
             </div>

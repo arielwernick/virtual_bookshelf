@@ -121,11 +121,11 @@ export async function GET(request: Request) {
               fontSize: '24px',
               color: '#4b5563',
               margin: '0',
-              maxWidth: '550px',
+              maxWidth: '680px',
               lineHeight: 1.4,
             }}
           >
-            Curate your favorite books, podcasts, and music. Share a link anywhere.
+            Curate your favorite books, podcasts, music, videos, and links. Share a link anywhere.
           </p>
         </div>
 
@@ -216,10 +216,12 @@ export async function GET(request: Request) {
             zIndex: 1,
           }}
         >
-          <div style={{ display: 'flex', gap: '12px' }}>
+          <div style={{ display: 'flex', gap: '10px' }}>
             <FeatureBadge icon="📚" text="Books" />
             <FeatureBadge icon="🎙️" text="Podcasts" />
             <FeatureBadge icon="🎵" text="Music" />
+            <FeatureBadge icon="🎬" text="Videos" />
+            <FeatureBadge icon="🔗" text="Links" />
           </div>
           <span style={{ fontSize: '18px', color: '#6b7280', fontWeight: '500' }}>
             Free • Beautiful • Shareable
@@ -301,6 +303,10 @@ function getTypeGradient(type: string): string {
       return 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)';
     case 'music':
       return 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)';
+    case 'video':
+      return 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)';
+    case 'link':
+      return 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)';
     default:
       return 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)';
   }
