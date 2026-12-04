@@ -270,7 +270,7 @@ export default function DashboardClient() {
           <EmptyState
             icon={<BookshelfIcon />}
             heading="Create your first shelf"
-            subheading="Share your favorite books, podcasts, and music with the world"
+            subheading="Share your favorite books, podcasts, music, videos, and links with the world"
             ctaText={showCreateForm ? undefined : "Create Shelf"}
             onCTA={showCreateForm ? undefined : () => setShowCreateForm(true)}
           />

@@ -57,14 +57,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       modifiedTime: guide.updated.toISOString(),
       url: `${baseUrl}/guides/${guide.slug}`,
       siteName: 'Virtual Bookshelf',
-      images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: guide.question }],
+      images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: guide.question }],
     },
     // Without this, twitter:* falls back to the homepage text in app/layout.tsx
     twitter: {
       card: 'summary_large_image',
       title: guide.question,
       description: guide.description,
-      images: [`${baseUrl}/api/og/landing`],
+      images: [`${baseUrl}/api/og/landing?v=2`],
     },
   };
 }
@@ -80,7 +80,7 @@ export default async function GuidePage({ params }: PageProps) {
       headline: guide.question,
       description: guide.description,
       url: guideUrl,
-      image: `${baseUrl}/api/og/landing`,
+      image: `${baseUrl}/api/og/landing?v=2`,
       dateModified: guide.updated,
       publisherUrl: baseUrl,
     }),

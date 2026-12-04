@@ -6,6 +6,9 @@ import { Item } from '@/lib/types/shelf';
 
 export const runtime = 'edge';
 
+/** Bump whenever the landing OG layout/copy changes so CDNs and LinkedIn refetch (#411). */
+const LANDING_OG_VERSION = 'v2';
+
 type PreparedItem = Item & { image_data: string | null };
 
 /**
@@ -62,7 +65,7 @@ export async function GET(request: Request) {
     (max, item) => Math.max(max, item.updated_at.getTime()),
     0
   );
-  const etag = `W/"landing-${lastModified}-${demoItems.length}"`;
+  const etag = `W/"landing-${LANDING_OG_VERSION}-${lastModified}-${demoItems.length}"`;
 
   if (request.headers.get('if-none-match') === etag) {
     return new Response(null, {

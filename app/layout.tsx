@@ -53,7 +53,7 @@ export const metadata: Metadata = {
     url: baseUrl,
     images: [
       {
-        url: `${baseUrl}/api/og/landing`,
+        url: `${baseUrl}/api/og/landing?v=2`,
         width: 1200,
         height: 630,
         alt: "Virtual Bookshelf - Curate and share your favorites",
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: 'Virtual Bookshelf — A shelf for everything you love',
     description: 'Curate shelves of books, podcasts, music, videos, and links. Share a single link anywhere.',
-    images: [`${baseUrl}/api/og/landing`],
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
   icons: {
     icon: [
