@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AddedItem } from './AddItemForm';
 
 const MAX_NOTE_LENGTH = 500;
@@ -22,10 +22,19 @@ interface AddedItemPromptProps {
  * is optional and saved to the item that was just created.
  */
 export function AddedItemPrompt({ item, count, onNoteSaved }: AddedItemPromptProps) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  // The confirmation sits above the form. After an add from the bottom of a
+  // long form (manual entry), it would be scrolled out of view, so bring it in.
+  useEffect(() => {
+    if (count > 0) ref.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [count]);
+
   if (count === 0) return null;
 
   return (
     <div
+      ref={ref}
       role="status"
       className="mb-4 rounded-lg border border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-950/40 p-4"
     >
@@ -38,7 +47,11 @@ export function AddedItemPrompt({ item, count, onNoteSaved }: AddedItemPromptPro
       </p>
 
       {/* Keyed by item, so a new item gets a fresh, empty note box */}
-      {item && <NoteBox key={item.id} item={item} onNoteSaved={onNoteSaved} />}
+      {item?.notes ? (
+        <p className="mt-2 text-sm text-green-800 dark:text-green-300">Your note was saved with it.</p>
+      ) : (
+        item && <NoteBox key={item.id} item={item} onNoteSaved={onNoteSaved} />
+      )}
     </div>
   );
 }

@@ -15,6 +15,8 @@ import { LinkUrlForm } from './forms/LinkUrlForm';
 export interface AddedItem {
   id: string;
   title: string;
+  /** The note saved with the item, if it was added with one (manual entry). */
+  notes?: string | null;
 }
 
 interface AddItemFormProps {
@@ -28,10 +30,11 @@ interface AddItemFormProps {
 
 /** Pull the created item out of an add response, without ever throwing. */
 function toAddedItem(data: unknown): AddedItem | undefined {
-  const item = (data as { data?: { id?: unknown; title?: unknown } } | null)?.data;
-  return item && typeof item.id === 'string' && typeof item.title === 'string'
-    ? { id: item.id, title: item.title }
-    : undefined;
+  const item = (data as { data?: { id?: unknown; title?: unknown; notes?: unknown } } | null)?.data;
+  if (!item || typeof item.id !== 'string' || typeof item.title !== 'string') return undefined;
+  return typeof item.notes === 'string' && item.notes.trim()
+    ? { id: item.id, title: item.title, notes: item.notes }
+    : { id: item.id, title: item.title };
 }
 
 async function readAddedItem(res: Response): Promise<AddedItem | undefined> {
@@ -345,7 +348,7 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
           itemType={itemType}
           manualData={manual.manualData}
           setManualData={manual.setManualData}
-          onSubmit={() => manual.handleManualAdd(shelfId, itemType, () => onItemAdded())}
+          onSubmit={() => manual.handleManualAdd(shelfId, itemType, (data) => onItemAdded(toAddedItem(data)))}
           adding={manual.adding}
         />
       )}
