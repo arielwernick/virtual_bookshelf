@@ -177,9 +177,7 @@ export function ShelfPreviewCard({ shelf }: ShelfPreviewCardProps) {
           </p>
         )}
         <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400 mt-4 pt-3 border-t border-gray-100 dark:border-gray-800">
-          <span>
-            {shelf.item_count} item{shelf.item_count !== 1 ? 's' : ''}
-          </span>
+          <span>{`${shelf.item_count} ${shelf.item_count === 1 ? 'item' : 'items'}`}</span>
           <VisibilityBadge isPublic={shelf.is_public} />
         </div>
         {viewLine && (
