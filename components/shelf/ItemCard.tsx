@@ -134,7 +134,12 @@ export function ItemCard({ item }: ItemCardProps) {
         )}
 
         {/* Placeholder cover when there's no image or it fails to load */}
-        {(!effectiveImageUrl || imageError) && <CoverPlaceholder item={item} clearNoteMarker={!editMode && (hasNotes || isPlayable)} />}
+        {(!effectiveImageUrl || imageError) && (
+          <CoverPlaceholder
+            item={item}
+            clearNoteMarker={editMode ? Boolean(handleEditNote) : (hasNotes || isPlayable)}
+          />
+        )}
 
         {!editMode && hasNotes && <NoteMarker />}
 

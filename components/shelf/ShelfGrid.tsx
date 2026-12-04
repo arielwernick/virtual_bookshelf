@@ -3,19 +3,23 @@
 import { Item } from '@/lib/types/shelf';
 import { ShelfFilterTabs, filterShelfItems, effectiveShelfFilter, type ShelfFilter } from './ShelfFilterTabs';
 import { ItemCard } from './ItemCard';
-import { useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
+import { type ComponentType, useEffect, useRef, useState } from 'react';
 import { ShelfProvider, type ShelfTheme } from '@/lib/contexts/ShelfContext';
 import { useShelfRows } from '@/lib/hooks/useShelfRows';
 
+type DndContainerComponent = ComponentType<{ items: Item[] }>;
+
 /**
- * Dynamically import the DnD-powered container so that @dnd-kit is only
- * downloaded by users who open a shelf in edit mode.
+ * Module-scoped cache for the lazily loaded DnD container so @dnd-kit is only
+ * downloaded by users who open a shelf in edit mode (#96), while subsequent
+ * edit-mode mounts render it without re-fetching.
  */
-const ShelfContainerDnd = dynamic(
-  () => import('./ShelfContainerDnd').then(m => m.ShelfContainerDnd),
-  { ssr: false },
-);
+let cachedDndContainer: DndContainerComponent | null = null;
+
+/** Test helper to reset the lazy DnD container cache between unit tests. */
+export function _resetDndContainerCacheForTest() {
+  cachedDndContainer = null;
+}
 
 interface ShelfRowProps {
   items: Item[];
@@ -91,8 +95,30 @@ interface ShelfGridProps {
 
 export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, onEditNote, theme }: ShelfGridProps) {
   const [chosenFilter, setChosenFilter] = useState<ShelfFilter>('all');
+  const [DndContainer, setDndContainer] = useState<DndContainerComponent | null>(() => cachedDndContainer);
   const selectedType = effectiveShelfFilter(items, chosenFilter);
   const filteredItems = filterShelfItems(items, selectedType);
+
+  // Load the drag-and-drop container only in edit mode. While the chunk is in
+  // flight, ShelfContainer renders the items immediately so the first item on
+  // a newly created shelf is never invisible after redirect (#394).
+  useEffect(() => {
+    if (!editMode || DndContainer) return;
+    let cancelled = false;
+    import('./ShelfContainerDnd')
+      .then((m) => {
+        cachedDndContainer = m.ShelfContainerDnd;
+        if (!cancelled) {
+          setDndContainer(() => m.ShelfContainerDnd);
+        }
+      })
+      .catch(() => {
+        // Keep rendering the non-DnD edit-mode shelf if chunk loading fails.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [editMode, DndContainer]);
 
   return (
     <ShelfProvider
@@ -124,8 +150,8 @@ export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, 
                 : `No ${selectedType}s in this shelf.`}
             </p>
           </div>
-        ) : editMode ? (
-          <ShelfContainerDnd items={filteredItems} />
+        ) : editMode && DndContainer ? (
+          <DndContainer items={filteredItems} />
         ) : (
           <ShelfContainer items={filteredItems} theme={theme} />
         )}
