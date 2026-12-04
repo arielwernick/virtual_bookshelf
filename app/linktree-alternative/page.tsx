@@ -16,14 +16,14 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${baseUrl}/linktree-alternative`,
     siteName: 'Virtual Bookshelf',
-    images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual Bookshelf — a Linktree alternative' }],
+    images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: 'Virtual Bookshelf — a Linktree alternative' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'A Linktree alternative with rich cards, not just links',
     description:
       'Turn your link in bio into a shelf of visual cards with automatic cover art — for what you read, watch & hear. Free.',
-    images: [`${baseUrl}/api/og/landing`],
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
 };
 

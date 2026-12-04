@@ -18,13 +18,13 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${baseUrl}/embed-anywhere`,
     siteName: 'Virtual Bookshelf',
-    images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual Bookshelf — embed a shelf anywhere' }],
+    images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: 'Virtual Bookshelf — embed a shelf anywhere' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Embed a Shelf Anywhere — Newsletter, Email, or Website',
     description: 'Drop a live, clickable resource shelf into a newsletter, email, or website with one embed snippet.',
-    images: [`${baseUrl}/api/og/landing`],
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
 };
 
