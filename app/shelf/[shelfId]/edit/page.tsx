@@ -8,6 +8,7 @@ import { ShareModal } from '@/components/shelf/ShareModal';
 import { NoteEditorModal } from '@/components/shelf/NoteEditorModal';
 import { Modal } from '@/components/ui/Modal';
 import { EmptyState, BookshelfIcon } from '@/components/ui/EmptyState';
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { SkeletonEditHeader, SkeletonItemGrid } from '@/components/ui/SkeletonLoader';
 import { Item } from '@/lib/types/shelf';
 import Link from 'next/link';
@@ -254,6 +255,15 @@ export default function EditShelfPage() {
             {/* Header */}
             <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+                    <Breadcrumbs
+                        items={[
+                            { label: 'Home', href: '/' },
+                            { label: 'My Shelves', href: '/dashboard' },
+                            { label: shelfData.name, href: `/shelf/${shelfId}` },
+                            { label: 'Edit' },
+                        ]}
+                        className="mb-3"
+                    />
                     <div className="flex justify-between items-center">
                         <p className="text-sm text-gray-500 dark:text-gray-400">
                             Editing • {shelfData.items.length} {shelfData.items.length === 1 ? 'item' : 'items'}
