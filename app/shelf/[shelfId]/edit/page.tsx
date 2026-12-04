@@ -55,8 +55,9 @@ export default function EditShelfPage() {
             if (!authJson.authenticated) { router.push('/login'); return; }
             const userId = authJson.data.userId;
 
-            // Fetch shelf data
-            const shelfRes = await fetch(`/api/shelf/${shelfId}`);
+            // Fetch shelf data with cache disabled so newly added items from
+            // the shelf-creation modal appear immediately (#394)
+            const shelfRes = await fetch(`/api/shelf/${shelfId}`, { cache: 'no-store' });
             if (!shelfRes.ok) {
                 router.push('/dashboard');
                 return;
@@ -90,7 +91,7 @@ export default function EditShelfPage() {
 
     const fetchShelf = async () => {
         try {
-            const res = await fetch(`/api/shelf/${shelfId}`);
+            const res = await fetch(`/api/shelf/${shelfId}`, { cache: 'no-store' });
             if (res.ok) {
                 const json = await res.json();
                 setShelfData(json.data);
