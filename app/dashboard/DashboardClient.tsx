@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { EmptyState, BookshelfIcon } from '@/components/ui/EmptyState';
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { SkeletonShelfGrid } from '@/components/ui/SkeletonLoader';
 import { AddItemModal } from '@/components/shelf/AddItemModal';
 import { ShelfPreviewCard } from '@/components/shelf/ShelfPreviewCard';
@@ -163,6 +164,7 @@ export default function DashboardClient() {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900">
       {/* Main Content */}
       <main id="main-content" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'My Shelves' }]} className="mb-4" />
         {/* Section Header */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-6">
