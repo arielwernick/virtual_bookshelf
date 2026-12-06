@@ -23,13 +23,13 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${baseUrl}${path}`,
     siteName: 'Virtual Bookshelf',
-    images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual bookshelf apps compared' }],
+    images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: 'Virtual bookshelf apps compared' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'The best virtual bookshelf apps in 2026, compared',
     description,
-    images: [`${baseUrl}/api/og/landing`],
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
 };
 

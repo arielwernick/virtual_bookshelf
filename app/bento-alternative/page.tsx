@@ -16,14 +16,14 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${baseUrl}/bento-alternative`,
     siteName: 'Virtual Bookshelf',
-    images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual Bookshelf — a Bento.me alternative' }],
+    images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: 'Virtual Bookshelf — a Bento.me alternative' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'The best Bento.me alternative for creators',
     description:
       'Bento.me shut down in February 2026. Virtual Bookshelf is a free alternative with rich, automatic cards for what you read, watch & hear.',
-    images: [`${baseUrl}/api/og/landing`],
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
 };
 

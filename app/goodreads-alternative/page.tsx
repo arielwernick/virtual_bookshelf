@@ -16,14 +16,14 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${baseUrl}/goodreads-alternative`,
     siteName: 'Virtual Bookshelf',
-    images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual Bookshelf — a Goodreads alternative' }],
+    images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: 'Virtual Bookshelf — a Goodreads alternative' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'A Goodreads alternative for sharing the books you love',
     description:
       'A beautiful, shareable bookshelf you control — no ads, no Amazon account. Add podcasts, music, and more.',
-    images: [`${baseUrl}/api/og/landing`],
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
 };
 

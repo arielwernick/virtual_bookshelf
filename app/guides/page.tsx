@@ -17,14 +17,14 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${baseUrl}/guides`,
     siteName: 'Virtual Bookshelf',
-    images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual Bookshelf guides' }],
+    images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: 'Virtual Bookshelf guides' }],
   },
   // Without this, twitter:* falls back to the homepage text in app/layout.tsx
   twitter: {
     card: 'summary_large_image',
     title: 'Virtual Bookshelf Guides',
     description,
-    images: [`${baseUrl}/api/og/landing`],
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
 };
 
