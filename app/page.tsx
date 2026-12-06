@@ -285,13 +285,27 @@ export default async function Home() {
                   <span aria-hidden="true">→</span>
                 </Link>
               </div>
+            </div>
+          </section>
 
-              <p className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
-                Using Claude or ChatGPT?{' '}
-                <Link href="/mcp" className="hover:text-gray-900 dark:hover:text-gray-100 underline underline-offset-2">
-                  Connect via MCP
-                </Link>
-              </p>
+          {/* Build with AI / MCP — compact, secondary strip below Embed (#412) */}
+          <section aria-labelledby="mcp-heading" className="max-w-2xl mx-auto mb-20 sm:mb-28">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-white/60 dark:bg-gray-900/40 px-5 py-4">
+              <div>
+                <h2 id="mcp-heading" className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                  Build shelves with Claude or ChatGPT
+                </h2>
+                <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-400">
+                  Connect Virtual Bookshelf via MCP to curate and publish shelves right from your AI assistant.
+                </p>
+              </div>
+              <Link
+                href="/mcp"
+                className="shrink-0 inline-flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-gray-100 hover:underline whitespace-nowrap"
+              >
+                Set up MCP
+                <span aria-hidden="true">→</span>
+              </Link>
             </div>
           </section>
 
