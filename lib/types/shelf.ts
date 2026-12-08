@@ -347,6 +347,8 @@ export interface Guide {
   updated: Date;
   /** The live shelf embedded in the guide */
   shelf: { token: string; label: string };
+  /** Optional silent looping UI clip shown above the steps */
+  demoVideo?: { src: string; poster?: string; caption?: string; ariaLabel?: string };
   faq: { q: string; a: string }[];
   /** The steps, as Markdown */
   body: string;

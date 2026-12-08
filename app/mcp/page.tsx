@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { faqPageJsonLd, breadcrumbJsonLd, type FaqItem } from '@/lib/utils/landingSchema';
 import { LegalLinks } from '@/components/legal/LegalLinks';
 import { CopyCodeBlock } from '@/components/mcp/CopyCodeBlock';
+import { DemoVideo } from '@/components/ui/DemoVideo';
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.app';
 const endpoint = `${baseUrl}/api/mcp/mcp`;
@@ -133,6 +134,14 @@ export default function McpPage() {
             <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Server URL</h2>
             <CopyCodeBlock code={endpoint} label="MCP server URL" />
           </div>
+
+          <DemoVideo
+            src="/videos/mcp-build.mp4"
+            poster="/videos/mcp-build-poster.jpg"
+            ariaLabel="Claude building the Remembering Warren Buffett shelf automatically via Virtual Bookshelf MCP"
+            caption="One prompt in Claude → books, podcasts, video, music, notes, and a live published shelf."
+            className="mt-10 mb-0"
+          />
         </section>
 
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
