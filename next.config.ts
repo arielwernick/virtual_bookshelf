@@ -35,6 +35,12 @@ const nextConfig: NextConfig = {
         headers: baseSecurityHeaders,
       },
       {
+        // OG images stay fetchable by social crawlers (robots.ts allows /api/og/),
+        // but search engines shouldn't index them as pages (#426).
+        source: '/api/og/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      },
+      {
         source: '/embed/:path*',
         headers: [
           { key: 'Content-Security-Policy', value: 'frame-ancestors *' },
