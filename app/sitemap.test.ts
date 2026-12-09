@@ -10,6 +10,11 @@ vi.mock('@/lib/db/queries', () => ({
 import sitemap from './sitemap';
 
 describe('sitemap', () => {
+  it('lists the homepage as the bare origin, the form Next.js prints in its canonical (#427)', async () => {
+    const urls = (await sitemap()).map((entry) => entry.url);
+    expect(urls).toContain('https://virtualbookshelf.app');
+  });
+
   it('lists public shelves at their canonical URL', async () => {
     const urls = (await sitemap()).map((entry) => entry.url);
     expect(urls.some((url) => url.endsWith('/s/favorite-books-Xk9mP2vL'))).toBe(true);
