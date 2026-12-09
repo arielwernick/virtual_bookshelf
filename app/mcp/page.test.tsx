@@ -40,6 +40,15 @@ describe('McpPage', () => {
       expect(screen.getByRole('button', { name: 'Copy MCP server URL' })).toBeInTheDocument();
       expect(screen.getAllByRole('button', { name: /^Copy / }).length).toBeGreaterThanOrEqual(5);
     });
+
+    it('embeds the looping MCP build demo clip (#420, #421)', () => {
+      const { container } = renderComponent();
+
+      const video = container.querySelector('video');
+      expect(video).not.toBeNull();
+      expect(video).toHaveAttribute('src', '/videos/mcp-build.mp4');
+      expect(video).toHaveAttribute('poster', '/videos/mcp-build-poster.jpg');
+    });
   });
 
   describe('Edge Cases', () => {

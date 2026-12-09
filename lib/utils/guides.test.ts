@@ -63,6 +63,20 @@ describe('parseGuide', () => {
   it('rejects an empty body', () => {
     expect(() => parseGuide('my-guide', createGuideMarkdown({}, ''))).toThrow('no body');
   });
+
+  it('parses optional demoVideo frontmatter (#420)', () => {
+    const raw = createGuideMarkdown().replace(
+      'faq:\n',
+      'demoVideo:\n  src: /videos/mcp-build.mp4\n  poster: /videos/mcp-build-poster.jpg\n  caption: Watch Claude build it.\n  ariaLabel: Demo clip\nfaq:\n'
+    );
+
+    expect(parseGuide('my-guide', raw).demoVideo).toEqual({
+      src: '/videos/mcp-build.mp4',
+      poster: '/videos/mcp-build-poster.jpg',
+      caption: 'Watch Claude build it.',
+      ariaLabel: 'Demo clip',
+    });
+  });
 });
 
 describe('getGuide', () => {
@@ -91,5 +105,16 @@ describe('shipped guides', () => {
     for (const guide of getAllGuides()) {
       expect((guide.question + brandSuffix).length).toBeLessThanOrEqual(70);
     }
+  });
+
+  it('uses the Claude-built Buffett shelf and CLIP-01 demo in the AI agent guide (#420)', () => {
+    const aiGuide = getGuide('how-to-have-an-ai-agent-build-your-bookshelf');
+
+    expect(aiGuide?.shelf).toEqual({
+      token: 'R2ZTYTgG',
+      label: 'Remembering Warren Buffett',
+    });
+    expect(aiGuide?.demoVideo?.src).toBe('/videos/mcp-build.mp4');
+    expect(aiGuide?.demoVideo?.poster).toBe('/videos/mcp-build-poster.jpg');
   });
 });

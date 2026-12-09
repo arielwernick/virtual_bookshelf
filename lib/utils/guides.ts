@@ -48,6 +48,17 @@ export function parseGuide(slug: string, raw: string): Guide {
     throw new Error(`Guide "${slug}" has no body`);
   }
 
+  const rawDemoVideo = data.demoVideo as Record<string, unknown> | undefined;
+  const demoVideo =
+    rawDemoVideo && typeof rawDemoVideo.src === 'string' && rawDemoVideo.src.trim()
+      ? {
+          src: rawDemoVideo.src.trim(),
+          poster: typeof rawDemoVideo.poster === 'string' ? rawDemoVideo.poster.trim() : undefined,
+          caption: typeof rawDemoVideo.caption === 'string' ? rawDemoVideo.caption.trim() : undefined,
+          ariaLabel: typeof rawDemoVideo.ariaLabel === 'string' ? rawDemoVideo.ariaLabel.trim() : undefined,
+        }
+      : undefined;
+
   return {
     slug,
     question: requireString(data, 'question', slug),
@@ -55,6 +66,7 @@ export function parseGuide(slug: string, raw: string): Guide {
     answer: requireString(data, 'answer', slug),
     updated,
     shelf: { token, label: requireString(shelf, 'label', slug) },
+    demoVideo,
     faq,
     body,
   };

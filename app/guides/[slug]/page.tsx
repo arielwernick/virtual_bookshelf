@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GuideFooter } from '@/components/guides/GuideFooter';
+import { DemoVideo } from '@/components/ui/DemoVideo';
 import { notFound } from 'next/navigation';
 import Markdown, { type Components } from 'react-markdown';
 import { getAllGuides, getGuide } from '@/lib/utils/guides';
@@ -115,6 +116,15 @@ export default async function GuidePage({ params }: PageProps) {
           </time>
         </p>
         <p className="mt-4 text-lg sm:text-xl text-gray-700 dark:text-gray-300 leading-relaxed">{guide.answer}</p>
+
+        {guide.demoVideo && (
+          <DemoVideo
+            src={guide.demoVideo.src}
+            poster={guide.demoVideo.poster}
+            caption={guide.demoVideo.caption}
+            ariaLabel={guide.demoVideo.ariaLabel ?? guide.question}
+          />
+        )}
 
         <Markdown components={markdownComponents}>{guide.body}</Markdown>
 
