@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getShelfByShareToken, getItemsByShelfId, getShelvesWithItems } from '@/lib/db/queries';
 import { getDemoShelfToken, getDemoUserId } from '@/lib/utils/env';
@@ -8,6 +9,7 @@ import { HOW_IT_WORKS } from '@/lib/constants/landingShowcase';
 import { ImportFlow } from '@/components/import/ImportFlow';
 import { LegalLinks } from '@/components/legal/LegalLinks';
 import { HeroAuthCta, FinalAuthCta } from '@/components/home/HomeAuthCta';
+import { HOME_TITLE, HOME_DESCRIPTION } from '@/lib/constants/siteMetadata';
 
 const MAX_DEMO_SHELVES = 5;
 const MAX_ITEMS_PER_SHELF = 12;
@@ -17,8 +19,15 @@ const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.ap
 // Self-referential canonical for the home page. Without this, the page would
 // emit no canonical (the global one was removed to stop subpages inheriting it),
 // so be explicit to consolidate any UTM/social variants back to the root.
-export const metadata = {
+export const metadata: Metadata = {
+  title: { absolute: HOME_TITLE },
+  description: HOME_DESCRIPTION,
+  // Next.js prints the root canonical as the bare origin (no trailing slash), the
+  // same URL as `/` and as the sitemap entry. Adding a slash would need
+  // `trailingSlash: true` site-wide (#427).
   alternates: { canonical: '/' },
+  // og:title, og:description and the OG image come from app/layout.tsx. Don't set
+  // openGraph here: Next.js would replace the layout's whole openGraph object.
 };
 
 const faqSchema = {
