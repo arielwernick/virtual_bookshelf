@@ -116,9 +116,12 @@ export function optimizedCoverUrl(url: string): string | null {
  * through this site's own image optimizer (optimizedCoverUrl). The server never
  * requests an address a user chose.
  */
-export async function fetchAsDataUrl(url: string): Promise<string | null> {
+export async function fetchAsDataUrl(
+  url: string,
+  timeoutMs: number = IMAGE_FETCH_TIMEOUT_MS
+): Promise<string | null> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), IMAGE_FETCH_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const direct = coverRequestUrl(url);
     let target = direct ?? optimizedCoverUrl(url);

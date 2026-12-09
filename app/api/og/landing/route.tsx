@@ -1,13 +1,23 @@
 import { ImageResponse } from '@vercel/og';
 import { getPublicShelvesByUserId, getItemsByShelfId, getShelfByShareToken } from '@/lib/db/queries';
 import { getDemoUserId, getDemoShelfToken } from '@/lib/utils/env';
-import { fetchAsDataUrl, OG_CACHE_CONTROL } from '@/lib/og/imageLoader';
+import { fetchAsDataUrl } from '@/lib/og/imageLoader';
 import { Item } from '@/lib/types/shelf';
 
 export const runtime = 'edge';
 
 /** Bump whenever the landing OG layout/copy changes so CDNs and LinkedIn refetch (#411). */
 const LANDING_OG_VERSION = 'v2';
+
+/**
+ * The landing demo shelf rarely changes; keeping it warm at the edge for 24h
+ * (with 7d SWR) stops LinkedIn/Slack crawlers from hitting a multi-second cold
+ * render and falling back to body images (#422).
+ */
+const LANDING_OG_CACHE_CONTROL = 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800';
+
+/** Tighter per-cover timeout so worst-case cold renders stay under social crawler timeouts (#422). */
+const LANDING_IMAGE_TIMEOUT_MS = 1500;
 
 type PreparedItem = Item & { image_data: string | null };
 
@@ -70,18 +80,18 @@ export async function GET(request: Request) {
   if (request.headers.get('if-none-match') === etag) {
     return new Response(null, {
       status: 304,
-      headers: { ETag: etag, 'Cache-Control': OG_CACHE_CONTROL },
+      headers: { ETag: etag, 'Cache-Control': LANDING_OG_CACHE_CONTROL },
     });
   }
 
   const prepared: PreparedItem[] = await Promise.all(
     demoItems.map(async (item) => ({
       ...item,
-      image_data: item.image_url ? await fetchAsDataUrl(item.image_url) : null,
+      image_data: item.image_url ? await fetchAsDataUrl(item.image_url, LANDING_IMAGE_TIMEOUT_MS) : null,
     }))
   );
 
-  return new ImageResponse(
+  const imageResponse = new ImageResponse(
     (
       <div
         style={{
@@ -235,9 +245,21 @@ export async function GET(request: Request) {
     {
       width: 1200,
       height: 630,
-      headers: { 'Cache-Control': OG_CACHE_CONTROL, ETag: etag },
     }
   );
+
+  // Buffer the PNG so we emit an explicit Content-Length header rather than
+  // chunked transfer encoding, which some social crawlers reject or time out on (#422).
+  const png = await imageResponse.arrayBuffer();
+  return new Response(png, {
+    status: 200,
+    headers: {
+      'Content-Type': 'image/png',
+      'Content-Length': String(png.byteLength),
+      'Cache-Control': LANDING_OG_CACHE_CONTROL,
+      ETag: etag,
+    },
+  });
 }
 
 // SVG Bookshelf Icon Component
