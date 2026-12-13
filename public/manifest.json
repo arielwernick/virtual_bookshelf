@@ -1,7 +1,7 @@
 {
   "name": "Virtual Bookshelf",
   "short_name": "Bookshelf",
-  "description": "Curate and share your favorite books, podcasts, and music in a beautiful digital bookshelf.",
+  "description": "Curate and share shelves of books, podcasts, music, videos, and links — all behind one link.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
