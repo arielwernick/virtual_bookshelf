@@ -22,6 +22,7 @@ import {
   RESET_LINK_HOURS,
   VERIFY_LINK_HOURS,
   passwordResetEmail,
+  signupNotificationEmail,
   verificationEmail,
   welcomeEmail,
 } from '@/lib/email/authEmails';
@@ -52,8 +53,9 @@ export const MAX_PASSWORD_LENGTH = 100;
 
 /**
  * The variables read: NEXT_PUBLIC_BASE_URL, BETTER_AUTH_SECRET,
- * GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and on Vercel VERCEL_ENV,
- * VERCEL_URL and VERCEL_BRANCH_URL.
+ * GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SIGNUP_NOTIFY_EMAIL (optional: who
+ * hears about each new signup), and on Vercel VERCEL_ENV, VERCEL_URL and
+ * VERCEL_BRANCH_URL.
  */
 type AuthEnv = Record<string, string | undefined>;
 
@@ -200,6 +202,37 @@ export function buildAuthOptions(
           // One welcome email per new user, for email and Google signups
           // alike. Existing users never get one: this only runs on create.
           after: async (user, ctx) => {
+            // Tell the owner about every new signup, when an inbox is set.
+            // Outside production sendEmail only delivers to EMAIL_ALLOWLIST,
+            // so previews and local dev stay quiet unless it's listed there.
+            const notifyTo = env.SIGNUP_NOTIFY_EMAIL?.trim();
+            if (notifyTo && user.email) {
+              try {
+                const fields = user as Record<string, unknown>;
+                const text = (key: string) =>
+                  typeof fields[key] === 'string' ? (fields[key] as string) : null;
+                send(
+                  signupNotificationEmail({
+                    to: notifyTo,
+                    user: {
+                      id: user.id,
+                      email: user.email,
+                      username: usernameOf(user),
+                      signupSource: text('signupSource'),
+                      firstReferrer: text('firstReferrer'),
+                      utmSource: text('utmSource'),
+                      utmMedium: text('utmMedium'),
+                      utmCampaign: text('utmCampaign'),
+                      firstLandingPath: text('firstLandingPath'),
+                    },
+                    adminUrl: `${siteOrigin(ctx?.context?.baseURL, env)}/admin`,
+                  })
+                );
+              } catch (error) {
+                logger.errorWithException('Signup notification not queued', error);
+              }
+            }
+
             if (!deps.claimWelcomeEmail || !user.email) return;
             try {
               if (!(await deps.claimWelcomeEmail(user.id))) return;
