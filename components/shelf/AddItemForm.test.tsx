@@ -25,6 +25,12 @@ describe('AddItemForm', () => {
       expect(screen.getByRole('button', { name: 'Music' })).toBeInTheDocument();
     });
 
+    it('lets the type tabs wrap so they fit on a phone (#369)', () => {
+      render(<AddItemForm shelfId="shelf-1" onItemAdded={mockOnItemAdded} />);
+
+      expect(screen.getByTestId('item-type-tabs')).toHaveClass('flex-wrap');
+    });
+
     it('renders search input', () => {
       render(
         <AddItemForm
@@ -219,6 +225,30 @@ describe('AddItemForm', () => {
       await waitFor(() => {
         expect(mockOnItemAdded).toHaveBeenCalled();
       });
+    });
+
+    it('passes the created item on and clears the form after a manual add', async () => {
+      const user = userEvent.setup();
+      mockFetchSuccess({ id: 'item-9', title: 'Test Book', notes: 'Read it twice' });
+
+      render(<AddItemForm shelfId="shelf-1" onItemAdded={mockOnItemAdded} />);
+
+      await user.click(screen.getByText(/or add manually/i));
+      const inputs = screen.getAllByRole('textbox');
+      await user.type(inputs[0], 'Test Book');
+      await user.type(inputs[1], 'Test Author');
+      await user.click(screen.getByRole('button', { name: /add to shelf/i }));
+
+      await waitFor(() => {
+        expect(mockOnItemAdded).toHaveBeenCalledWith({
+          id: 'item-9',
+          title: 'Test Book',
+          notes: 'Read it twice',
+        });
+      });
+      // A cleared form reads as "done", not as a form still waiting for input
+      expect(screen.getAllByRole('textbox')[0]).toHaveValue('');
+      expect(screen.getAllByRole('textbox')[1]).toHaveValue('');
     });
 
     it('shows alert when title is missing', async () => {

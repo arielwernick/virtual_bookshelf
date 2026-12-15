@@ -6,6 +6,7 @@ import { getShelfByShareToken, getItemsByShelfId } from '@/lib/db/queries';
 import { buildShareSlug, buildSharePath, extractShareToken } from '@/lib/utils/slug';
 import { ShelfGridStatic } from '@/components/shelf/ShelfGridStatic';
 import { SharedShelfInteractive } from './SharedShelfInteractive';
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { generateShelfSchemaJson } from '@/lib/utils/schemaMarkup';
 import { ViewBeacon } from '@/components/ViewBeacon';
 import { describeShelfForSearch, formatShelfDate } from '@/lib/utils/shelfSummary';
@@ -182,6 +183,10 @@ export default async function SharedShelfPage({ params }: PageProps) {
         {/* Header - Server Rendered */}
         <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <Breadcrumbs
+              items={[{ label: 'Home', href: '/' }, { label: shelfData.name }]}
+              className="mb-3"
+            />
             <div className="mb-4">
               <div className="flex items-center gap-2 mb-2">
                 <span className="inline-block px-2 py-1 bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 text-xs font-medium rounded">
@@ -236,13 +241,16 @@ export default async function SharedShelfPage({ params }: PageProps) {
 
         {/* Footer - Server Rendered */}
         <footer className="border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            <p className="text-center text-sm text-gray-500 dark:text-gray-400">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-gray-500 dark:text-gray-400">
+            <p>
               Powered by{' '}
               <Link href="/" className="font-medium text-gray-900 dark:text-gray-100 hover:underline">
                 Virtual Bookshelf
               </Link>
             </p>
+            <Link href="/" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors font-medium">
+              Back to home
+            </Link>
           </div>
         </footer>
       </div>

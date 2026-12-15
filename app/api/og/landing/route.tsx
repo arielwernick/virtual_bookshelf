@@ -1,10 +1,23 @@
 import { ImageResponse } from '@vercel/og';
 import { getPublicShelvesByUserId, getItemsByShelfId, getShelfByShareToken } from '@/lib/db/queries';
 import { getDemoUserId, getDemoShelfToken } from '@/lib/utils/env';
-import { fetchAsDataUrl, OG_CACHE_CONTROL } from '@/lib/og/imageLoader';
+import { fetchAsDataUrl } from '@/lib/og/imageLoader';
 import { Item } from '@/lib/types/shelf';
 
 export const runtime = 'edge';
+
+/** Bump whenever the landing OG layout/copy changes so CDNs and LinkedIn refetch (#411). */
+const LANDING_OG_VERSION = 'v2';
+
+/**
+ * The landing demo shelf rarely changes; keeping it warm at the edge for 24h
+ * (with 7d SWR) stops LinkedIn/Slack crawlers from hitting a multi-second cold
+ * render and falling back to body images (#422).
+ */
+const LANDING_OG_CACHE_CONTROL = 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800';
+
+/** Tighter per-cover timeout so worst-case cold renders stay under social crawler timeouts (#422). */
+const LANDING_IMAGE_TIMEOUT_MS = 1500;
 
 type PreparedItem = Item & { image_data: string | null };
 
@@ -62,23 +75,23 @@ export async function GET(request: Request) {
     (max, item) => Math.max(max, item.updated_at.getTime()),
     0
   );
-  const etag = `W/"landing-${lastModified}-${demoItems.length}"`;
+  const etag = `W/"landing-${LANDING_OG_VERSION}-${lastModified}-${demoItems.length}"`;
 
   if (request.headers.get('if-none-match') === etag) {
     return new Response(null, {
       status: 304,
-      headers: { ETag: etag, 'Cache-Control': OG_CACHE_CONTROL },
+      headers: { ETag: etag, 'Cache-Control': LANDING_OG_CACHE_CONTROL },
     });
   }
 
   const prepared: PreparedItem[] = await Promise.all(
     demoItems.map(async (item) => ({
       ...item,
-      image_data: item.image_url ? await fetchAsDataUrl(item.image_url) : null,
+      image_data: item.image_url ? await fetchAsDataUrl(item.image_url, LANDING_IMAGE_TIMEOUT_MS) : null,
     }))
   );
 
-  return new ImageResponse(
+  const imageResponse = new ImageResponse(
     (
       <div
         style={{
@@ -121,11 +134,11 @@ export async function GET(request: Request) {
               fontSize: '24px',
               color: '#4b5563',
               margin: '0',
-              maxWidth: '550px',
+              maxWidth: '680px',
               lineHeight: 1.4,
             }}
           >
-            Curate your favorite books, podcasts, and music. Share a link anywhere.
+            Curate your favorite books, podcasts, music, videos, and links. Share a link anywhere.
           </p>
         </div>
 
@@ -216,10 +229,12 @@ export async function GET(request: Request) {
             zIndex: 1,
           }}
         >
-          <div style={{ display: 'flex', gap: '12px' }}>
+          <div style={{ display: 'flex', gap: '10px' }}>
             <FeatureBadge icon="📚" text="Books" />
             <FeatureBadge icon="🎙️" text="Podcasts" />
             <FeatureBadge icon="🎵" text="Music" />
+            <FeatureBadge icon="🎬" text="Videos" />
+            <FeatureBadge icon="🔗" text="Links" />
           </div>
           <span style={{ fontSize: '18px', color: '#6b7280', fontWeight: '500' }}>
             Free • Beautiful • Shareable
@@ -230,9 +245,21 @@ export async function GET(request: Request) {
     {
       width: 1200,
       height: 630,
-      headers: { 'Cache-Control': OG_CACHE_CONTROL, ETag: etag },
     }
   );
+
+  // Buffer the PNG so we emit an explicit Content-Length header rather than
+  // chunked transfer encoding, which some social crawlers reject or time out on (#422).
+  const png = await imageResponse.arrayBuffer();
+  return new Response(png, {
+    status: 200,
+    headers: {
+      'Content-Type': 'image/png',
+      'Content-Length': String(png.byteLength),
+      'Cache-Control': LANDING_OG_CACHE_CONTROL,
+      ETag: etag,
+    },
+  });
 }
 
 // SVG Bookshelf Icon Component
@@ -301,6 +328,10 @@ function getTypeGradient(type: string): string {
       return 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)';
     case 'music':
       return 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)';
+    case 'video':
+      return 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)';
+    case 'link':
+      return 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)';
     default:
       return 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)';
   }

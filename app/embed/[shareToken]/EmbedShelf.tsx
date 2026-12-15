@@ -163,7 +163,11 @@ export function EmbedShelf() {
     <div ref={containerRef} className="w-full" style={wrapperStyle}>
       <ViewBeacon shareToken={shareToken} surface="embed" />
       <div className="p-3 sm:p-4">
-        <ShelfGrid items={shelfData.items} onItemClick={setSelectedItem} />
+        <ShelfGrid
+          items={shelfData.items}
+          onItemClick={setSelectedItem}
+          theme={isDark ? 'dark' : isLight ? 'light' : undefined}
+        />
       </div>
       <ItemModal
         item={selectedItem}

@@ -17,7 +17,7 @@ import {
 import { buildSharePath } from '@/lib/utils/slug';
 import { revalidateSharedShelf } from '@/lib/utils/revalidateShelf';
 import { searchBooks } from '@/lib/api/googleBooks';
-import { searchEpisodes, searchMusic, searchPodcasts } from '@/lib/api/spotify';
+import { searchEpisodes, searchMusic, searchPodcasts, searchTracks } from '@/lib/api/spotify';
 import { spotifyLinkProblem } from '@/lib/mcp/itemLinkCheck';
 import { extractVideoId, getVideoDetails } from '@/lib/api/youtube';
 import { fetchLinkMetadata, isYouTubeUrl } from '@/lib/api/linkMetadata';
@@ -348,17 +348,20 @@ const handler = createMcpHandler(
 
     server.tool(
       'search_catalog',
-      'Search for books (Google Books), music albums, podcasts, or single podcast episodes ' +
-        '(Spotify) to get accurate metadata before adding an item with add_item. Use ' +
-        '"podcast_episode" for one episode, with the show name and topic in the query ' +
-        '(e.g. "Acquired Costco"); "podcast" finds whole shows. Pass the returned fields ' +
-        '(including image_url and external_url) to add_item verbatim — never substitute ' +
-        'your own image URLs.',
+      'Search for books (Google Books), music albums, single songs, podcasts, or single ' +
+        'podcast episodes (Spotify) to get accurate metadata before adding an item with ' +
+        'add_item. Use "song" for one track, with the artist and song title in the query ' +
+        '(e.g. "Fleetwood Mac Dreams"); "music" finds whole albums. Use "podcast_episode" ' +
+        'for one episode, with the show name and topic in the query (e.g. "Acquired Costco"); ' +
+        '"podcast" finds whole shows. Pass the returned fields (including type, image_url ' +
+        'and external_url) to add_item verbatim — never substitute your own image URLs.',
       {
         query: z.string().min(1).describe('Search query, e.g. a title or author'),
         type: z
-          .enum(['book', 'music', 'podcast', 'podcast_episode'])
-          .describe('What to search for: a book, an album, a podcast show, or one podcast episode'),
+          .enum(['book', 'music', 'song', 'podcast', 'podcast_episode'])
+          .describe(
+            'What to search for: a book, an album, one song, a podcast show, or one podcast episode'
+          ),
       },
       async ({ query, type }) => {
         const results =
@@ -366,12 +369,15 @@ const handler = createMcpHandler(
             ? await searchBooks(query)
             : type === 'music'
               ? await searchMusic(query)
-              : type === 'podcast_episode'
-                ? await searchEpisodes(query)
-                : await searchPodcasts(query);
+              : type === 'song'
+                ? await searchTracks(query)
+                : type === 'podcast_episode'
+                  ? await searchEpisodes(query)
+                  : await searchPodcasts(query);
         return jsonResult(
           results.slice(0, 5).map((result) => ({
-            type,
+            // A song is added as a music item that links to the track.
+            type: type === 'song' ? 'music' : type,
             title: result.title,
             creator: result.creator,
             image_url: result.imageUrl,
@@ -382,11 +388,11 @@ const handler = createMcpHandler(
     );
   },
   {
-    serverInfo: { name: 'virtual-bookshelf', version: '1.2.0' },
+    serverInfo: { name: 'virtual-bookshelf', version: '1.3.0' },
     instructions:
       'Virtual Bookshelf curates shareable shelves of books, podcasts, music, videos, and links. ' +
       'Never supply your own image URLs — the site provides artwork itself. There are exactly two ' +
-      'ways to get item metadata: (1) search_catalog for books, music, podcasts, and podcast ' +
+      'ways to get item metadata: (1) search_catalog for books, albums, songs, podcasts, and podcast ' +
       'episodes (pass its ' +
       'results to add_item verbatim), or (2) a direct link in external_url for videos and web ' +
       'pages (the site fetches artwork from the URL automatically). Items without artwork ' +

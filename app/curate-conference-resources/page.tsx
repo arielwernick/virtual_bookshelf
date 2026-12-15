@@ -19,14 +19,14 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${baseUrl}/curate-conference-resources`,
     siteName: 'Virtual Bookshelf',
-    images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual Bookshelf — share conference resources' }],
+    images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: 'Virtual Bookshelf — share conference resources' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Share Conference Resources as a Beautiful Shelf',
     description:
       'Turn your conference recap into a visual resource shelf — recordings, articles, and links in one shareable page.',
-    images: [`${baseUrl}/api/og/landing`],
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
 };
 

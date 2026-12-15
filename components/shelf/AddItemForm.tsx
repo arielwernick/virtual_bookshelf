@@ -15,23 +15,26 @@ import { LinkUrlForm } from './forms/LinkUrlForm';
 export interface AddedItem {
   id: string;
   title: string;
+  /** The note saved with the item, if it was added with one (manual entry). */
+  notes?: string | null;
 }
 
 interface AddItemFormProps {
   shelfId: string;
   /**
    * Called after each successful add. The created item is passed along when
-   * known, so the caller can offer to add a note to it straight away (#292).
+   * known, so the caller can name it in a confirmation.
    */
   onItemAdded: (item?: AddedItem) => void;
 }
 
 /** Pull the created item out of an add response, without ever throwing. */
 function toAddedItem(data: unknown): AddedItem | undefined {
-  const item = (data as { data?: { id?: unknown; title?: unknown } } | null)?.data;
-  return item && typeof item.id === 'string' && typeof item.title === 'string'
-    ? { id: item.id, title: item.title }
-    : undefined;
+  const item = (data as { data?: { id?: unknown; title?: unknown; notes?: unknown } } | null)?.data;
+  if (!item || typeof item.id !== 'string' || typeof item.title !== 'string') return undefined;
+  return typeof item.notes === 'string' && item.notes.trim()
+    ? { id: item.id, title: item.title, notes: item.notes }
+    : { id: item.id, title: item.title };
 }
 
 async function readAddedItem(res: Response): Promise<AddedItem | undefined> {
@@ -204,8 +207,8 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
     <div className="p-6">
       <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">Add Item</h2>
 
-      {/* Type Selector */}
-      <div className="flex gap-2 mb-6">
+      {/* Type Selector. Wraps so every type fits on a 375px phone (#369) */}
+      <div className="flex flex-wrap gap-2 mb-6" data-testid="item-type-tabs">
         <button
           onClick={() => changeType('book')}
           className={`px-4 py-2 rounded-lg font-medium transition-colors ${
@@ -345,7 +348,7 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
           itemType={itemType}
           manualData={manual.manualData}
           setManualData={manual.setManualData}
-          onSubmit={() => manual.handleManualAdd(shelfId, itemType, () => onItemAdded())}
+          onSubmit={() => manual.handleManualAdd(shelfId, itemType, (data) => onItemAdded(toAddedItem(data)))}
           adding={manual.adding}
         />
       )}

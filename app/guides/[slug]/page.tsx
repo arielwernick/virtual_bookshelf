@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GuideFooter } from '@/components/guides/GuideFooter';
+import { DemoVideo } from '@/components/ui/DemoVideo';
 import { notFound } from 'next/navigation';
 import Markdown, { type Components } from 'react-markdown';
 import { getAllGuides, getGuide } from '@/lib/utils/guides';
@@ -57,14 +58,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       modifiedTime: guide.updated.toISOString(),
       url: `${baseUrl}/guides/${guide.slug}`,
       siteName: 'Virtual Bookshelf',
-      images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: guide.question }],
+      images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: guide.question }],
     },
     // Without this, twitter:* falls back to the homepage text in app/layout.tsx
     twitter: {
       card: 'summary_large_image',
       title: guide.question,
       description: guide.description,
-      images: [`${baseUrl}/api/og/landing`],
+      images: [`${baseUrl}/api/og/landing?v=2`],
     },
   };
 }
@@ -80,7 +81,7 @@ export default async function GuidePage({ params }: PageProps) {
       headline: guide.question,
       description: guide.description,
       url: guideUrl,
-      image: `${baseUrl}/api/og/landing`,
+      image: `${baseUrl}/api/og/landing?v=2`,
       dateModified: guide.updated,
       publisherUrl: baseUrl,
     }),
@@ -115,6 +116,15 @@ export default async function GuidePage({ params }: PageProps) {
           </time>
         </p>
         <p className="mt-4 text-lg sm:text-xl text-gray-700 dark:text-gray-300 leading-relaxed">{guide.answer}</p>
+
+        {guide.demoVideo && (
+          <DemoVideo
+            src={guide.demoVideo.src}
+            poster={guide.demoVideo.poster}
+            caption={guide.demoVideo.caption}
+            ariaLabel={guide.demoVideo.ariaLabel ?? guide.question}
+          />
+        )}
 
         <Markdown components={markdownComponents}>{guide.body}</Markdown>
 

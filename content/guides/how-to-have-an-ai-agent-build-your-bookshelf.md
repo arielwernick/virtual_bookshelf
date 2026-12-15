@@ -2,10 +2,15 @@
 question: How do you have an AI agent build your bookshelf?
 description: Connect Claude, ChatGPT or another assistant to Virtual Bookshelf over MCP, then ask it to find your books, podcasts and music, add them to a shelf, and publish the link.
 answer: Connect your assistant to Virtual Bookshelf's MCP server and sign in once. Then describe the shelf you want in plain words. The assistant searches the catalog, creates the shelf, adds each item with its real cover art, writes a note on each if you ask, and publishes it when you say so.
-updated: 2026-12-02
+updated: 2026-12-08
 shelf:
-  token: ejau8gN6
-  label: Album Covers Worth Framing
+  token: R2ZTYTgG
+  label: Remembering Warren Buffett
+demoVideo:
+  src: /videos/mcp-build.mp4
+  poster: /videos/mcp-build-poster.jpg
+  ariaLabel: Asking Claude via MCP to create and populate the Remembering Warren Buffett shelf
+  caption: Asking Claude to build and publish the Remembering Warren Buffett shelf via MCP.
 faq:
   - q: Which assistants work?
     a: Any assistant that supports remote MCP servers, including Claude, ChatGPT in developer mode, Claude Code, Cursor and VS Code. The MCP page has setup steps for each.

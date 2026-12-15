@@ -16,14 +16,14 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${baseUrl}/bento-alternative`,
     siteName: 'Virtual Bookshelf',
-    images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual Bookshelf — a Bento.me alternative' }],
+    images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: 'Virtual Bookshelf — a Bento.me alternative' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'The best Bento.me alternative for creators',
     description:
       'Bento.me shut down in February 2026. Virtual Bookshelf is a free alternative with rich, automatic cards for what you read, watch & hear.',
-    images: [`${baseUrl}/api/og/landing`],
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
 };
 
@@ -46,7 +46,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: 'How is Virtual Bookshelf different from Linktree?',
-    a: 'Linktree shows a vertical list of text links. Virtual Bookshelf shows rich content — cover art, titles, creators, and live prices — for everything on your shelf, which is much closer to the visual experience Bento offered.',
+    a: 'Linktree shows a vertical list of text links. Virtual Bookshelf shows rich content — cover art, titles, creators, notes, and inline playback — for everything on your shelf, which is much closer to the visual experience Bento offered.',
   },
   {
     q: 'Is Virtual Bookshelf a good Bento alternative for creators?',

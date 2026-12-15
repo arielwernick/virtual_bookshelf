@@ -262,4 +262,34 @@ describe('Modal', () => {
       expect(input).toHaveFocus();
     });
   });
+
+  describe('Footer', () => {
+    it('pins the footer outside the scrolling body', () => {
+      render(
+        <Modal isOpen={true} onClose={() => {}} footer={<button>Done</button>}>
+          <div>Long content</div>
+        </Modal>
+      );
+
+      const body = screen.getByTestId('modal-body');
+      const footer = screen.getByTestId('modal-footer');
+      expect(body).toHaveClass('overflow-y-auto');
+      expect(body).toContainElement(screen.getByText('Long content'));
+      expect(footer).toContainElement(screen.getByRole('button', { name: 'Done' }));
+      expect(body).not.toContainElement(footer);
+      // The card is capped to the screen so the footer can't be pushed below it
+      expect(footer.parentElement?.className).toContain('max-h-[calc(100dvh-2rem)]');
+    });
+
+    it('keeps the old layout when there is no footer', () => {
+      render(
+        <Modal isOpen={true} onClose={() => {}}>
+          <div>Content</div>
+        </Modal>
+      );
+
+      expect(screen.queryByTestId('modal-body')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('modal-footer')).not.toBeInTheDocument();
+    });
+  });
 });
