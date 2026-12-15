@@ -286,6 +286,53 @@ export function verificationEmail({
   );
 }
 
+/**
+ * Tells the owner someone signed up. Goes to SIGNUP_NOTIFY_EMAIL (see
+ * lib/auth/config.ts), never to the new user. Plain text: it's a note, not a
+ * designed email.
+ */
+export function signupNotificationEmail({
+  to,
+  user,
+  adminUrl,
+}: {
+  to: string;
+  user: {
+    id: string;
+    email: string;
+    username?: string | null;
+    signupSource?: string | null;
+    firstReferrer?: string | null;
+    utmSource?: string | null;
+    utmMedium?: string | null;
+    utmCampaign?: string | null;
+    firstLandingPath?: string | null;
+  };
+  adminUrl: string;
+}): EmailMessage {
+  const rows: [string, string | null | undefined][] = [
+    ['Username', user.username],
+    ['Email', user.email],
+    ['Signed up with', user.signupSource],
+    ['Referrer', user.firstReferrer],
+    ['Landing page', user.firstLandingPath],
+    ['UTM source', user.utmSource],
+    ['UTM medium', user.utmMedium],
+    ['UTM campaign', user.utmCampaign],
+  ];
+  const details = rows
+    .filter(([, value]) => Boolean(value))
+    .map(([label, value]) => `${label}: ${value}`);
+
+  return {
+    to,
+    subject: `New signup: ${user.username || user.email}`,
+    text: [...details, '', `All signups: ${adminUrl}`].join('\n'),
+    // One per user, so a retried hook can't send it twice.
+    idempotencyKey: `signup-notify/${user.id}`,
+  };
+}
+
 export function welcomeEmail({
   to,
   userId,

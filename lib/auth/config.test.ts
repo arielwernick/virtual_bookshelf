@@ -27,7 +27,7 @@ const ENV = {
 
 type Row = Record<string, unknown>;
 
-function createTestAuth(overrides: Partial<AuthDeps> = {}) {
+function createTestAuth(overrides: Partial<AuthDeps> = {}, env: Record<string, string> = ENV) {
   const sent: EmailMessage[] = [];
   const welcomed = new Set<string>();
   const db: Record<string, Row[]> = {
@@ -36,7 +36,7 @@ function createTestAuth(overrides: Partial<AuthDeps> = {}) {
     [AUTH_TABLES.account]: [],
     [AUTH_TABLES.verification]: [],
   };
-  const options = buildAuthOptions(memoryAdapter(db), ENV, {
+  const options = buildAuthOptions(memoryAdapter(db), env, {
     isUsernameTaken: async (username) =>
       db[AUTH_TABLES.user].some((row) => row.username === username),
     sendEmail: (message) => sent.push(message),
@@ -448,6 +448,64 @@ describe('buildAuthOptions', () => {
             throw new Error('database down');
           },
         });
+        await signUp(auth);
+        expect(db[AUTH_TABLES.user]).toHaveLength(1);
+      });
+    });
+
+    describe('Signup notification to the owner', () => {
+      const NOTIFY_ENV = { ...ENV, SIGNUP_NOTIFY_EMAIL: 'owner@example.com' };
+      const notifications = (sent: EmailMessage[]) =>
+        sent.filter((message) => message.to === 'owner@example.com');
+
+      it('emails SIGNUP_NOTIFY_EMAIL once for each email signup', async () => {
+        const { auth, db, sent } = createTestAuth({}, NOTIFY_ENV);
+        await signUp(auth);
+
+        const [note, ...rest] = notifications(sent);
+        expect(rest).toHaveLength(0);
+        expect(note.subject).toBe('New signup: reader');
+        expect(note.text).toContain('Email: reader@example.com');
+        expect(note.text).toContain('Signed up with: email');
+        expect(note.text).toContain('http://localhost:3000/admin');
+        expect(note.idempotencyKey).toBe(`signup-notify/${db[AUTH_TABLES.user][0].id}`);
+      });
+
+      it('emails it for Google signups too', async () => {
+        const { auth, sent } = createTestAuth({}, NOTIFY_ENV);
+        await createGoogleUser(auth);
+        expect(notifications(sent)[0].text).toContain('Email: google@example.com');
+      });
+
+      it('sends it even when the welcome email was already claimed', async () => {
+        const { auth, sent } = createTestAuth({ claimWelcomeEmail: async () => false }, NOTIFY_ENV);
+        await signUp(auth);
+        expect(notifications(sent)).toHaveLength(1);
+      });
+
+      it('sends nothing on sign-in', async () => {
+        const { auth, sent } = createTestAuth({}, NOTIFY_ENV);
+        await signUp(auth);
+        sent.length = 0;
+        await auth.api.signInEmail({ body: { email: 'reader@example.com', password: 'hunter22' } });
+        expect(sent).toHaveLength(0);
+      });
+
+      it('sends nothing when SIGNUP_NOTIFY_EMAIL is not set', async () => {
+        const { auth, sent } = createTestAuth();
+        await signUp(auth);
+        expect(sent.every((message) => message.to === 'reader@example.com')).toBe(true);
+      });
+
+      it('still creates the account when queuing the notification fails', async () => {
+        const { auth, db } = createTestAuth(
+          {
+            sendEmail: () => {
+              throw new Error('queue down');
+            },
+          },
+          NOTIFY_ENV
+        );
         await signUp(auth);
         expect(db[AUTH_TABLES.user]).toHaveLength(1);
       });

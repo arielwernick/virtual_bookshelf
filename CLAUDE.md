@@ -107,4 +107,6 @@ Coming with the Better Auth cutover (#267): `BETTER_AUTH_SECRET` (32+ random cha
 
 Optional: `ADMIN_EMAILS` — comma-separated emails allowed to view `/admin` (signup/attribution dashboard). Unset means nobody can.
 
+Optional: `SIGNUP_NOTIFY_EMAIL` — one address that gets a short email for every new signup (email or Google), sent from the user-create hook in `lib/auth/config.ts`. Unset means no notification. Outside production it is only delivered if the address is also in `EMAIL_ALLOWLIST`.
+
 The build requires mock env vars to be set (see `.github/workflows/test.yml`).
