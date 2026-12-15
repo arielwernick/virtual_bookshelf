@@ -57,6 +57,7 @@ const FAQ: FaqItem[] = [
 export default function BentoAlternativePage() {
   return (
     <AlternativeLandingPage
+      currentPath="/bento-alternative"
       breadcrumbLabel="Bento.me alternative"
       h1="The Bento.me alternative for everything you read, watch & hear"
       heroSubhead="Bento.me shut down in February 2026. Virtual Bookshelf picks up where it left off — rich, visual cards for the books, podcasts, music, and videos you love, all behind one shareable link."
