@@ -7,6 +7,7 @@ import { buildShareSlug, buildSharePath, extractShareToken } from '@/lib/utils/s
 import { ShelfGridStatic } from '@/components/shelf/ShelfGridStatic';
 import { SharedShelfInteractive } from './SharedShelfInteractive';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { PipShelfCompanion } from '@/components/mascot';
 import { generateShelfSchemaJson } from '@/lib/utils/schemaMarkup';
 import { ViewBeacon } from '@/components/ViewBeacon';
 import { describeShelfForSearch, formatShelfDate } from '@/lib/utils/shelfSummary';
@@ -187,21 +188,24 @@ export default async function SharedShelfPage({ params }: PageProps) {
               items={[{ label: 'Home', href: '/' }, { label: shelfData.name }]}
               className="mb-3"
             />
-            <div className="mb-4">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="inline-block px-2 py-1 bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 text-xs font-medium rounded">
-                  Shared Shelf
-                </span>
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="inline-block px-2 py-1 bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 text-xs font-medium rounded">
+                    Shared Shelf
+                  </span>
+                </div>
+                <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">{shelfData.name}</h1>
+                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                  {shelfData.items.length} {shelfData.items.length === 1 ? 'item' : 'items'}
+                  {' · '}
+                  Updated{' '}
+                  <time dateTime={new Date(shelfData.shelf.updated_at).toISOString()}>
+                    {formatShelfDate(shelfData.shelf.updated_at)}
+                  </time>
+                </p>
               </div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">{shelfData.name}</h1>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                {shelfData.items.length} {shelfData.items.length === 1 ? 'item' : 'items'}
-                {' · '}
-                Updated{' '}
-                <time dateTime={new Date(shelfData.shelf.updated_at).toISOString()}>
-                  {formatShelfDate(shelfData.shelf.updated_at)}
-                </time>
-              </p>
+              <PipShelfCompanion items={shelfData.items} size={56} />
             </div>
 
             {/* Description - Server Rendered for AI readability */}

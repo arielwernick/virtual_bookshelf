@@ -15,19 +15,30 @@
  */
 
 export type GrowthSurface = 'embed' | 'shared_shelf';
-export type GrowthPlacement = 'badge' | 'cta';
+export type GrowthPlacement = 'badge' | 'cta' | 'pip_exlibris';
 
 export function buildGrowthLink(
   path: '/' | '/signup',
   surface: GrowthSurface,
-  placement: GrowthPlacement
+  placement: GrowthPlacement,
+  extraParams?: Record<string, string>
 ): string {
   const params = new URLSearchParams({ utm_source: surface, utm_medium: placement });
+  if (extraParams) {
+    for (const [key, value] of Object.entries(extraParams)) {
+      params.set(key, value);
+    }
+  }
   return `${path}?${params.toString()}`;
 }
 
 /** The badge under every embedded shelf. Opens the homepage in a new tab. */
 export const EMBED_BADGE_LINK = buildGrowthLink('/', 'embed', 'badge');
+
+/** The Ex Libris Pip peek link under embedded shelves. Drops visitors into Paste-a-List. */
+export const EMBED_PIP_EXLIBRIS_LINK = buildGrowthLink('/', 'embed', 'pip_exlibris', {
+  flow: 'paste',
+});
 
 /** The "Create My Own Shelf" button under a shared shelf. */
 export const SHARED_SHELF_CTA_LINK = buildGrowthLink('/signup', 'shared_shelf', 'cta');

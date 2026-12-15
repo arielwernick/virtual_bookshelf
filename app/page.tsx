@@ -217,7 +217,7 @@ export default async function Home() {
           </section>
 
           {/* Try it: paste a list and preview the shelf, no account needed */}
-          <section aria-labelledby="try-heading" className="mb-20 sm:mb-28">
+          <section id="paste-a-list" aria-labelledby="try-heading" className="mb-20 sm:mb-28 scroll-mt-20">
             <div className="text-center mb-8">
               <h2 id="try-heading" className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 tracking-tight">
                 Paste a list. See your shelf.

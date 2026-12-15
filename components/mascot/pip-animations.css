@@ -1,0 +1,310 @@
+/* pip-animations.css — Zero-dependency GPU-composited animations for Pip */
+.pip-svg {
+  overflow: visible;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  display: block;
+}
+
+.pip-body-rig {
+  transform-origin: 132px 198px;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pip-head-rig {
+  transform-origin: 112px 112px;
+}
+
+.pip-coil-rig {
+  transform-origin: 146px 186px;
+}
+
+.pip-shadow {
+  transform-origin: 136px 218px;
+}
+
+.pip-eyelid-top {
+  transform-origin: 112px 72px;
+  transform: scaleY(0);
+  transition: transform 0.11s ease-in-out;
+}
+
+.pip-svg.is-blinking .pip-eyelid-top {
+  transform: scaleY(1);
+}
+
+/* Smooth Shelf Chameleon palette cross-fade */
+.pip-svg stop {
+  transition: stop-color 0.3s ease;
+}
+
+/* Poke / click spring recoil */
+@keyframes pipPoke {
+  0%   { transform: scale(1, 1) translateY(0); }
+  20%  { transform: scale(1.16, 0.82) translateY(8px); }
+  52%  { transform: scale(0.9, 1.15) translateY(-18px) rotate(-3deg); }
+  78%  { transform: scale(1.05, 0.95) translateY(2px) rotate(1.5deg); }
+  100% { transform: scale(1, 1) translateY(0) rotate(0deg); }
+}
+
+.pip-svg.is-poked .pip-body-rig {
+  animation: pipPoke 0.54s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 1. IDLE */
+@keyframes pipIdleBody {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50%      { transform: translateY(-3px) scale(1.018, 0.984); }
+}
+@keyframes pipIdleHead {
+  0%, 100% { transform: rotate(-2deg); }
+  50%      { transform: rotate(2.5deg); }
+}
+@keyframes pipIdleCoil {
+  0%, 100% { transform: rotate(-2deg) scale(1); }
+  50%      { transform: rotate(5deg) scale(1.02); }
+}
+@keyframes pipIdleShadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.16; }
+  50%      { transform: scaleX(0.94); opacity: 0.12; }
+}
+
+.pip-svg[data-state="idle"] .pip-body-rig {
+  animation: pipIdleBody 2.9s ease-in-out infinite;
+}
+.pip-svg[data-state="idle"] .pip-head-rig {
+  animation: pipIdleHead 2.9s ease-in-out infinite;
+}
+.pip-svg[data-state="idle"] .pip-coil-rig {
+  animation: pipIdleCoil 2.5s ease-in-out infinite;
+}
+.pip-svg[data-state="idle"] .pip-shadow {
+  animation: pipIdleShadow 2.9s ease-in-out infinite;
+}
+
+/* 2. HAPPY */
+@keyframes pipHappyHop {
+  0%, 100% { transform: translateY(0) scale(1, 1) rotate(0deg); }
+  18%      { transform: translateY(6px) scale(1.13, 0.86) rotate(0deg); }
+  46%      { transform: translateY(-22px) scale(0.92, 1.1) rotate(-4deg); }
+  68%      { transform: translateY(-14px) scale(0.97, 1.04) rotate(3deg); }
+  86%      { transform: translateY(3px) scale(1.05, 0.95) rotate(0deg); }
+}
+@keyframes pipCoilWagFast {
+  0%, 100% { transform: rotate(-6deg); }
+  50%      { transform: rotate(12deg); }
+}
+@keyframes pipJumpShadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.16; }
+  50%      { transform: scaleX(0.7); opacity: 0.08; }
+}
+
+.pip-svg[data-state="happy"] .pip-body-rig {
+  animation: pipHappyHop 1.12s cubic-bezier(0.34, 1.4, 0.64, 1) infinite;
+}
+.pip-svg[data-state="happy"] .pip-coil-rig {
+  animation: pipCoilWagFast 0.48s ease-in-out infinite;
+}
+.pip-svg[data-state="happy"] .pip-shadow {
+  animation: pipJumpShadow 1.12s ease-in-out infinite;
+}
+
+/* 3. SEARCHING */
+@keyframes pipSearchCrane {
+  0%, 100% { transform: rotate(-7deg) translateX(-4px); }
+  50%      { transform: rotate(6deg) translateX(5px); }
+}
+@keyframes pipGlassesDrop {
+  0%   { transform: translateY(-14px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.pip-svg[data-state="searching"] .pip-head-rig {
+  animation: pipSearchCrane 2.1s ease-in-out infinite;
+}
+.pip-svg[data-state="searching"] .pip-prop-glasses {
+  animation: pipGlassesDrop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* 4. MAGIC */
+@keyframes pipMagicFloat {
+  0%, 100% { transform: translateY(-10px) rotate(-2.5deg); }
+  50%      { transform: translateY(-22px) rotate(2.5deg); }
+}
+@keyframes pipMagicShadow {
+  0%, 100% { transform: scaleX(0.76); opacity: 0.12; }
+  50%      { transform: scaleX(0.62); opacity: 0.07; }
+}
+@keyframes pipSparklePulse {
+  0%, 100% { transform: scale(0.75) rotate(0deg); opacity: 0.55; }
+  50%      { transform: scale(1.25) rotate(24deg); opacity: 1; }
+}
+
+.pip-svg[data-state="magic"] .pip-body-rig {
+  animation: pipMagicFloat 2.4s ease-in-out infinite;
+}
+.pip-svg[data-state="magic"] .pip-shadow {
+  animation: pipMagicShadow 2.4s ease-in-out infinite;
+}
+.pip-svg[data-state="magic"] .pip-sparkle-1 {
+  transform-origin: 54px 66px;
+  animation: pipSparklePulse 1.4s ease-in-out infinite;
+}
+.pip-svg[data-state="magic"] .pip-sparkle-2 {
+  transform-origin: 196px 68px;
+  animation: pipSparklePulse 1.4s ease-in-out 0.45s infinite;
+}
+.pip-svg[data-state="magic"] .pip-sparkle-3 {
+  transform-origin: 204px 132px;
+  animation: pipSparklePulse 1.4s ease-in-out 0.9s infinite;
+}
+
+/* 5. LISTENING */
+@keyframes pipGroove {
+  0%, 100% { transform: translateY(0) rotate(-3.5deg) scale(1, 1); }
+  25%      { transform: translateY(4px) rotate(0deg) scale(1.04, 0.96); }
+  50%      { transform: translateY(-2px) rotate(3.5deg) scale(1, 1); }
+  75%      { transform: translateY(4px) rotate(0deg) scale(1.04, 0.96); }
+}
+@keyframes pipNoteFloat {
+  0%   { transform: translate(0, 10px) scale(0.7) rotate(-10deg); opacity: 0; }
+  30%  { opacity: 1; }
+  100% { transform: translate(14px, -28px) scale(1.1) rotate(12deg); opacity: 0; }
+}
+
+.pip-svg[data-state="listening"] .pip-body-rig {
+  animation: pipGroove 1.06s ease-in-out infinite;
+}
+.pip-svg[data-state="listening"] .pip-note-1 {
+  animation: pipNoteFloat 1.8s ease-out infinite;
+}
+.pip-svg[data-state="listening"] .pip-note-2 {
+  animation: pipNoteFloat 1.8s ease-out 0.9s infinite;
+}
+
+/* 6. WATCHING */
+@keyframes pipWatchingBounce {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  30%      { transform: translateY(-10px) scale(0.96, 1.05); }
+  55%      { transform: translateY(2px) scale(1.04, 0.96); }
+}
+@keyframes pipBadgeBob {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-6px); }
+}
+
+.pip-svg[data-state="watching"] .pip-body-rig {
+  animation: pipWatchingBounce 1.4s ease-in-out infinite;
+}
+.pip-svg[data-state="watching"] .pip-prop-watching {
+  animation: pipBadgeBob 1.4s ease-in-out infinite;
+}
+
+/* 7. CELEBRATE */
+@keyframes pipCelebrateDance {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1, 1); }
+  15%      { transform: translateY(6px) rotate(-6deg) scale(1.12, 0.87); }
+  40%      { transform: translateY(-26px) rotate(7deg) scale(0.92, 1.1); }
+  62%      { transform: translateY(-14px) rotate(-7deg) scale(0.96, 1.05); }
+  82%      { transform: translateY(4px) rotate(3deg) scale(1.06, 0.94); }
+}
+
+.pip-svg[data-state="celebrate"] .pip-body-rig {
+  animation: pipCelebrateDance 1s cubic-bezier(0.34, 1.4, 0.64, 1) infinite;
+}
+.pip-svg[data-state="celebrate"] .pip-coil-rig {
+  animation: pipCoilWagFast 0.34s ease-in-out infinite;
+}
+.pip-svg[data-state="celebrate"] .pip-shadow {
+  animation: pipJumpShadow 1s ease-in-out infinite;
+}
+
+/* 8. PEEK (Ex Libris embed footer — gentle interval peek, lifts further on hover/focus) */
+@keyframes pipPeekUp {
+  0%, 100% { transform: translateY(56px); }
+  45%, 65% { transform: translateY(24px); }
+}
+
+.pip-svg[data-state="peek"] .pip-body-rig {
+  animation: pipPeekUp 3.6s cubic-bezier(0.34, 1.3, 0.64, 1) infinite;
+}
+.pip-svg[data-state="peek"] .pip-shadow {
+  opacity: 0;
+}
+.pip-peek-trigger:hover .pip-svg[data-state="peek"] .pip-body-rig,
+.pip-peek-trigger:focus-visible .pip-svg[data-state="peek"] .pip-body-rig {
+  animation: none;
+  transform: translateY(16px);
+}
+
+/* 9. SLEEPY */
+@keyframes pipSleepBreathe {
+  0%, 100% { transform: translateY(6px) scale(1.04, 0.94) rotate(-2deg); }
+  50%      { transform: translateY(1px) scale(0.99, 1.01) rotate(1.5deg); }
+}
+@keyframes pipZzzFloat {
+  0%   { transform: translate(0, 8px) scale(0.6); opacity: 0; }
+  25%  { opacity: 0.9; }
+  100% { transform: translate(18px, -28px) scale(1.15); opacity: 0; }
+}
+
+.pip-svg[data-state="sleepy"] .pip-body-rig {
+  animation: pipSleepBreathe 3.8s ease-in-out infinite;
+}
+.pip-svg[data-state="sleepy"] .pip-eyelid-top {
+  transform: scaleY(0.74);
+}
+.pip-svg[data-state="sleepy"] .pip-zzz-1 {
+  animation: pipZzzFloat 2.8s ease-out infinite;
+}
+.pip-svg[data-state="sleepy"] .pip-zzz-2 {
+  animation: pipZzzFloat 2.8s ease-out 1.3s infinite;
+}
+
+/* 10. OOPS */
+@keyframes pipOopsWobble {
+  0%, 100% { transform: rotate(0deg); }
+  20%      { transform: rotate(-6deg) translateX(-4px); }
+  40%      { transform: rotate(5deg) translateX(4px); }
+  60%      { transform: rotate(-3deg) translateX(-2px); }
+  80%      { transform: rotate(2deg) translateX(2px); }
+}
+@keyframes pipSweatDrop {
+  0%   { transform: translateY(-6px); opacity: 0; }
+  30%  { opacity: 1; }
+  100% { transform: translateY(14px); opacity: 0; }
+}
+
+.pip-svg[data-state="oops"] .pip-body-rig {
+  animation: pipOopsWobble 2.2s ease-in-out infinite;
+}
+.pip-svg[data-state="oops"] .pip-sweat {
+  animation: pipSweatDrop 1.6s ease-in infinite;
+}
+
+/* Reduced motion: disable continuous animation & transitions, keep static expressions/props */
+@media (prefers-reduced-motion: reduce) {
+  .pip-body-rig,
+  .pip-head-rig,
+  .pip-coil-rig,
+  .pip-shadow,
+  .pip-eyelid-top,
+  .pip-prop-glasses,
+  .pip-prop-watching,
+  .pip-sparkle-1,
+  .pip-sparkle-2,
+  .pip-sparkle-3,
+  .pip-note-1,
+  .pip-note-2,
+  .pip-zzz-1,
+  .pip-zzz-2,
+  .pip-sweat,
+  .pip-svg stop {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .pip-svg[data-state="peek"] .pip-body-rig {
+    transform: translateY(24px);
+  }
+}
