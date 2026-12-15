@@ -1,5 +1,5 @@
 import { createMcpHandler, withMcpAuth } from 'mcp-handler';
-import type { AuthInfo } from '@modelcontextprotocol/sdk/server/auth/types.js';
+import type { AuthInfo } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import {
   createItem,
@@ -50,8 +50,11 @@ function errorResult(message: string) {
   };
 }
 
-function getUserId(extra: { authInfo?: AuthInfo }): string {
-  const userId = (extra.authInfo?.extra as { userId?: string } | undefined)?.userId;
+/** The part of the MCP SDK's tool context this file reads. */
+type ToolContext = { http?: { authInfo?: AuthInfo } };
+
+function getUserId(ctx: ToolContext): string {
+  const userId = (ctx.http?.authInfo?.extra as { userId?: string } | undefined)?.userId;
   if (!userId) {
     throw new Error('Missing authenticated user');
   }
@@ -112,12 +115,14 @@ async function fetchArtworkFromUrl(
 
 const handler = createMcpHandler(
   (server) => {
-    server.tool(
+    server.registerTool(
       'list_shelves',
-      "List all of the user's shelves with item counts and share links.",
-      {},
-      async (_args, extra) => {
-        const userId = getUserId(extra);
+      {
+        description: "List all of the user's shelves with item counts and share links.",
+        inputSchema: z.object({}),
+      },
+      async (_args, ctx) => {
+        const userId = getUserId(ctx);
         const shelves = await getShelvesForDashboard(userId);
         return jsonResult(
           shelves.map((shelf) => ({
@@ -132,12 +137,14 @@ const handler = createMcpHandler(
       }
     );
 
-    server.tool(
+    server.registerTool(
       'get_shelf',
-      'Get a shelf and all items on it.',
-      { shelf_id: z.string().describe('Shelf ID from list_shelves') },
-      async ({ shelf_id }, extra) => {
-        const userId = getUserId(extra);
+      {
+        description: 'Get a shelf and all items on it.',
+        inputSchema: z.object({ shelf_id: z.string().describe('Shelf ID from list_shelves') }),
+      },
+      async ({ shelf_id }, ctx) => {
+        const userId = getUserId(ctx);
         const shelf = await getOwnedShelf(shelf_id, userId);
         if (!shelf) {
           return errorResult(RESOURCE_ERRORS.SHELF_NOT_FOUND);
@@ -154,16 +161,19 @@ const handler = createMcpHandler(
       }
     );
 
-    server.tool(
+    server.registerTool(
       'create_shelf',
-      'Create a new shelf. New shelves start private — use set_shelf_visibility to publish ' +
-        'the share link.',
       {
-        name: z.string().min(1).max(100).describe('Shelf name'),
-        description: z.string().max(1000).optional().describe('Optional description'),
+        description:
+          'Create a new shelf. New shelves start private — use set_shelf_visibility to publish ' +
+          'the share link.',
+        inputSchema: z.object({
+          name: z.string().min(1).max(100).describe('Shelf name'),
+          description: z.string().max(1000).optional().describe('Optional description'),
+        }),
       },
-      async ({ name, description }, extra) => {
-        const userId = getUserId(extra);
+      async ({ name, description }, ctx) => {
+        const userId = getUserId(ctx);
         const shelf = await createShelf(userId, name.trim(), description?.trim() || null);
         return jsonResult({
           id: shelf.id,
@@ -175,16 +185,19 @@ const handler = createMcpHandler(
       }
     );
 
-    server.tool(
+    server.registerTool(
       'set_shelf_visibility',
-      'Make a shelf public (anyone with the share link can view it) or private ' +
-        '(only the owner can see it; the share link stops working for others).',
       {
-        shelf_id: z.string().describe('Shelf ID from list_shelves'),
-        is_public: z.boolean().describe('true to make public, false to make private'),
+        description:
+          'Make a shelf public (anyone with the share link can view it) or private ' +
+          '(only the owner can see it; the share link stops working for others).',
+        inputSchema: z.object({
+          shelf_id: z.string().describe('Shelf ID from list_shelves'),
+          is_public: z.boolean().describe('true to make public, false to make private'),
+        }),
       },
-      async ({ shelf_id, is_public }, extra) => {
-        const userId = getUserId(extra);
+      async ({ shelf_id, is_public }, ctx) => {
+        const userId = getUserId(ctx);
         const shelf = await getOwnedShelf(shelf_id, userId);
         if (!shelf) {
           return errorResult(RESOURCE_ERRORS.SHELF_NOT_FOUND);
@@ -200,62 +213,65 @@ const handler = createMcpHandler(
       }
     );
 
-    server.tool(
+    server.registerTool(
       'add_item',
-      'Add an item (book, podcast, music, video, link…) to a shelf. ' +
-        'Two ways to get accurate metadata and artwork — pick one, never invent your own: ' +
-        '(1) for books, music, podcasts, and podcast episodes, call search_catalog first and pass its result fields through verbatim; ' +
-        '(2) for videos and links, just pass the page URL as external_url — the site fetches artwork ' +
-        'and metadata from the URL automatically. ' +
-        'Example: add_item(type: "video", title: "How I Built This", external_url: "https://youtube.com/watch?v=...") — no image_url needed.',
       {
-        shelf_id: z.string().describe('Shelf ID from list_shelves'),
-        type: z.enum(ITEM_TYPES).describe('Item type'),
-        title: z.string().min(1).max(500).describe('Item title'),
-        creator: z
-          .string()
-          .max(500)
-          .optional()
-          .describe('Author, artist, host, or channel name'),
-        image_url: z
-          .string()
-          .url()
-          .refine((value) => safeHttpUrl(value) !== null, 'Must be an http or https URL')
-          .optional()
-          .describe(
-            'Only pass a URL copied verbatim from a search_catalog result. Otherwise omit — ' +
-              'the site fetches artwork from external_url automatically and renders a styled ' +
-              'placeholder when no image exists. Never construct, guess, or hotlink image URLs ' +
-              '(no Amazon, Goodreads, or Wikipedia image links).'
-          ),
-        external_url: z
-          .string()
-          .url()
-          .refine((value) => safeHttpUrl(value) !== null, 'Must be an http or https URL')
-          .optional()
-          .describe('Link to the item — a YouTube, Spotify, article, or product page URL'),
-        notes: z
-          .string()
-          .max(2000)
-          .optional()
-          .describe('Personal note or short review to show with the item'),
-        rating: z
-          .number()
-          .int()
-          .min(0)
-          .max(5)
-          .optional()
-          .describe('Star rating from 0 to 5'),
+        description:
+          'Add an item (book, podcast, music, video, link…) to a shelf. ' +
+          'Two ways to get accurate metadata and artwork — pick one, never invent your own: ' +
+          '(1) for books, music, podcasts, and podcast episodes, call search_catalog first and pass its result fields through verbatim; ' +
+          '(2) for videos and links, just pass the page URL as external_url — the site fetches artwork ' +
+          'and metadata from the URL automatically. ' +
+          'Example: add_item(type: "video", title: "How I Built This", external_url: "https://youtube.com/watch?v=...") — no image_url needed.',
+        inputSchema: z.object({
+          shelf_id: z.string().describe('Shelf ID from list_shelves'),
+          type: z.enum(ITEM_TYPES).describe('Item type'),
+          title: z.string().min(1).max(500).describe('Item title'),
+          creator: z
+            .string()
+            .max(500)
+            .optional()
+            .describe('Author, artist, host, or channel name'),
+          image_url: z
+            .string()
+            .url()
+            .refine((value) => safeHttpUrl(value) !== null, 'Must be an http or https URL')
+            .optional()
+            .describe(
+              'Only pass a URL copied verbatim from a search_catalog result. Otherwise omit — ' +
+                'the site fetches artwork from external_url automatically and renders a styled ' +
+                'placeholder when no image exists. Never construct, guess, or hotlink image URLs ' +
+                '(no Amazon, Goodreads, or Wikipedia image links).'
+            ),
+          external_url: z
+            .string()
+            .url()
+            .refine((value) => safeHttpUrl(value) !== null, 'Must be an http or https URL')
+            .optional()
+            .describe('Link to the item — a YouTube, Spotify, article, or product page URL'),
+          notes: z
+            .string()
+            .max(2000)
+            .optional()
+            .describe('Personal note or short review to show with the item'),
+          rating: z
+            .number()
+            .int()
+            .min(0)
+            .max(5)
+            .optional()
+            .describe('Star rating from 0 to 5'),
+        }),
       },
       async (
         { shelf_id, type, title, creator, image_url, external_url, notes, rating },
-        extra
+        ctx
       ) => {
         const linkProblem = spotifyLinkProblem(type, external_url);
         if (linkProblem) {
           return errorResult(linkProblem);
         }
-        const userId = getUserId(extra);
+        const userId = getUserId(ctx);
         const shelf = await getOwnedShelf(shelf_id, userId);
         if (!shelf) {
           return errorResult(RESOURCE_ERRORS.SHELF_NOT_FOUND);
@@ -289,32 +305,35 @@ const handler = createMcpHandler(
       }
     );
 
-    server.tool(
+    server.registerTool(
       'review_item',
-      'Set a star rating and/or a written review (shown as the personal note) on an item. ' +
-        'Only the fields you pass are changed. Pass an empty string to clear the note, ' +
-        'or rating null to remove the rating.',
       {
-        item_id: z.string().describe('Item ID from get_shelf'),
-        rating: z
-          .number()
-          .int()
-          .min(0)
-          .max(5)
-          .nullable()
-          .optional()
-          .describe('Star rating from 0 to 5, or null to remove the rating'),
-        notes: z
-          .string()
-          .max(2000)
-          .optional()
-          .describe('Review or note text (empty string clears it)'),
+        description:
+          'Set a star rating and/or a written review (shown as the personal note) on an item. ' +
+          'Only the fields you pass are changed. Pass an empty string to clear the note, ' +
+          'or rating null to remove the rating.',
+        inputSchema: z.object({
+          item_id: z.string().describe('Item ID from get_shelf'),
+          rating: z
+            .number()
+            .int()
+            .min(0)
+            .max(5)
+            .nullable()
+            .optional()
+            .describe('Star rating from 0 to 5, or null to remove the rating'),
+          notes: z
+            .string()
+            .max(2000)
+            .optional()
+            .describe('Review or note text (empty string clears it)'),
+        }),
       },
-      async ({ item_id, rating, notes }, extra) => {
+      async ({ item_id, rating, notes }, ctx) => {
         if (rating === undefined && notes === undefined) {
           return errorResult('Provide a rating, notes, or both');
         }
-        const userId = getUserId(extra);
+        const userId = getUserId(ctx);
         const item = await getItemById(item_id);
         const shelf = item && (await getOwnedShelf(item.shelf_id, userId));
         if (!item || !shelf) {
@@ -329,12 +348,14 @@ const handler = createMcpHandler(
       }
     );
 
-    server.tool(
+    server.registerTool(
       'remove_item',
-      'Remove an item from a shelf.',
-      { item_id: z.string().describe('Item ID from get_shelf') },
-      async ({ item_id }, extra) => {
-        const userId = getUserId(extra);
+      {
+        description: 'Remove an item from a shelf.',
+        inputSchema: z.object({ item_id: z.string().describe('Item ID from get_shelf') }),
+      },
+      async ({ item_id }, ctx) => {
+        const userId = getUserId(ctx);
         const item = await getItemById(item_id);
         const shelf = item && (await getOwnedShelf(item.shelf_id, userId));
         if (!item || !shelf) {
@@ -346,22 +367,25 @@ const handler = createMcpHandler(
       }
     );
 
-    server.tool(
+    server.registerTool(
       'search_catalog',
-      'Search for books (Google Books), music albums, single songs, podcasts, or single ' +
-        'podcast episodes (Spotify) to get accurate metadata before adding an item with ' +
-        'add_item. Use "song" for one track, with the artist and song title in the query ' +
-        '(e.g. "Fleetwood Mac Dreams"); "music" finds whole albums. Use "podcast_episode" ' +
-        'for one episode, with the show name and topic in the query (e.g. "Acquired Costco"); ' +
-        '"podcast" finds whole shows. Pass the returned fields (including type, image_url ' +
-        'and external_url) to add_item verbatim — never substitute your own image URLs.',
       {
-        query: z.string().min(1).describe('Search query, e.g. a title or author'),
-        type: z
-          .enum(['book', 'music', 'song', 'podcast', 'podcast_episode'])
-          .describe(
-            'What to search for: a book, an album, one song, a podcast show, or one podcast episode'
-          ),
+        description:
+          'Search for books (Google Books), music albums, single songs, podcasts, or single ' +
+          'podcast episodes (Spotify) to get accurate metadata before adding an item with ' +
+          'add_item. Use "song" for one track, with the artist and song title in the query ' +
+          '(e.g. "Fleetwood Mac Dreams"); "music" finds whole albums. Use "podcast_episode" ' +
+          'for one episode, with the show name and topic in the query (e.g. "Acquired Costco"); ' +
+          '"podcast" finds whole shows. Pass the returned fields (including type, image_url ' +
+          'and external_url) to add_item verbatim — never substitute your own image URLs.',
+        inputSchema: z.object({
+          query: z.string().min(1).describe('Search query, e.g. a title or author'),
+          type: z
+            .enum(['book', 'music', 'song', 'podcast', 'podcast_episode'])
+            .describe(
+              'What to search for: a book, an album, one song, a podcast show, or one podcast episode'
+            ),
+        }),
       },
       async ({ query, type }) => {
         const results =
@@ -399,11 +423,6 @@ const handler = createMcpHandler(
       'get a styled placeholder, which is always better than a wrong or dead image link. ' +
       'Use review_item to rate (0–5 stars) or review items, and set_shelf_visibility to make a ' +
       'shelf public before sharing its link.',
-  },
-  {
-    basePath: '/api/mcp',
-    disableSse: true,
-    maxDuration: 60,
   }
 );
 
@@ -440,4 +459,22 @@ async function verifyToken(
 
 const authHandler = withMcpAuth(handler, verifyToken, { required: true });
 
-export { authHandler as GET, authHandler as POST, authHandler as DELETE };
+export const maxDuration = 60;
+
+/**
+ * The server lives at /api/mcp/mcp. mcp-handler 2 serves any path it is
+ * mounted on, so other values of the [transport] segment (such as the old
+ * /api/mcp/sse) get a 404 here rather than a second MCP endpoint.
+ */
+async function route(
+  request: Request,
+  { params }: { params: Promise<{ transport: string }> }
+): Promise<Response> {
+  const { transport } = await params;
+  if (transport !== 'mcp') {
+    return new Response('Not found', { status: 404 });
+  }
+  return authHandler(request);
+}
+
+export { route as GET, route as POST, route as DELETE };
