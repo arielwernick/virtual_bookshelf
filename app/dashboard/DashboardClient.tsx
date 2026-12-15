@@ -3,11 +3,12 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { EmptyState, BookshelfIcon } from '@/components/ui/EmptyState';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { SkeletonShelfGrid } from '@/components/ui/SkeletonLoader';
 import { AddItemModal } from '@/components/shelf/AddItemModal';
 import { ShelfPreviewCard } from '@/components/shelf/ShelfPreviewCard';
+import { PipWakeupMascot } from '@/components/mascot';
 import type { ShelfPreviewItem, ShelfViewSummary } from '@/lib/types/shelf';
 import { hasPendingImportDraft } from '@/lib/utils/importDraft';
 
@@ -270,7 +271,7 @@ export default function DashboardClient() {
         {/* Shelves Grid */}
         {data.shelves.length === 0 ? (
           <EmptyState
-            icon={<BookshelfIcon />}
+            icon={<PipWakeupMascot surface="empty_dashboard" />}
             heading="Create your first shelf"
             subheading="Share your favorite books, podcasts, music, videos, and links with the world"
             ctaText={showCreateForm ? undefined : "Create Shelf"}

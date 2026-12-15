@@ -7,9 +7,10 @@ import { AddItemForm } from '@/components/shelf/AddItemForm';
 import { ShareModal } from '@/components/shelf/ShareModal';
 import { NoteEditorModal } from '@/components/shelf/NoteEditorModal';
 import { Modal } from '@/components/ui/Modal';
-import { EmptyState, BookshelfIcon } from '@/components/ui/EmptyState';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { SkeletonEditHeader, SkeletonItemGrid } from '@/components/ui/SkeletonLoader';
+import { PipWakeupMascot } from '@/components/mascot';
 import { Item } from '@/lib/types/shelf';
 import Link from 'next/link';
 
@@ -433,7 +434,7 @@ export default function EditShelfPage() {
                 {/* Items Grid */}
                 {shelfData.items.length === 0 ? (
                     <EmptyState
-                        icon={<BookshelfIcon />}
+                        icon={<PipWakeupMascot surface="empty_shelf" />}
                         heading="No items yet"
                         subheading="Click the Add Item button above to get started!"
                     />
