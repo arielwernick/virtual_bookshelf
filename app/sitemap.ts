@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next'
 import { getPublicShelves, getPublicVideoItems } from '@/lib/db/queries'
+import { isIndexableShelf, isIndexableVideo } from '@/lib/shelf/indexability'
 import { buildSharePath } from '@/lib/utils/slug'
 import { extractVideoId } from '@/lib/api/youtube'
 import { getAllGuides } from '@/lib/utils/guides'
@@ -13,17 +14,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getPublicVideoItems(),
   ])
 
-  const shelfUrls = shelves.map(shelf => ({
-    url: `${baseUrl}${buildSharePath(shelf.name, shelf.share_token)}`,
-    lastModified: shelf.updated_at,
-    changeFrequency: 'weekly' as const,
-    priority: 0.8,
-  }))
+  const shelfUrls = shelves
+    .filter(shelf =>
+      isIndexableShelf({
+        itemCount: shelf.item_count,
+        notedItemCount: shelf.noted_item_count,
+      })
+    )
+    .map(shelf => ({
+      url: `${baseUrl}${buildSharePath(shelf.name, shelf.share_token)}`,
+      lastModified: shelf.updated_at,
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    }))
 
-  // One canonical /v/[videoId] entry per video; keep the most recent
-  // lastModified when the same video appears on multiple public shelves.
+  // One canonical /v/[videoId] entry per indexable video (must have a curator
+  // note); keep the most recent lastModified when it appears on multiple shelves.
   const videoLastModified = new Map<string, Date>()
-  for (const { external_url, updated_at } of videoItems) {
+  for (const { external_url, updated_at, notes } of videoItems) {
+    if (!isIndexableVideo(notes)) continue
     const videoId = external_url ? extractVideoId(external_url) : null
     if (!videoId) continue
     const existing = videoLastModified.get(videoId)
