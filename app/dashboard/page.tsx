@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/session';
 import DashboardClient from './DashboardClient';
 
-export const metadata = { title: 'My shelf' };
+export const metadata = { title: 'My Shelves' };
 
 export default async function DashboardPage() {
   // Redirect on the server, so a signed-out visit never calls the dashboard

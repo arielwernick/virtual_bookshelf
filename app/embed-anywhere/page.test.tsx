@@ -16,5 +16,13 @@ describe('EmbedAnywherePage', () => {
       expect(html).not.toMatch(/light or dark theme/);
       expect(html).toContain('transparent background');
     });
+
+    it('explains the email-safe image card for newsletters and email clients (#396)', () => {
+      const { container } = renderComponent();
+      const html = container.innerHTML.toLowerCase();
+
+      expect(html).toContain('newsletter / email (image card)');
+      expect(html).not.toContain('most newsletter tools (substack, convertkit, beehiiv, mailchimp) support an html or iframe embed block');
+    });
   });
 });

@@ -10,7 +10,7 @@ vi.mock('@/lib/auth/session', () => ({ getCurrentUser: () => getCurrentUser() })
 
 vi.mock('./DashboardClient', () => ({ default: () => null }));
 
-import DashboardPage from './page';
+import DashboardPage, { metadata } from './page';
 
 describe('DashboardPage', () => {
   beforeEach(() => {
@@ -31,5 +31,9 @@ describe('DashboardPage', () => {
 
     expect(element).toBeTruthy();
     expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it('uses plural "My Shelves" in page metadata to match the heading (#401)', () => {
+    expect(metadata.title).toBe('My Shelves');
   });
 });

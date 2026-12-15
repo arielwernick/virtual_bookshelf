@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getShelfByShareToken, getItemsByShelfId, getShelvesWithItems } from '@/lib/db/queries';
 import { getDemoShelfToken, getDemoUserId } from '@/lib/utils/env';
@@ -8,6 +9,7 @@ import { HOW_IT_WORKS } from '@/lib/constants/landingShowcase';
 import { ImportFlow } from '@/components/import/ImportFlow';
 import { LegalLinks } from '@/components/legal/LegalLinks';
 import { HeroAuthCta, FinalAuthCta } from '@/components/home/HomeAuthCta';
+import { HOME_TITLE, HOME_DESCRIPTION } from '@/lib/constants/siteMetadata';
 
 const MAX_DEMO_SHELVES = 5;
 const MAX_ITEMS_PER_SHELF = 12;
@@ -17,8 +19,15 @@ const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.ap
 // Self-referential canonical for the home page. Without this, the page would
 // emit no canonical (the global one was removed to stop subpages inheriting it),
 // so be explicit to consolidate any UTM/social variants back to the root.
-export const metadata = {
+export const metadata: Metadata = {
+  title: { absolute: HOME_TITLE },
+  description: HOME_DESCRIPTION,
+  // Next.js prints the root canonical as the bare origin (no trailing slash), the
+  // same URL as `/` and as the sitemap entry. Adding a slash would need
+  // `trailingSlash: true` site-wide (#427).
   alternates: { canonical: '/' },
+  // og:title, og:description and the OG image come from app/layout.tsx. Don't set
+  // openGraph here: Next.js would replace the layout's whole openGraph object.
 };
 
 const faqSchema = {
@@ -30,7 +39,7 @@ const faqSchema = {
     { '@type': 'Question', name: 'How do I share my shelf?', acceptedAnswer: { '@type': 'Answer', text: 'Every shelf gets a public link. Paste it in your bio, newsletter, LinkedIn, or anywhere you want people to find it.' } },
     { '@type': 'Question', name: 'Is Virtual Bookshelf free?', acceptedAnswer: { '@type': 'Answer', text: 'Yes, Virtual Bookshelf is free to use.' } },
     { '@type': 'Question', name: 'What happened to Bento.me?', acceptedAnswer: { '@type': 'Answer', text: 'Bento.me shut down in February 2026 after being acquired by Linktree. Virtual Bookshelf is a great alternative for creators who want to showcase what they are reading, watching, and listening to with rich cover art and metadata.' } },
-    { '@type': 'Question', name: 'How is Virtual Bookshelf different from Linktree?', acceptedAnswer: { '@type': 'Answer', text: 'Linktree shows a list of links. Virtual Bookshelf shows rich content — cover art, metadata, and live prices — for everything on your shelf.' } },
+    { '@type': 'Question', name: 'How is Virtual Bookshelf different from Linktree?', acceptedAnswer: { '@type': 'Answer', text: 'Linktree shows a list of links. Virtual Bookshelf shows rich content — cover art, notes, ratings, and inline playback — for everything on your shelf.' } },
   ],
 };
 
@@ -111,11 +120,26 @@ function EmbedPreviewCard() {
         <span className="w-2.5 h-2.5 rounded-full bg-green-400" />
         <span className="ml-2 text-xs text-gray-400 dark:text-gray-500 truncate">yoursite.com</span>
       </div>
-      <div className="relative px-5 py-6 sm:px-6 grid grid-cols-3 gap-3">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="rounded-lg bg-gray-100 dark:bg-gray-800 aspect-square" />
-        ))}
-        <div className="absolute inset-0 flex items-center justify-center bg-white/70 dark:bg-gray-900/70 backdrop-blur-[1px]">
+      <div className="relative px-5 py-6 sm:px-6">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 items-end">
+          {[
+            { label: 'Book', gradient: 'from-amber-700 to-amber-900', ratio: 'aspect-[2/3]' },
+            { label: 'Podcast', gradient: 'from-purple-600 to-indigo-800', ratio: 'aspect-square' },
+            { label: 'Book', gradient: 'from-sky-700 to-blue-900', ratio: 'aspect-[2/3]' },
+            { label: 'Music', gradient: 'from-emerald-600 to-teal-800', ratio: 'aspect-square' },
+            { label: 'Video', gradient: 'from-rose-600 to-red-800', ratio: 'aspect-video' },
+            { label: 'Link', gradient: 'from-orange-500 to-amber-700', ratio: 'aspect-square' },
+          ].map((tile, i) => (
+            <div
+              key={i}
+              className={`rounded-md bg-gradient-to-br ${tile.gradient} ${tile.ratio} p-2 flex flex-col justify-end shadow-sm opacity-80`}
+            >
+              <span className="text-[10px] font-medium text-white/90 truncate">{tile.label}</span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-1 h-1.5 rounded-full bg-gradient-to-r from-warm-brown via-muted-gold to-warm-brown opacity-80" />
+        <div className="absolute inset-0 flex items-center justify-center bg-white/45 dark:bg-gray-900/50 backdrop-blur-[1px]">
           <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-sm font-medium shadow-md transition group-hover:scale-105">
             See it embedded, live
             <span aria-hidden="true">→</span>
@@ -230,7 +254,7 @@ export default async function Home() {
               </h2>
               <p className="mt-3 text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
                 Every shelf gets a public link. Drop it into Notion or a site builder
-                and it embeds live — cover art, metadata, and prices included. Change
+                and it embeds live — cover art, notes, and ratings included. Change
                 the shelf, and every embed updates with it.
               </p>
             </div>
@@ -270,6 +294,27 @@ export default async function Home() {
                   <span aria-hidden="true">→</span>
                 </Link>
               </div>
+            </div>
+          </section>
+
+          {/* Build with AI / MCP — compact, secondary strip below Embed (#412) */}
+          <section aria-labelledby="mcp-heading" className="max-w-2xl mx-auto mb-20 sm:mb-28">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-white/60 dark:bg-gray-900/40 px-5 py-4">
+              <div>
+                <h2 id="mcp-heading" className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                  Build shelves with Claude or ChatGPT
+                </h2>
+                <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-400">
+                  Connect Virtual Bookshelf via MCP to curate and publish shelves right from your AI assistant.
+                </p>
+              </div>
+              <Link
+                href="/mcp"
+                className="shrink-0 inline-flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-gray-100 hover:underline whitespace-nowrap"
+              >
+                Set up MCP
+                <span aria-hidden="true">→</span>
+              </Link>
             </div>
           </section>
 

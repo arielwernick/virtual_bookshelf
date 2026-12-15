@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./mockMode', () => ({ isMockMode: vi.fn(() => false) }));
+vi.mock('./googleBooks', () => ({ getBookVolume: vi.fn() }));
 vi.mock('./pageMetadata', () => ({ fetchPageMetadata: vi.fn() }));
 vi.mock('./microlink', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./microlink')>()),
@@ -12,7 +13,8 @@ vi.mock('./linkMetadataCache', async (importOriginal) => ({
   setCachedLinkMetadata: vi.fn(),
 }));
 
-import { fetchLinkMetadata } from './linkMetadata';
+import { fetchLinkMetadata, refineLinkMetadata } from './linkMetadata';
+import { getBookVolume } from './googleBooks';
 import { isMockMode } from './mockMode';
 import { fetchPageMetadata } from './pageMetadata';
 import { fetchMicrolinkMetadata, MicrolinkQuotaExceededError } from './microlink';
@@ -136,3 +138,56 @@ describe('fetchLinkMetadata', () => {
     });
   });
 });
+
+describe('refineLinkMetadata (#374)', () => {
+  const base: LinkMetadata = { title: 't', image: null, publisher: 'p', description: null, url: 'u' };
+
+  beforeEach(() => {
+    vi.mocked(getBookVolume).mockReset();
+  });
+
+  it('takes title and author from the Google Books volume', async () => {
+    vi.mocked(getBookVolume).mockResolvedValueOnce({
+      id: 'wrOQLV6xB-wC',
+      title: "Harry Potter and the Sorcerer's Stone",
+      creator: 'J.K. Rowling',
+      imageUrl: 'https://books.google.com/cover.jpg',
+      externalUrl: 'https://books.google.com/books?id=wrOQLV6xB-wC',
+      type: 'book',
+    });
+
+    const refined = await refineLinkMetadata('https://books.google.com/books?id=wrOQLV6xB-wC', {
+      ...base,
+      title: "Harry Potter and the Sorcerer's Stone",
+      publisher: 'Google Books',
+    });
+
+    expect(refined.publisher).toBe('J.K. Rowling');
+    expect(refined.image).toBe('https://books.google.com/cover.jpg');
+  });
+
+  it('keeps the page metadata when the volume cannot be read', async () => {
+    vi.mocked(getBookVolume).mockResolvedValueOnce(null);
+    const page = { ...base, publisher: 'Google Books' };
+
+    expect(await refineLinkMetadata('https://books.google.com/books?id=wrOQLV6xB-wC', page)).toEqual(page);
+  });
+
+  it('splits a Spotify album title into title and artist', async () => {
+    const refined = await refineLinkMetadata('https://open.spotify.com/album/1weenld61qoidwYuZ1GESA', {
+      ...base,
+      title: 'Listen to Kind Of Blue - Album by Miles Davis | Spotify',
+      publisher: 'Spotify',
+    });
+
+    expect(refined.title).toBe('Kind Of Blue');
+    expect(refined.publisher).toBe('Miles Davis');
+  });
+
+  it('leaves other sites alone', async () => {
+    const page = { ...base, title: 'Kind Of Blue - Album by Miles Davis' };
+    expect(await refineLinkMetadata('https://example.com/a', page)).toEqual(page);
+    expect(getBookVolume).not.toHaveBeenCalled();
+  });
+});
+

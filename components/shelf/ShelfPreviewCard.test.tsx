@@ -52,10 +52,12 @@ describe('ShelfPreviewCard', () => {
       expect(screen.getByRole('link')).toHaveAttribute('href', '/shelf/shelf-42');
     });
 
-    it('renders item count with pluralization', () => {
+    it('renders item count as a single text node with pluralization (#401)', () => {
       renderComponent({ item_count: 3, preview_items: [createMockPreviewItem()] });
 
-      expect(screen.getByText('3 items')).toBeInTheDocument();
+      const countEl = screen.getByText('3 items');
+      expect(countEl).toBeInTheDocument();
+      expect(countEl.childNodes).toHaveLength(1);
     });
 
     it('renders singular item count', () => {

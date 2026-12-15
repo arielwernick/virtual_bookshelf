@@ -12,9 +12,13 @@ import { Item } from '@/lib/types/shelf';
  * @see https://github.com/arielwernick/virtual_bookshelf/issues/94
  */
 
+export type ShelfTheme = 'light' | 'dark';
+
 export interface ShelfContextValue {
   /** Whether the shelf is in edit mode (enables drag-and-drop, delete buttons) */
   editMode: boolean;
+  /** Optional explicit color theme override (used by /embed?theme=dark|light) */
+  theme?: ShelfTheme;
   /** Callback when an item should be deleted */
   onDeleteItem?: (itemId: string) => void;
   /** Callback when an item's note should be edited */
@@ -28,6 +32,7 @@ const ShelfContext = createContext<ShelfContextValue | null>(null);
 export interface ShelfProviderProps {
   children: ReactNode;
   editMode?: boolean;
+  theme?: ShelfTheme;
   onDeleteItem?: (itemId: string) => void;
   onEditNote?: (item: Item) => void;
   onItemClick?: (item: Item) => void;
@@ -46,6 +51,7 @@ export interface ShelfProviderProps {
 export function ShelfProvider({
   children,
   editMode = false,
+  theme,
   onDeleteItem,
   onEditNote,
   onItemClick,
@@ -54,6 +60,7 @@ export function ShelfProvider({
     <ShelfContext.Provider
       value={{
         editMode,
+        theme,
         onDeleteItem,
         onEditNote,
         onItemClick,

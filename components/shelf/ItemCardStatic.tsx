@@ -61,6 +61,16 @@ export function ItemCardStatic({ item, priority = false, ...props }: ItemCardSta
       data-item-type={item.type}
       {...props}
     >
+      {/* The card's control: focusable, named for screen readers, and a real
+          button so Enter and Space open the item window. Clicks bubble to
+          SharedShelfInteractive's delegated handler like any other click on
+          the card (#371). It sits under the video watch link, which keeps
+          its own href for crawlers and cmd-click. */}
+      <button
+        type="button"
+        className="absolute inset-0 z-[5] rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gray-900 dark:focus-visible:ring-gray-100"
+        aria-label={`View details for ${item.title}${item.creator ? ` by ${item.creator}` : ''}`}
+      />
       {/* Image Container */}
       <div
         className="relative bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-700"

@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { faqPageJsonLd, breadcrumbJsonLd, type FaqItem } from '@/lib/utils/landingSchema';
 import { LegalLinks } from '@/components/legal/LegalLinks';
+import { CopyCodeBlock } from '@/components/mcp/CopyCodeBlock';
+import { DemoVideo } from '@/components/ui/DemoVideo';
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.app';
 const endpoint = `${baseUrl}/api/mcp/mcp`;
@@ -20,20 +22,20 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${baseUrl}/mcp`,
     siteName: 'Virtual Bookshelf',
-    images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual Bookshelf MCP connector' }],
+    images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: 'Virtual Bookshelf MCP connector' }],
   },
   // Without this, twitter:* falls back to the homepage text in app/layout.tsx
   twitter: {
     card: 'summary_large_image',
     title,
     description,
-    images: [`${baseUrl}/api/og/landing`],
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
 };
 
 /** What the connector can do. Keep in step with app/api/mcp/[transport]/route.ts. */
 const TOOLS: { name: string; body: string }[] = [
-  { name: 'search_catalog', body: 'Find books, albums, podcasts and podcast episodes, with cover art.' },
+  { name: 'search_catalog', body: 'Find books, albums, songs, podcasts and podcast episodes, with cover art.' },
   { name: 'create_shelf', body: 'Start a new shelf. New shelves are private.' },
   { name: 'add_item', body: 'Add a catalog result, a YouTube video or any link to a shelf.' },
   { name: 'review_item', body: 'Give an item a star rating or a short note on why it is there.' },
@@ -95,8 +97,6 @@ const FAQ: FaqItem[] = [
 const primaryCta =
   'inline-block px-8 py-3.5 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-all font-medium text-lg shadow-md hover:shadow-lg';
 const h2Class = 'text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 tracking-tight';
-const codeClass =
-  'mt-3 block overflow-x-auto rounded-lg bg-gray-900 dark:bg-gray-950 border border-gray-800 px-4 py-3 text-sm text-gray-100 font-mono whitespace-pre';
 
 const jsonLd = [
   faqPageJsonLd(FAQ),
@@ -132,8 +132,16 @@ export default function McpPage() {
 
           <div className="mt-8">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Server URL</h2>
-            <code className={codeClass}>{endpoint}</code>
+            <CopyCodeBlock code={endpoint} label="MCP server URL" />
           </div>
+
+          <DemoVideo
+            src="/videos/mcp-build.mp4"
+            poster="/videos/mcp-build-poster.jpg"
+            ariaLabel="Claude building the Remembering Warren Buffett shelf automatically via Virtual Bookshelf MCP"
+            caption="One prompt in Claude → books, podcasts, video, music, notes, and a live published shelf."
+            className="mt-10 mb-0"
+          />
         </section>
 
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -147,7 +155,7 @@ export default function McpPage() {
                 <li key={client.name} className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white/60 dark:bg-gray-900/50 p-6">
                   <h3 className="font-semibold text-lg text-gray-900 dark:text-gray-100">{client.name}</h3>
                   <p className="mt-2 text-gray-600 dark:text-gray-400 leading-relaxed">{client.steps}</p>
-                  {client.code && <code className={codeClass}>{client.code}</code>}
+                  {client.code && <CopyCodeBlock code={client.code} label={`${client.name} setup`} />}
                 </li>
               ))}
             </ul>

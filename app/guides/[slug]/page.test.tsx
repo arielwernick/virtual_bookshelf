@@ -64,6 +64,28 @@ describe('GuidePage', () => {
       expect(screen.getByTitle('A shelf')).toHaveAttribute('src', expect.stringContaining('/embed/abc123?theme=light'));
     });
 
+    it('renders the demo video when configured on the guide (#420)', async () => {
+      await renderPage(
+        createMockGuide({
+          demoVideo: {
+            src: '/videos/mcp-build.mp4',
+            poster: '/videos/mcp-build-poster.jpg',
+            caption: 'Asking Claude to build a shelf.',
+            ariaLabel: 'Claude MCP build demo',
+          },
+        })
+      );
+
+      expect(screen.getByLabelText('Claude MCP build demo')).toHaveAttribute('src', '/videos/mcp-build.mp4');
+      expect(screen.getByText('Asking Claude to build a shelf.')).toBeInTheDocument();
+    });
+
+    it('omits the demo video when not configured on the guide', async () => {
+      const { container } = await renderPage();
+
+      expect(container.querySelector('video')).toBeNull();
+    });
+
     it('links to Privacy and Terms in the footer', async () => {
       await renderPage();
 

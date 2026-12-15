@@ -1,32 +1,44 @@
 'use client';
 
-import { Item, ItemType } from '@/lib/types/shelf';
+import { Item } from '@/lib/types/shelf';
+import { ShelfFilterTabs, filterShelfItems, effectiveShelfFilter, type ShelfFilter } from './ShelfFilterTabs';
 import { ItemCard } from './ItemCard';
-import { useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
-import { ShelfProvider } from '@/lib/contexts/ShelfContext';
+import { type ComponentType, useEffect, useRef, useState } from 'react';
+import { ShelfProvider, type ShelfTheme } from '@/lib/contexts/ShelfContext';
 import { useShelfRows } from '@/lib/hooks/useShelfRows';
 
+type DndContainerComponent = ComponentType<{ items: Item[] }>;
+
 /**
- * Dynamically import the DnD-powered container so that @dnd-kit is only
- * downloaded by users who open a shelf in edit mode.
+ * Module-scoped cache for the lazily loaded DnD container so @dnd-kit is only
+ * downloaded by users who open a shelf in edit mode (#96), while subsequent
+ * edit-mode mounts render it without re-fetching.
  */
-const ShelfContainerDnd = dynamic(
-  () => import('./ShelfContainerDnd').then(m => m.ShelfContainerDnd),
-  { ssr: false },
-);
+let cachedDndContainer: DndContainerComponent | null = null;
+
+/** Test helper to reset the lazy DnD container cache between unit tests. */
+export function _resetDndContainerCacheForTest() {
+  cachedDndContainer = null;
+}
 
 interface ShelfRowProps {
   items: Item[];
+  theme?: ShelfTheme;
 }
 
 /**
  * ShelfRow - A single shelf displaying items with a visual divider (view mode).
  * Uses ShelfContext for callbacks (no prop drilling).
  */
-function ShelfRow({ items }: ShelfRowProps) {
+function ShelfRow({ items, theme }: ShelfRowProps) {
+  const rowSurface =
+    theme === 'dark'
+      ? 'bg-gray-900/70 border-gray-800'
+      : theme === 'light'
+      ? 'bg-white/80 border-gray-100'
+      : 'bg-white/50 dark:bg-gray-900/50 border-gray-100 dark:border-gray-800';
   return (
-    <div className="bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm rounded-lg border border-gray-100 dark:border-gray-800 shadow-xs overflow-hidden">
+    <div className={`${rowSurface} backdrop-blur-sm rounded-lg border shadow-xs overflow-hidden`}>
       <div
         className="px-3 py-3 sm:px-6 sm:py-5 flex flex-wrap"
         style={{
@@ -52,6 +64,7 @@ function ShelfRow({ items }: ShelfRowProps) {
 
 interface ShelfContainerProps {
   items: Item[];
+  theme?: ShelfTheme;
 }
 
 /**
@@ -59,13 +72,13 @@ interface ShelfContainerProps {
  * Rows are sized to the live container width via useShelfRows so a shelf never
  * wraps its items onto a second visual line under one ledge.
  */
-function ShelfContainer({ items }: ShelfContainerProps) {
+function ShelfContainer({ items, theme }: ShelfContainerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const rows = useShelfRows(items, containerRef);
   return (
     <div ref={containerRef} className="space-y-4 sm:space-y-6">
       {rows.map((rowItems, index) => (
-        <ShelfRow key={`shelf-${index}`} items={rowItems} />
+        <ShelfRow key={`shelf-${index}`} items={rowItems} theme={theme} />
       ))}
     </div>
   );
@@ -77,66 +90,47 @@ interface ShelfGridProps {
   editMode?: boolean;
   onDeleteItem?: (itemId: string) => void;
   onEditNote?: (item: Item) => void;
+  theme?: ShelfTheme;
 }
 
-export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, onEditNote }: ShelfGridProps) {
-  const [selectedType, setSelectedType] = useState<ItemType | 'all'>('all');
+export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, onEditNote, theme }: ShelfGridProps) {
+  const [chosenFilter, setChosenFilter] = useState<ShelfFilter>('all');
+  const [DndContainer, setDndContainer] = useState<DndContainerComponent | null>(() => cachedDndContainer);
+  const selectedType = effectiveShelfFilter(items, chosenFilter);
+  const filteredItems = filterShelfItems(items, selectedType);
 
-  const filteredItems = selectedType === 'all' 
-    ? items 
-    : selectedType === 'podcast'
-    ? items.filter((item) => item.type === 'podcast' || item.type === 'podcast_episode')
-    : items.filter((item) => item.type === selectedType);
-
-  const counts = {
-    all: items.length,
-    book: items.filter((i) => i.type === 'book').length,
-    podcast: items.filter((i) => i.type === 'podcast' || i.type === 'podcast_episode').length,
-    music: items.filter((i) => i.type === 'music').length,
-    video: items.filter((i) => i.type === 'video').length,
-    link: items.filter((i) => i.type === 'link').length,
-  };
-
-  const activeColor: Record<string, string> = {
-    all:     'border-gray-900 dark:border-gray-100 text-gray-900 dark:text-gray-100',
-    book:    'border-blue-600 text-blue-600',
-    podcast: 'border-purple-600 text-purple-600',
-    music:   'border-green-600 text-green-600',
-    video:   'border-red-600 text-red-600',
-    link:    'border-orange-500 text-orange-500',
-  };
-
-  const filterButton = (type: ItemType | 'all', label: string, count: number) => (
-    <button
-      key={type}
-      onClick={() => setSelectedType(type)}
-      className={`px-4 py-2 font-medium text-sm border-b-2 transition-colors ${
-        selectedType === type
-          ? activeColor[type]
-          : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
-      }`}
-    >
-      {label} ({count})
-    </button>
-  );
+  // Load the drag-and-drop container only in edit mode. While the chunk is in
+  // flight, ShelfContainer renders the items immediately so the first item on
+  // a newly created shelf is never invisible after redirect (#394).
+  useEffect(() => {
+    if (!editMode || DndContainer) return;
+    let cancelled = false;
+    import('./ShelfContainerDnd')
+      .then((m) => {
+        cachedDndContainer = m.ShelfContainerDnd;
+        if (!cancelled) {
+          setDndContainer(() => m.ShelfContainerDnd);
+        }
+      })
+      .catch(() => {
+        // Keep rendering the non-DnD edit-mode shelf if chunk loading fails.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [editMode, DndContainer]);
 
   return (
     <ShelfProvider
       editMode={editMode}
+      theme={theme}
       onDeleteItem={onDeleteItem}
       onEditNote={onEditNote}
       onItemClick={onItemClick}
     >
       <div>
-        {/* Filter tabs */}
-        <div className="flex flex-wrap gap-2 mb-6 border-b border-gray-200 dark:border-gray-700">
-          {filterButton('all', 'All', counts.all)}
-          {filterButton('book', 'Books', counts.book)}
-          {filterButton('podcast', 'Podcasts', counts.podcast)}
-          {filterButton('music', 'Music', counts.music)}
-          {filterButton('video', 'Videos', counts.video)}
-          {counts.link > 0 && filterButton('link', 'Links', counts.link)}
-        </div>
+        {/* Filter tabs: only kinds the shelf has, none for a single-kind shelf (#370) */}
+        <ShelfFilterTabs items={items} selected={selectedType} onSelect={setChosenFilter} theme={theme} />
 
         {/* Shelves or empty state */}
         {filteredItems.length === 0 ? (
@@ -156,10 +150,10 @@ export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, 
                 : `No ${selectedType}s in this shelf.`}
             </p>
           </div>
-        ) : editMode ? (
-          <ShelfContainerDnd items={filteredItems} />
+        ) : editMode && DndContainer ? (
+          <DndContainer items={filteredItems} />
         ) : (
-          <ShelfContainer items={filteredItems} />
+          <ShelfContainer items={filteredItems} theme={theme} />
         )}
       </div>
     </ShelfProvider>

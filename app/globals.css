@@ -41,6 +41,9 @@
 
 html {
   font-size: 14px;
+  /* Keep sticky h-14 navbar from covering route headings or skip-link targets
+     when Next.js App Router calls scrollIntoView() on navigation (#395). */
+  scroll-padding-top: calc(3.5rem + 1px);
 }
 
 body {

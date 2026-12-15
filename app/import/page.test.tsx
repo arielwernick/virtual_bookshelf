@@ -77,8 +77,11 @@ describe('ImportPage', () => {
   describe('Rendering', () => {
     it('labels the first step as a preview', async () => {
       mockFetch();
-      renderComponent();
+      const { container } = renderComponent();
 
+      expect(screen.getByRole('heading', { level: 1, name: 'Paste a list. See your shelf.' })).toBeInTheDocument();
+      // Keep the page root offset clear of the sticky h-14 navbar on route scroll (#395)
+      expect(container.firstElementChild?.className).toContain('scroll-mt-16');
       expect(screen.getByRole('button', { name: 'Preview my shelf' })).toBeInTheDocument();
       await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/auth/me'));
     });

@@ -23,6 +23,12 @@ export function AuthCard({
         <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm p-8">{children}</div>
 
         {footer && <p className="mt-8 text-center text-sm text-gray-600 dark:text-gray-400">{footer}</p>}
+
+        <p className="mt-4 text-center text-sm text-gray-500 dark:text-gray-400">
+          <Link href="/" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+            ← Back to home
+          </Link>
+        </p>
       </div>
     </div>
   );
