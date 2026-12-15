@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { PipMascot } from './PipMascot';
-import { PipShelfCompanion } from './PipShelfCompanion';
 import { PipWakeupMascot } from './PipWakeupMascot';
 import type { PipState } from './resolvePipChameleon';
 
@@ -100,20 +99,5 @@ describe('PipWakeupMascot', () => {
     expect(container.querySelector('svg')).toHaveAttribute('data-state', 'happy');
     expect(onWakeup).toHaveBeenCalledTimes(1);
     expect(screen.getByText(/Wide awake/i)).toBeInTheDocument();
-  });
-});
-
-describe('PipShelfCompanion', () => {
-  it('resolves Listening Room palette and state for podcast/music shelves', () => {
-    const { container } = render(
-      <PipShelfCompanion
-        items={[{ type: 'podcast' }, { type: 'podcast_episode' }, { type: 'music' }]}
-      />
-    );
-
-    const svg = container.querySelector('svg');
-    expect(svg).toHaveAttribute('data-state', 'listening');
-    expect(svg).toHaveAttribute('data-palette', 'oxblood');
-    expect(screen.getByText('Listening Room')).toBeInTheDocument();
   });
 });

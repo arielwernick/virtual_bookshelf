@@ -1,7 +1,5 @@
 export { PipMascot } from './PipMascot';
 export type { PipMascotProps } from './PipMascot';
-export { PipShelfCompanion } from './PipShelfCompanion';
-export type { PipShelfCompanionProps } from './PipShelfCompanion';
 export { PipWakeupMascot } from './PipWakeupMascot';
 export type { PipWakeupMascotProps } from './PipWakeupMascot';
 export { PIP_PALETTES, resolvePipPaletteTokens } from './pip-palettes';

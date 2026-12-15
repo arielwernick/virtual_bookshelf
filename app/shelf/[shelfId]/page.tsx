@@ -8,7 +8,7 @@ import { ShareModal } from '@/components/shelf/ShareModal';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { SkeletonItemGrid } from '@/components/ui/SkeletonLoader';
-import { PipShelfCompanion, PipWakeupMascot } from '@/components/mascot';
+import { PipWakeupMascot } from '@/components/mascot';
 import { Item } from '@/lib/types/shelf';
 import Link from 'next/link';
 
@@ -121,15 +121,12 @@ export default function ShelfPage() {
             }
             className="mb-3"
           />
-          <div className="flex flex-wrap justify-between items-center gap-4 mb-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <PipShelfCompanion items={shelfData.items} size={52} showVibeBadge={false} />
-              <div className="min-w-0">
-                <h1 className="text-3xl font-bold text-gray-900 truncate">{shelfData.name}</h1>
-                <p className="mt-1 text-sm text-gray-500">
-                  {shelfData.items.length} {shelfData.items.length === 1 ? 'item' : 'items'}
-                </p>
-              </div>
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">{shelfData.name}</h1>
+              <p className="mt-1 text-sm text-gray-500">
+                {shelfData.items.length} {shelfData.items.length === 1 ? 'item' : 'items'}
+              </p>
             </div>
             <div className="flex gap-3">
               <button

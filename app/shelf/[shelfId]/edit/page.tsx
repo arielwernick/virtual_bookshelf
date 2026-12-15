@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ShelfGrid } from '@/components/shelf/ShelfGrid';
 import { AddItemForm } from '@/components/shelf/AddItemForm';
@@ -10,7 +10,7 @@ import { Modal } from '@/components/ui/Modal';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { SkeletonEditHeader, SkeletonItemGrid } from '@/components/ui/SkeletonLoader';
-import { PipShelfCompanion, PipWakeupMascot } from '@/components/mascot';
+import { PipWakeupMascot } from '@/components/mascot';
 import { Item } from '@/lib/types/shelf';
 import Link from 'next/link';
 
@@ -48,14 +48,6 @@ export default function EditShelfPage() {
     const [editName, setEditName] = useState('');
     const [editDescription, setEditDescription] = useState('');
     const [saving, setSaving] = useState(false);
-    const [justAddedItem, setJustAddedItem] = useState(false);
-    const happyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-    useEffect(() => {
-        return () => {
-            if (happyTimerRef.current) clearTimeout(happyTimerRef.current);
-        };
-    }, []);
 
     const checkAuthAndFetch = useCallback(async () => {
         try {
@@ -338,24 +330,17 @@ export default function EditShelfPage() {
                         </div>
                     </div>
                 ) : (
-                    <div className="mb-8 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 truncate">{shelfData.name}</h1>
-                            <button
-                                onClick={() => setIsEditingName(true)}
-                                className="p-1.5 text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors shrink-0"
-                                title="Edit name"
-                            >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                </svg>
-                            </button>
-                        </div>
-                        <PipShelfCompanion
-                            items={shelfData.items}
-                            overrideState={justAddedItem ? 'happy' : null}
-                            size={52}
-                        />
+                    <div className="mb-8 flex items-center gap-3">
+                        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">{shelfData.name}</h1>
+                        <button
+                            onClick={() => setIsEditingName(true)}
+                            className="p-1.5 text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors"
+                            title="Edit name"
+                        >
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                        </button>
                     </div>
                 )}
 
@@ -498,9 +483,6 @@ export default function EditShelfPage() {
                     shelfId={shelfId}
                     onItemAdded={() => {
                         setShowAddModal(false);
-                        setJustAddedItem(true);
-                        if (happyTimerRef.current) clearTimeout(happyTimerRef.current);
-                        happyTimerRef.current = setTimeout(() => setJustAddedItem(false), 2400);
                         fetchShelf();
                     }}
                 />
