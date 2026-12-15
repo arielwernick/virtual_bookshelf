@@ -71,6 +71,7 @@ const FAQ: FaqItem[] = [
 export default function BestVirtualBookshelfAppsPage() {
   return (
     <AlternativeLandingPage
+      currentPath={path}
       breadcrumbLabel="Best virtual bookshelf apps"
       h1="The best virtual bookshelf apps in 2026"
       heroSubhead="Five ways to put the books you love on a virtual shelf, compared honestly. The right one depends on whether you want to track your reading or show people what you love, podcasts included."

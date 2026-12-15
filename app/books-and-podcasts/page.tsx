@@ -62,6 +62,7 @@ const FAQ: FaqItem[] = [
 export default function BooksAndPodcastsPage() {
   return (
     <AlternativeLandingPage
+      currentPath={path}
       breadcrumbLabel="Books and podcasts"
       h1="A virtual bookshelf for the books and podcasts you like"
       heroSubhead="Put your favorite books, podcasts and single episodes on one shelf, with their cover art, and share it with a link. It’s the online version of the shelf in your living room."

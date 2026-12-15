@@ -57,6 +57,7 @@ const FAQ: FaqItem[] = [
 export default function GoodreadsAlternativePage() {
   return (
     <AlternativeLandingPage
+      currentPath="/goodreads-alternative"
       breadcrumbLabel="Goodreads alternative"
       h1="A Goodreads alternative for showing off the books you love"
       heroSubhead="Virtual Bookshelf turns your reading into a beautiful, shareable shelf — cover art and all — that you actually control. No ads, no Amazon account, and you can mix in podcasts, music, and anything else."

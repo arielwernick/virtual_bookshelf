@@ -57,6 +57,7 @@ const FAQ: FaqItem[] = [
 export default function LinktreeAlternativePage() {
   return (
     <AlternativeLandingPage
+      currentPath="/linktree-alternative"
       breadcrumbLabel="Linktree alternative"
       h1="The Linktree alternative with rich cards, not just links"
       heroSubhead="Linktree gives visitors a list of text links. Virtual Bookshelf gives every book, podcast, album, and video its own visual card — with cover art pulled in automatically — all behind one link in your bio."

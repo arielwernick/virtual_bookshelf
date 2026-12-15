@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ImportFlow } from '@/components/import/ImportFlow';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { SiteFooter } from '@/components/legal/SiteFooter';
 
 export const metadata: Metadata = {
   title: 'Paste a list, get a shelf',
@@ -11,8 +12,8 @@ export const metadata: Metadata = {
 
 export default function ImportPage() {
   return (
-    <div className="min-h-screen scroll-mt-16 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900">
-      <main id="main-content" className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-10 sm:pb-16">
+    <div className="min-h-screen scroll-mt-16 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900 flex flex-col">
+      <main id="main-content" className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-10 sm:pb-16">
         <Breadcrumbs
           items={[{ label: 'Home', href: '/' }, { label: 'Paste a list' }]}
           align="center"
@@ -32,6 +33,7 @@ export default function ImportPage() {
           <ImportFlow />
         </div>
       </main>
+      <SiteFooter maxWidth="3xl" />
     </div>
   );
 }
