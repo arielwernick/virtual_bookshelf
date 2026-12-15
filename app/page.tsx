@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getShelfByShareToken, getItemsByShelfId, getShelvesWithItems } from '@/lib/db/queries';
@@ -30,17 +31,82 @@ export const metadata: Metadata = {
   // openGraph here: Next.js would replace the layout's whole openGraph object.
 };
 
+const faqLinkClass =
+  'text-gray-900 dark:text-gray-100 underline decoration-gray-300 dark:decoration-gray-700 underline-offset-2 hover:decoration-gray-500 transition-colors';
+
+interface HomeFaqItem {
+  question: string;
+  answerText: string;
+  answerNode?: ReactNode;
+}
+
+const HOME_FAQ: HomeFaqItem[] = [
+  {
+    question: 'What is Virtual Bookshelf?',
+    answerText:
+      'Virtual Bookshelf is a tool to curate and share shelves of books, podcasts, music, videos, and links. Create a shelf, get a shareable link, and paste it anywhere — your bio, newsletter, LinkedIn, or portfolio.',
+  },
+  {
+    question: 'What can I put on a shelf?',
+    answerText: 'Books, podcasts, podcast episodes, music albums, YouTube videos, and any link.',
+    answerNode: (
+      <>
+        <Link href="/books-and-podcasts" className={faqLinkClass}>
+          Books, podcasts
+        </Link>
+        , podcast episodes, music albums, YouTube videos, and any link.
+      </>
+    ),
+  },
+  {
+    question: 'How do I share my shelf?',
+    answerText:
+      'Every shelf gets a public link. Paste it in your bio, newsletter, LinkedIn, or anywhere you want people to find it.',
+  },
+  {
+    question: 'Is Virtual Bookshelf free?',
+    answerText: 'Yes, Virtual Bookshelf is free to use.',
+  },
+  {
+    question: 'What happened to Bento.me?',
+    answerText:
+      'Bento.me shut down in February 2026 after being acquired by Linktree. Virtual Bookshelf is a great Bento.me alternative for creators who want to showcase what they are reading, watching, and listening to with rich cover art and metadata.',
+    answerNode: (
+      <>
+        Bento.me shut down in February 2026 after being acquired by Linktree. Virtual Bookshelf is a great{' '}
+        <Link href="/bento-alternative" className={faqLinkClass}>
+          Bento.me alternative
+        </Link>{' '}
+        for creators who want to showcase what they are reading, watching, and listening to with rich cover art and
+        metadata.
+      </>
+    ),
+  },
+  {
+    question: 'How is Virtual Bookshelf different from Linktree?',
+    answerText:
+      'Linktree shows a list of links. Virtual Bookshelf shows rich content — cover art, notes, ratings, and inline playback — for everything on your shelf.',
+    answerNode: (
+      <>
+        Linktree shows a list of links. Virtual Bookshelf shows rich content — cover art, notes, ratings, and inline
+        playback — for everything on your shelf.{' '}
+        <Link href="/linktree-alternative" className={faqLinkClass}>
+          See how it compares
+        </Link>
+        .
+      </>
+    ),
+  },
+];
+
 const faqSchema = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
-  mainEntity: [
-    { '@type': 'Question', name: 'What is Virtual Bookshelf?', acceptedAnswer: { '@type': 'Answer', text: 'Virtual Bookshelf is a tool to curate and share shelves of books, podcasts, music, videos, and links. Create a shelf, get a shareable link, and paste it anywhere — your bio, newsletter, LinkedIn, or portfolio.' } },
-    { '@type': 'Question', name: 'What can I put on a shelf?', acceptedAnswer: { '@type': 'Answer', text: 'Books, podcasts, podcast episodes, music albums, YouTube videos, and any link.' } },
-    { '@type': 'Question', name: 'How do I share my shelf?', acceptedAnswer: { '@type': 'Answer', text: 'Every shelf gets a public link. Paste it in your bio, newsletter, LinkedIn, or anywhere you want people to find it.' } },
-    { '@type': 'Question', name: 'Is Virtual Bookshelf free?', acceptedAnswer: { '@type': 'Answer', text: 'Yes, Virtual Bookshelf is free to use.' } },
-    { '@type': 'Question', name: 'What happened to Bento.me?', acceptedAnswer: { '@type': 'Answer', text: 'Bento.me shut down in February 2026 after being acquired by Linktree. Virtual Bookshelf is a great alternative for creators who want to showcase what they are reading, watching, and listening to with rich cover art and metadata.' } },
-    { '@type': 'Question', name: 'How is Virtual Bookshelf different from Linktree?', acceptedAnswer: { '@type': 'Answer', text: 'Linktree shows a list of links. Virtual Bookshelf shows rich content — cover art, notes, ratings, and inline playback — for everything on your shelf.' } },
-  ],
+  mainEntity: HOME_FAQ.map((item) => ({
+    '@type': 'Question',
+    name: item.question,
+    acceptedAnswer: { '@type': 'Answer', text: item.answerText },
+  })),
 };
 
 const organizationSchema = {
@@ -324,13 +390,13 @@ export default async function Home() {
               Frequently asked questions
             </h2>
             <dl className="space-y-8">
-              {faqSchema.mainEntity.map((item) => (
-                <div key={item.name}>
+              {HOME_FAQ.map((item) => (
+                <div key={item.question}>
                   <dt className="font-semibold text-gray-900 dark:text-gray-100 text-base sm:text-lg">
-                    {item.name}
+                    {item.question}
                   </dt>
                   <dd className="mt-2 text-gray-600 dark:text-gray-400 leading-relaxed">
-                    {item.acceptedAnswer.text}
+                    {item.answerNode ?? item.answerText}
                   </dd>
                 </div>
               ))}

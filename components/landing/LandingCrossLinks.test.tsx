@@ -7,6 +7,7 @@ import BooksAndPodcastsPage from '@/app/books-and-podcasts/page';
 import BestVirtualBookshelfAppsPage from '@/app/best-virtual-bookshelf-apps/page';
 import CurateConferenceResourcesPage from '@/app/curate-conference-resources/page';
 import EmbedAnywherePage from '@/app/embed-anywhere/page';
+import GuidesPage from '@/app/guides/page';
 import { LANDING_PAGES } from './RelatedLandingPages';
 
 vi.mock('@/components/landing/LiveShelfExamples', () => ({
@@ -23,14 +24,13 @@ const ROUTES: { path: string; Component: () => React.ReactElement }[] = [
   { path: '/embed-anywhere', Component: EmbedAnywherePage },
 ];
 
-describe('Landing page cross-links and shared footer (#425)', () => {
+describe('Landing page cross-links, /guides hub, and minimal footer (#425)', () => {
   describe('Rendering', () => {
     it.each(ROUTES)('$path cross-links to every sibling landing page without linking to itself', ({ path, Component }) => {
       render(<Component />);
 
-      const relatedHeading = screen.getByRole('heading', { name: 'More ways to use Virtual Bookshelf' });
-      const section = relatedHeading.closest('section') as HTMLElement;
-      const hrefs = within(section)
+      const relatedNav = screen.getByRole('navigation', { name: 'Related pages' });
+      const hrefs = within(relatedNav)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href'));
 
@@ -42,14 +42,25 @@ describe('Landing page cross-links and shared footer (#425)', () => {
       }
 
       const footerNav = screen.getByRole('navigation', { name: 'Footer' });
-      expect(within(footerNav).getByRole('link', { name: 'Goodreads Alternative' })).toHaveAttribute(
+      expect(within(footerNav).getByRole('link', { name: 'Compare' })).toHaveAttribute(
         'href',
-        '/goodreads-alternative'
+        '/best-virtual-bookshelf-apps'
       );
-      expect(within(footerNav).getByRole('link', { name: 'Conference Resources' })).toHaveAttribute(
-        'href',
-        '/curate-conference-resources'
-      );
+      expect(within(footerNav).getByRole('link', { name: 'Guides' })).toHaveAttribute('href', '/guides');
+    });
+
+    it('/guides links to all seven commercial landing pages under Use cases & comparisons', () => {
+      render(<GuidesPage />);
+
+      const heading = screen.getByRole('heading', { name: /Use cases & comparisons/i });
+      const section = heading.closest('section') as HTMLElement;
+      const hrefs = within(section)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'));
+
+      for (const page of LANDING_PAGES) {
+        expect(hrefs).toContain(page.href);
+      }
     });
   });
 });

@@ -1,41 +1,5 @@
 import Link from 'next/link';
-
-const linkClass = 'hover:text-gray-900 dark:hover:text-gray-200 transition-colors';
-
-interface FooterColumn {
-  heading: string;
-  links: { href: string; label: string }[];
-}
-
-export const FOOTER_COLUMNS: FooterColumn[] = [
-  {
-    heading: 'Use cases',
-    links: [
-      { href: '/embed-anywhere', label: 'Embed Anywhere' },
-      { href: '/curate-conference-resources', label: 'Conference Resources' },
-      { href: '/books-and-podcasts', label: 'Books & Podcasts' },
-      { href: '/import', label: 'Paste a List' },
-      { href: '/mcp', label: 'MCP' },
-    ],
-  },
-  {
-    heading: 'Compare',
-    links: [
-      { href: '/goodreads-alternative', label: 'Goodreads Alternative' },
-      { href: '/bento-alternative', label: 'Bento.me Alternative' },
-      { href: '/linktree-alternative', label: 'Linktree Alternative' },
-      { href: '/best-virtual-bookshelf-apps', label: 'Best Virtual Bookshelf Apps' },
-    ],
-  },
-  {
-    heading: 'Resources',
-    links: [
-      { href: '/guides', label: 'Guides' },
-      { href: '/privacy', label: 'Privacy' },
-      { href: '/terms', label: 'Terms' },
-    ],
-  },
-];
+import { LegalLinks } from './LegalLinks';
 
 export interface SiteFooterProps {
   /** 'home' shows the GitHub link; 'subpage' shows Back to home. */
@@ -45,37 +9,17 @@ export interface SiteFooterProps {
 }
 
 /**
- * Shared public site footer with grouped links to use cases, comparisons,
- * guides and legal pages so every landing page is reachable in one click
- * from the homepage and across the site (#425).
+ * Shared minimal single-row footer used across public pages (#425).
  */
 export function SiteFooter({ variant = 'subpage', maxWidth = '5xl' }: SiteFooterProps) {
   const containerWidth = maxWidth === '3xl' ? 'max-w-3xl' : 'max-w-5xl';
 
   return (
     <footer className="border-t border-gray-200 dark:border-gray-800 bg-white/50 dark:bg-gray-900/50">
-      <div className={`${containerWidth} mx-auto px-4 sm:px-6 lg:px-8 py-10`}>
-        <nav aria-label="Footer" className="grid grid-cols-2 sm:grid-cols-3 gap-8 text-sm">
-          {FOOTER_COLUMNS.map((column) => (
-            <div key={column.heading}>
-              <p className="text-xs font-semibold uppercase tracking-wider text-gray-900 dark:text-gray-100 mb-3">
-                {column.heading}
-              </p>
-              <ul className="space-y-2 text-gray-500 dark:text-gray-400">
-                {column.links.map((link) => (
-                  <li key={link.href}>
-                    <Link href={link.href} className={linkClass}>
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </nav>
-
-        <div className="mt-8 pt-6 border-t border-gray-200/80 dark:border-gray-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500 dark:text-gray-400">
+      <div className={`${containerWidth} mx-auto px-4 sm:px-6 lg:px-8 py-6`}>
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500 dark:text-gray-400">
           <p>© {new Date().getFullYear()} Virtual Bookshelf</p>
+          <LegalLinks />
           {variant === 'home' ? (
             <a
               href="https://github.com/arielwernick/virtual_bookshelf"

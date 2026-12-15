@@ -8,25 +8,19 @@ function renderComponent(props: SiteFooterProps = {}) {
 
 describe('SiteFooter', () => {
   describe('Rendering', () => {
-    it('renders every commercial landing, resource and legal route inside the Footer nav (#425)', () => {
+    it('renders the minimal single-row Footer nav including Guides and Compare (#425)', () => {
       renderComponent();
 
       const nav = screen.getByRole('navigation', { name: 'Footer' });
       const expectedLinks: [string, string][] = [
-        ['Embed Anywhere', '/embed-anywhere'],
-        ['Conference Resources', '/curate-conference-resources'],
-        ['Books & Podcasts', '/books-and-podcasts'],
-        ['Paste a List', '/import'],
-        ['MCP', '/mcp'],
-        ['Goodreads Alternative', '/goodreads-alternative'],
-        ['Bento.me Alternative', '/bento-alternative'],
-        ['Linktree Alternative', '/linktree-alternative'],
-        ['Best Virtual Bookshelf Apps', '/best-virtual-bookshelf-apps'],
         ['Guides', '/guides'],
+        ['Compare', '/best-virtual-bookshelf-apps'],
+        ['MCP', '/mcp'],
         ['Privacy', '/privacy'],
         ['Terms', '/terms'],
       ];
 
+      expect(within(nav).getAllByRole('link')).toHaveLength(expectedLinks.length);
       for (const [label, href] of expectedLinks) {
         expect(within(nav).getByRole('link', { name: label })).toHaveAttribute('href', href);
       }

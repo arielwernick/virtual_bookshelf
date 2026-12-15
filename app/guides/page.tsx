@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GuideFooter } from '@/components/guides/GuideFooter';
+import { LANDING_PAGES } from '@/components/landing/RelatedLandingPages';
 import { getAllGuides } from '@/lib/utils/guides';
 import { breadcrumbJsonLd } from '@/lib/utils/landingSchema';
 
@@ -65,6 +66,30 @@ export default function GuidesPage() {
             </li>
           ))}
         </ul>
+
+        <section
+          aria-labelledby="compare-explore-heading"
+          className="mt-12 pt-8 border-t border-gray-200 dark:border-gray-800"
+        >
+          <h2
+            id="compare-explore-heading"
+            className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"
+          >
+            Use cases &amp; comparisons
+          </h2>
+          <ul className="mt-4 grid gap-x-6 gap-y-2.5 sm:grid-cols-2 text-sm">
+            {LANDING_PAGES.map((page) => (
+              <li key={page.href}>
+                <Link
+                  href={page.href}
+                  className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 underline decoration-gray-300 dark:decoration-gray-700 underline-offset-4 hover:decoration-gray-500 transition-colors"
+                >
+                  {page.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <section className="mt-14 text-center">
           <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 tracking-tight">
