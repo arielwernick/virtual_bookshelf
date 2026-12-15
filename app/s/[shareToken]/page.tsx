@@ -12,6 +12,7 @@ import { ViewBeacon } from '@/components/ViewBeacon';
 import { describeShelfForSearch, formatShelfDate } from '@/lib/utils/shelfSummary';
 import { SHARED_SHELF_CTA_LINK } from '@/lib/utils/growthLinks';
 import { buildShelfUrls, redactItemForPublic } from '@/lib/shelf/publicShelf';
+import { isIndexableShelfItems } from '@/lib/shelf/indexability';
 
 // Serve cached HTML and re-render in the background at most every 5 minutes.
 // Mutations trigger immediate refreshes via revalidateSharedShelf().
@@ -71,10 +72,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   // Canonical URL includes the shelf-name slug for SEO
   const canonicalPath = buildSharePath(shelf.name, shelf.share_token);
   const twins = buildShelfUrls(shelf.name, shelf.share_token, baseUrl);
+  const indexable = isIndexableShelfItems(items);
 
   return {
     title: shelf.name,
     description,
+    ...(indexable ? {} : { robots: { index: false, follow: true } }),
     alternates: {
       canonical: canonicalPath,
       // Machine-readable twins of this page (issue #285)

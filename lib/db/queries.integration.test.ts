@@ -31,6 +31,7 @@ import {
   deleteItem,
   getNextOrderIndex,
   getPublicVideoByVideoId,
+  getPublicVideoItems,
   createOAuthClient,
   getOAuthClientByClientId,
   createOAuthAuthorizationCode,
@@ -369,15 +370,27 @@ describe('queries against a real database', () => {
       expect(dashboardShelf.preview_items.map((item) => item.title)).toEqual(['A', 'B']);
     });
 
-    it('getPublicShelves lists only published shelves (sitemap and llms.txt)', async () => {
+    it('getPublicShelves lists only published shelves with item and curator-note counts (#388)', async () => {
       const me = await createTestUser();
       await createTestShelf(me.id, { name: 'Hidden Draft Shelf' });
-      await createTestShelf(me.id, { name: 'Published Shelf', isPublic: true });
+      const empty = await createTestShelf(me.id, { name: 'Empty Published Shelf', isPublic: true });
+      const annotated = await createTestShelf(me.id, { name: 'Annotated Published Shelf', isPublic: true });
+      await createItem(annotated.id, book('Book A', 0, { notes: 'Great book' }), me.id);
+      await createItem(annotated.id, book('Book B', 1, { notes: '   ' }), me.id);
+      await createItem(annotated.id, book('Book C', 2, { notes: 'Another note' }), me.id);
 
-      const names = (await getPublicShelves()).map((shelf) => shelf.name);
+      const rows = await getPublicShelves();
+      const names = rows.map((shelf) => shelf.name);
 
-      expect(names).toContain('Published Shelf');
       expect(names).not.toContain('Hidden Draft Shelf');
+      expect(rows.find((row) => row.share_token === empty.share_token)).toMatchObject({
+        item_count: 0,
+        noted_item_count: 0,
+      });
+      expect(rows.find((row) => row.share_token === annotated.share_token)).toMatchObject({
+        item_count: 3,
+        noted_item_count: 2,
+      });
     });
   });
 
@@ -545,6 +558,40 @@ describe('queries against a real database', () => {
       expect(found).toMatchObject({ shelfName: 'Shown', item: { title: 'Public copy' } });
       // An id that only appears inside another id does not match
       expect(await getPublicVideoByVideoId('bbbbbbbbbb')).toBeNull();
+    });
+
+    it('prefers an annotated copy over an earlier unannotated copy and exposes notes in getPublicVideoItems (#388)', async () => {
+      const me = await createTestUser();
+      const first = await createTestShelf(me.id, { name: 'First Shelf', isPublic: true });
+      const second = await createTestShelf(me.id, { name: 'Second Shelf', isPublic: true });
+      await createItem(
+        first.id,
+        { type: 'video', title: 'Unannotated copy', creator: 'C', external_url: 'https://youtu.be/ccccccccccc' },
+        me.id
+      );
+      await createItem(
+        second.id,
+        {
+          type: 'video',
+          title: 'Annotated copy',
+          creator: 'C',
+          external_url: 'https://www.youtube.com/watch?v=ccccccccccc',
+          notes: 'Worth watching for the architecture demo.',
+        },
+        me.id
+      );
+
+      const found = await getPublicVideoByVideoId('ccccccccccc');
+      expect(found).toMatchObject({
+        shelfName: 'Second Shelf',
+        item: { title: 'Annotated copy', notes: 'Worth watching for the architecture demo.' },
+      });
+
+      const items = await getPublicVideoItems();
+      const forVideo = items.filter((item) => item.external_url?.includes('ccccccccccc'));
+      expect(forVideo.map((item) => item.notes)).toEqual(
+        expect.arrayContaining([null, 'Worth watching for the architecture demo.'])
+      );
     });
   });
 

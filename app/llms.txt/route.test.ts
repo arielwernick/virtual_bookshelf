@@ -8,7 +8,13 @@ import { getPublicShelves } from '@/lib/db/queries';
 import { GET, buildLlmsTxt } from './route';
 
 const BASE = 'https://virtualbookshelf.app';
-const shelf = { share_token: 'Xk9mP2vL', name: 'Favorite Books', updated_at: new Date('2026-11-01T00:00:00Z') };
+const shelf = {
+  share_token: 'Xk9mP2vL',
+  name: 'Favorite Books',
+  updated_at: new Date('2026-11-01T00:00:00Z'),
+  item_count: 3,
+  noted_item_count: 2,
+};
 
 describe('buildLlmsTxt', () => {
   it('links each public shelf to its Markdown version', () => {
@@ -66,12 +72,19 @@ describe('GET /llms.txt', () => {
     vi.mocked(getPublicShelves).mockReset();
   });
 
-  it('serves plain text with the shelf list', async () => {
-    vi.mocked(getPublicShelves).mockResolvedValue([shelf]);
+  it('serves plain text with indexable public shelves and omits thin ones (#388)', async () => {
+    vi.mocked(getPublicShelves).mockResolvedValue([
+      shelf,
+      { share_token: 'thin0001', name: 'Empty Shelf', updated_at: new Date('2026-11-01T00:00:00Z'), item_count: 0, noted_item_count: 0 },
+      { share_token: 'thin0002', name: 'No Notes Shelf', updated_at: new Date('2026-11-01T00:00:00Z'), item_count: 5, noted_item_count: 0 },
+    ]);
     const res = await GET();
+    const text = await res.text();
 
     expect(res.headers.get('content-type')).toContain('text/plain');
-    expect(await res.text()).toContain('Favorite Books');
+    expect(text).toContain('Favorite Books');
+    expect(text).not.toContain('Empty Shelf');
+    expect(text).not.toContain('No Notes Shelf');
   });
 
   it('still serves the file when the database is down', async () => {

@@ -1,4 +1,5 @@
 import { getPublicShelves } from '@/lib/db/queries';
+import { isIndexableShelf } from '@/lib/shelf/indexability';
 import { buildShelfUrls, getBaseUrl } from '@/lib/shelf/publicShelf';
 import { getAllGuides } from '@/lib/utils/guides';
 import { createLogger } from '@/lib/utils/logger';
@@ -123,7 +124,12 @@ ${guideSection}## What you can put on a shelf
 export async function GET() {
   let shelves: { share_token: string; name: string; updated_at: Date }[] = [];
   try {
-    shelves = await getPublicShelves();
+    shelves = (await getPublicShelves()).filter((shelf) =>
+      isIndexableShelf({
+        itemCount: shelf.item_count,
+        notedItemCount: shelf.noted_item_count,
+      })
+    );
   } catch (error) {
     logger.errorWithException('Could not list public shelves for llms.txt', error);
   }
