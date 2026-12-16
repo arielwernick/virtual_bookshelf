@@ -117,4 +117,20 @@ describe('shipped guides', () => {
     expect(aiGuide?.demoVideo?.src).toBe('/videos/mcp-build.mp4');
     expect(aiGuide?.demoVideo?.poster).toBe('/videos/mcp-build-poster.jpg');
   });
+
+  it('links the create-a-shelf guide to the pages it compares and its example shelf (#429)', () => {
+    const guide = getGuide('how-to-create-a-virtual-bookshelf');
+
+    expect(guide?.shelf.token).toBe('sHmumUYi');
+    for (const href of [
+      '/import',
+      '/embed-anywhere',
+      '/goodreads-alternative',
+      '/best-virtual-bookshelf-apps',
+      '/s/summer-reading-list-2026-sHmumUYi',
+    ]) {
+      expect(guide?.body).toContain(`](${href})`);
+    }
+    expect(guide?.faq.length).toBeGreaterThan(0);
+  });
 });
