@@ -97,6 +97,8 @@ interface ShelfGridProps {
   theme?: ShelfTheme;
   initialView?: ShelfViewMode;
   initialBookcaseStyle?: BookcaseStyle;
+  /** Enable owner/editor-only Shelf Tour & 9:16 Reel tools (never set on public/embed views). */
+  enableShelfTour?: boolean;
 }
 
 export function ShelfGrid({
@@ -109,6 +111,7 @@ export function ShelfGrid({
   theme,
   initialView = 'covers',
   initialBookcaseStyle = 'oak',
+  enableShelfTour = false,
 }: ShelfGridProps) {
   const [chosenFilter, setChosenFilter] = useState<ShelfFilter>('all');
   const [DndContainer, setDndContainer] = useState<DndContainerComponent | null>(() => cachedDndContainer);
@@ -179,6 +182,7 @@ export function ShelfGrid({
             onItemClick={onItemClick}
             style={bookcaseStyle}
             onStyleChange={setBookcaseStyle}
+            enableShelfTour={enableShelfTour}
           />
         ) : (
           <ShelfContainer items={filteredItems} theme={theme} />

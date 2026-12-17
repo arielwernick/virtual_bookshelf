@@ -125,10 +125,17 @@ describe('SpineBookshelf', () => {
       }
     });
 
-    it('runs BookTok Shelf Tour, auto-advances, supports manual stepping and inspect', () => {
+    it('hides editor-only Shelf Tour and 9:16 Reel controls by default for public shelves', () => {
+      renderComponent();
+      expect(screen.queryByRole('button', { name: /Shelf Tour/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /9:16 Reel/i })).not.toBeInTheDocument();
+      expect(screen.queryByTestId('shelf-tour-card')).not.toBeInTheDocument();
+    });
+
+    it('runs BookTok Shelf Tour when enableShelfTour is enabled, auto-advances, supports manual stepping and inspect', () => {
       vi.useFakeTimers();
       const onItemClick = vi.fn();
-      renderComponent({ onItemClick });
+      renderComponent({ onItemClick, enableShelfTour: true });
 
       fireEvent.click(screen.getByRole('button', { name: /Shelf Tour/i }));
       expect(screen.getByTestId('shelf-tour-card')).toBeInTheDocument();
@@ -172,8 +179,8 @@ describe('SpineBookshelf', () => {
       expect(screen.getAllByTestId('spine-item')).toHaveLength(3);
     });
 
-    it('toggles 9:16 Reel recording frame and supports keyboard tour navigation', async () => {
-      renderComponent({ shelfName: 'My 2026 Reads' });
+    it('toggles 9:16 Reel recording frame and supports keyboard tour navigation when enableShelfTour is enabled', async () => {
+      renderComponent({ shelfName: 'My 2026 Reads', enableShelfTour: true });
 
       await userEvent.click(screen.getByRole('button', { name: /Shelf Tour/i }));
       await userEvent.click(screen.getByRole('button', { name: /9:16 Reel/i }));

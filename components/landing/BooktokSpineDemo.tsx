@@ -212,6 +212,7 @@ export function BooktokSpineDemo() {
         style={style}
         onStyleChange={setStyle}
         onItemClick={setSelectedItem}
+        enableShelfTour
       />
 
       <ItemModal

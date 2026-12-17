@@ -396,7 +396,7 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
                             <p className="text-xs text-blue-800">
                                 {viewMode === 'spines' ? (
                                     <>
-                                        <strong>BookTok tip:</strong> Open your 3D Spines link and tap <strong>Shelf Tour</strong> to record a smooth 3D tour of your favorites and annotations.
+                                        <strong>BookTok tip:</strong> On your own shelf page, switch to 3D Spines and tap <strong>Shelf Tour</strong> to record a smooth vertical tour — your public link stays clean for visitors.
                                     </>
                                 ) : (
                                     <>
