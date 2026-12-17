@@ -139,7 +139,7 @@ export const BOOKCASE_THEMES: Record<BookcaseStyle, BookcaseThemeConfig> = {
     ledgeShadow: '0 12px 28px rgba(0, 0, 0, 0.7), 0 4px 10px rgba(0, 0, 0, 0.5)',
     plaqueBg: 'rgba(26, 20, 16, 0.92)',
     plaqueText: '#f3e7d1',
-    plaqueMuted: '#b89f7c',
+    plaqueMuted: '#cbb696',
     palette: [
       { bg: '#4a181e', bgDeep: '#2c0c10', text: '#f2dfba', accent: '#d5a858', font: 'serif' },
       { bg: '#1b3126', bgDeep: '#0f1f17', text: '#eee2c7', accent: '#cca052', font: 'serif' },
@@ -166,7 +166,7 @@ export const BOOKCASE_THEMES: Record<BookcaseStyle, BookcaseThemeConfig> = {
     ledgeShadow: '0 12px 28px rgba(7, 4, 18, 0.72), 0 4px 10px rgba(7, 4, 18, 0.55)',
     plaqueBg: 'rgba(23, 17, 42, 0.92)',
     plaqueText: '#f5ecff',
-    plaqueMuted: '#bfb0dc',
+    plaqueMuted: '#d0c2ea',
     palette: [
       { bg: '#2c1e4a', bgDeep: '#19102d', text: '#f6e7c6', accent: '#e8c474', font: 'serif' },
       { bg: '#5a1e3e', bgDeep: '#381026', text: '#fcecd9', accent: '#ecc77f', font: 'serif' },

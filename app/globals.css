@@ -126,7 +126,7 @@ select:focus-visible,
 }
 
 .spine-book[data-leaning="true"] {
-  transform: rotateZ(-6deg) translateX(7px);
+  transform: rotateZ(-5.5deg) translateX(13px);
 }
 
 .spine-book:hover,

@@ -214,7 +214,7 @@ function SpineBook({
         )}
 
         {/* Vertical spine title + subtle creator */}
-        <span className="spine-vertical-text flex min-h-0 flex-1 items-center justify-center gap-1.5 overflow-hidden py-1.5">
+        <span className="spine-vertical-text flex min-h-0 flex-1 items-center justify-center gap-1.5 overflow-hidden pt-1.5 pb-2.5">
           <span
             className={`max-h-full overflow-hidden text-ellipsis whitespace-nowrap leading-none tracking-wide ${
               swatch.font === 'serif' ? 'font-serif font-semibold' : 'font-sans font-bold'
@@ -227,7 +227,7 @@ function SpineBook({
           </span>
           {width >= 38 && displayCreator && (
             <span
-              className="hidden max-h-[38%] overflow-hidden text-ellipsis whitespace-nowrap opacity-70 sm:inline"
+              className="hidden max-h-[36%] overflow-hidden text-ellipsis whitespace-nowrap opacity-75 sm:inline"
               style={{ fontSize: '9px' }}
             >
               {displayCreator}
@@ -235,13 +235,13 @@ function SpineBook({
           )}
         </span>
 
-        {/* Bottom 5-star gold emblem or matching foil band / rib */}
-        <span aria-hidden="true" className="flex w-full flex-col items-center gap-1 px-0.5">
+        {/* Bottom 5-star foil emblem or matching foil band / rib */}
+        <span aria-hidden="true" className="flex w-full flex-col items-center gap-1 px-0.5 pt-0.5">
           {isFiveStar && (
             <span
               data-testid="five-star-foil"
               className="text-[10px] leading-none"
-              style={{ color: '#f5c542', textShadow: '0 0 6px rgba(245, 197, 66, 0.55)' }}
+              style={{ color: swatch.accent }}
               title="5-star favorite"
             >
               ★
@@ -386,8 +386,12 @@ function TourSpotlightCard({
             ) : null}
 
             {item.notes?.trim() && (
-              <blockquote className="mt-2 border-l-2 border-amber-500 pl-2.5 font-serif italic text-xs sm:text-sm text-gray-700 dark:text-gray-300 line-clamp-2">
-                &ldquo;{item.notes.trim()}&rdquo;
+              <blockquote
+                className={`mt-2 border-l-2 border-amber-500 pl-2.5 font-serif italic text-xs sm:text-sm text-gray-700 dark:text-gray-300 ${
+                  reelMode ? 'line-clamp-3' : 'line-clamp-2'
+                }`}
+              >
+                {item.notes.trim()}
               </blockquote>
             )}
           </div>
@@ -437,7 +441,7 @@ function TourSpotlightCard({
               title="Frame in a 9:16 portrait layout for TikTok & Reels screen recording"
               className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                 reelMode
-                  ? 'border-amber-500 bg-amber-500 text-white'
+                  ? 'border-amber-700 bg-amber-700 text-white'
                   : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
               }`}
             >
@@ -901,7 +905,7 @@ export function SpineBookshelf({
                 Hover a spine to pull it out · click to open details, notes, or player
               </span>
             )}
-            <span className="flex-shrink-0 font-medium opacity-70" style={{ color: theme.plaqueMuted }}>
+            <span className="flex-shrink-0 font-medium" style={{ color: theme.plaqueMuted }}>
               {visibleItems.length} {visibleItems.length === 1 ? 'volume' : 'volumes'}
             </span>
           </div>
