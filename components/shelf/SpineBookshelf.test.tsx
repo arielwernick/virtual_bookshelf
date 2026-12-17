@@ -178,19 +178,24 @@ describe('SpineBookshelf', () => {
       expect(screen.getAllByTestId('spine-item')).toHaveLength(3);
     });
 
-    it('supports keyboard tour navigation and Escape to stop when enableShelfTour is enabled', async () => {
-      renderComponent({ enableShelfTour: true });
+    it('toggles Portrait view and supports keyboard tour navigation when enableShelfTour is enabled', async () => {
+      renderComponent({ shelfName: 'My 2026 Reads', enableShelfTour: true });
 
       await userEvent.click(screen.getByRole('button', { name: /Shelf Tour/i }));
-      expect(screen.getByTestId('shelf-tour-card')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Portrait' }));
+
+      expect(screen.getByTestId('spine-bookshelf')).toHaveAttribute('data-portrait-mode', 'true');
+      expect(screen.getByText('My 2026 Reads')).toBeInTheDocument();
+      expect(screen.getByText('virtualbookshelf.app')).toBeInTheDocument();
 
       // ArrowRight steps to item 2
       fireEvent.keyDown(window, { key: 'ArrowRight' });
       expect(screen.getByText(/Shelf Tour · 2 \/ 3/)).toBeInTheDocument();
 
-      // Escape stops the tour
+      // Escape stops the tour and exits Portrait view
       fireEvent.keyDown(window, { key: 'Escape' });
       expect(screen.queryByTestId('shelf-tour-card')).not.toBeInTheDocument();
+      expect(screen.getByTestId('spine-bookshelf')).toHaveAttribute('data-portrait-mode', 'false');
     });
   });
 

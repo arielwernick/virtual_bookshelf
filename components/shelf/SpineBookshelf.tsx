@@ -21,6 +21,7 @@ const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffec
 const TOUR_INTERVAL_MS = 3200;
 const CLOSING_Z_DURATION_MS = 460;
 const MOBILE_SPINE_SCALE = 0.84;
+const PORTRAIT_SPINE_SCALE = 0.78;
 
 type SpineQuickFilter = 'all' | 'annotated' | 'five-star';
 
@@ -294,7 +295,9 @@ interface TourSpotlightCardProps {
   index: number;
   total: number;
   paused: boolean;
+  portraitMode: boolean;
   onTogglePause: () => void;
+  onTogglePortraitMode: () => void;
   onPrev: () => void;
   onNext: () => void;
   onStop: () => void;
@@ -306,7 +309,9 @@ function TourSpotlightCard({
   index,
   total,
   paused,
+  portraitMode,
   onTogglePause,
+  onTogglePortraitMode,
   onPrev,
   onNext,
   onStop,
@@ -329,7 +334,7 @@ function TourSpotlightCard({
         />
       )}
 
-      <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center">
+      <div className={`flex flex-col gap-3.5 ${portraitMode ? '' : 'sm:flex-row sm:items-center'}`}>
         <div className="flex items-start gap-3.5 min-w-0 flex-1">
           {/* Cover thumbnail */}
           <div className="relative h-24 w-16 sm:h-28 sm:w-20 flex-shrink-0 overflow-hidden rounded-md shadow-md bg-gray-100 dark:bg-gray-800">
@@ -374,7 +379,11 @@ function TourSpotlightCard({
             ) : null}
 
             {item.notes?.trim() && (
-              <blockquote className="mt-2 border-l-2 border-amber-500 pl-2.5 font-serif italic text-xs sm:text-sm text-gray-700 dark:text-gray-300 line-clamp-2">
+              <blockquote
+                className={`mt-2 border-l-2 border-amber-500 pl-2.5 font-serif italic text-xs sm:text-sm text-gray-700 dark:text-gray-300 ${
+                  portraitMode ? 'line-clamp-3' : 'line-clamp-2'
+                }`}
+              >
                 {item.notes.trim()}
               </blockquote>
             )}
@@ -382,7 +391,11 @@ function TourSpotlightCard({
         </div>
 
         {/* Tour controls */}
-        <div className="flex flex-wrap items-center justify-between gap-1.5 sm:flex-col sm:items-end">
+        <div
+          className={`flex flex-wrap items-center justify-between gap-1.5 ${
+            portraitMode ? '' : 'sm:flex-col sm:items-end'
+          }`}
+        >
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -414,6 +427,22 @@ function TourSpotlightCard({
             </button>
           </div>
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onTogglePortraitMode}
+              aria-pressed={portraitMode}
+              title="Frame shelf in a centered portrait view"
+              className={`hidden sm:inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors ${
+                portraitMode
+                  ? 'border-amber-700 bg-amber-700 text-white'
+                  : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
+              }`}
+            >
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="7" y="3" width="10" height="18" rx="2" strokeWidth={2} />
+              </svg>
+              <span>Portrait</span>
+            </button>
             <button
               type="button"
               onClick={() => onOpenModal(item)}
@@ -460,6 +489,7 @@ export function SpineBookshelf({
   onItemClick,
   style: controlledStyle,
   onStyleChange,
+  shelfName,
   showControls = true,
   enableShelfTour = false,
 }: SpineBookshelfProps) {
@@ -503,6 +533,7 @@ export function SpineBookshelf({
   const [tourActive, setTourActive] = useState(false);
   const [tourPaused, setTourPaused] = useState(false);
   const [tourIndex, setTourIndex] = useState(0);
+  const [portraitMode, setPortraitMode] = useState(false);
 
   const scheduleClosingLayer = (id: string) => {
     if (closingTimerRef.current) clearTimeout(closingTimerRef.current);
@@ -530,6 +561,7 @@ export function SpineBookshelf({
   const safeTourIndex = visibleItems.length > 0 ? tourIndex % visibleItems.length : 0;
   const activeTourItem =
     enableShelfTour && tourActive && visibleItems.length > 0 ? visibleItems[safeTourIndex] : null;
+  const effectivePortraitMode = enableShelfTour && tourActive && portraitMode;
   const pulledItem = !activeTourItem && pulledItemId
     ? visibleItems.find((i) => i.id === pulledItemId) ?? null
     : null;
@@ -560,7 +592,7 @@ export function SpineBookshelf({
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [effectivePortraitMode]);
 
   // Auto-advance Shelf Tour timer
   useEffect(() => {
@@ -587,21 +619,27 @@ export function SpineBookshelf({
       } else if (e.key === 'Escape') {
         setTourActive(false);
         setTourPaused(false);
+        setPortraitMode(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [enableShelfTour, tourActive, visibleItems.length]);
 
-  const effectiveCompact = layout.isMobile;
+  const effectiveWidth = effectivePortraitMode ? Math.min(layout.width, 370) : layout.width;
+  const effectiveCompact = effectivePortraitMode || layout.isMobile;
   const rows = useMemo(
-    () => packSpineRows(visibleItems, layout.width, activeStyle, effectiveCompact),
-    [visibleItems, layout.width, activeStyle, effectiveCompact],
+    () => packSpineRows(visibleItems, effectiveWidth, activeStyle, effectiveCompact),
+    [visibleItems, effectiveWidth, activeStyle, effectiveCompact],
   );
 
   // Inner row width used to clamp opened 3D covers cleanly inside the cabinet
-  const rowInnerWidth = Math.max(180, layout.width - (effectiveCompact ? 56 : 88));
-  const scale = layout.isMobile ? MOBILE_SPINE_SCALE : 1;
+  const rowInnerWidth = Math.max(180, effectiveWidth - (effectiveCompact ? 56 : 88));
+  const scale = effectivePortraitMode
+    ? PORTRAIT_SPINE_SCALE
+    : layout.isMobile
+      ? MOBILE_SPINE_SCALE
+      : 1;
   const previewItem = activeTourItem ?? pulledItem ?? hoveredItem;
 
   const handleQuickFilterToggle = (next: Exclude<SpineQuickFilter, 'all'>) => {
@@ -615,6 +653,7 @@ export function SpineBookshelf({
     if (tourActive) {
       setTourActive(false);
       setTourPaused(false);
+      setPortraitMode(false);
     } else if (visibleItems.length > 0) {
       setTourIndex(0);
       setTourPaused(false);
@@ -655,7 +694,11 @@ export function SpineBookshelf({
   }
 
   return (
-    <div data-testid="spine-bookshelf" data-bookcase-style={activeStyle}>
+    <div
+      data-testid="spine-bookshelf"
+      data-bookcase-style={activeStyle}
+      data-portrait-mode={effectivePortraitMode ? 'true' : 'false'}
+    >
       {/* Aesthetic, Quick Filter & BookTok Shelf Tour Toolbar */}
       {showControls && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
@@ -762,7 +805,20 @@ export function SpineBookshelf({
         </div>
       )}
 
-      <div ref={stageRef}>
+      <div
+        ref={stageRef}
+        className={
+          effectivePortraitMode
+            ? 'mx-auto max-w-[396px] rounded-[28px] border border-gray-200 dark:border-gray-800 bg-gradient-to-b from-amber-50/70 via-white to-amber-50/40 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900 p-3.5 shadow-2xl transition-all'
+            : ''
+        }
+      >
+        {effectivePortraitMode && shelfName && (
+          <p className="mb-2.5 truncate px-1 text-xs font-semibold tracking-tight text-gray-800 dark:text-gray-200">
+            {shelfName}
+          </p>
+        )}
+
         {/* Cinematic BookTok Shelf Tour Spotlight Card (editor/owner only) */}
         {activeTourItem && (
           <TourSpotlightCard
@@ -771,7 +827,9 @@ export function SpineBookshelf({
             index={safeTourIndex}
             total={visibleItems.length}
             paused={tourPaused}
+            portraitMode={effectivePortraitMode}
             onTogglePause={() => setTourPaused((p) => !p)}
+            onTogglePortraitMode={() => setPortraitMode((p) => !p)}
             onPrev={() => {
               setTourPaused(true);
               setTourIndex((prev) => (prev - 1 + visibleItems.length) % visibleItems.length);
@@ -783,6 +841,7 @@ export function SpineBookshelf({
             onStop={() => {
               setTourActive(false);
               setTourPaused(false);
+              setPortraitMode(false);
             }}
             onOpenModal={(item) => onItemClick?.(item)}
           />
@@ -935,7 +994,7 @@ export function SpineBookshelf({
                       {'★'.repeat(previewItem.rating)}
                     </span>
                   ) : null}
-                  {previewItem.notes?.trim() && (
+                  {previewItem.notes?.trim() && !effectivePortraitMode && (
                     <span className="hidden truncate font-serif italic opacity-85 lg:inline">
                       {previewItem.notes.trim()}
                     </span>
@@ -972,6 +1031,12 @@ export function SpineBookshelf({
             )}
           </div>
         </div>
+
+        {effectivePortraitMode && (
+          <p className="mt-2.5 text-center text-[11px] font-medium tracking-wide text-gray-400 dark:text-gray-500">
+            virtualbookshelf.app
+          </p>
+        )}
       </div>
     </div>
   );
