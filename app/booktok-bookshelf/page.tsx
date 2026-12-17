@@ -168,6 +168,74 @@ export default function BooktokBookshelfPage() {
           </div>
         </section>
 
+        {/* Seasonal BookTok Guides & Live Examples */}
+        <section aria-labelledby="booktok-guides-heading" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+          <div className="text-center mb-8">
+            <h2 id="booktok-guides-heading" className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 tracking-tight">
+              Step-by-step BookTok guides
+            </h2>
+            <p className="mt-2 text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+              Start with our year-end wrap-up and TBR guides — each includes a live shelf you can explore in 3D Spines.
+            </p>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-2">
+            <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white/75 dark:bg-gray-900/60 p-6 shadow-xs flex flex-col justify-between">
+              <div>
+                <h3 className="font-semibold text-gray-900 dark:text-gray-100 text-lg">
+                  <Link href="/guides/how-to-make-a-reading-wrap-up" className="hover:underline">
+                    How to make a reading wrap-up of your year
+                  </Link>
+                </h3>
+                <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                  Pick your 5–10 standout reads, hand out one-line awards (&ldquo;most tears&rdquo;, &ldquo;stayed up latest&rdquo;), add your reading soundtrack, and share one link.
+                </p>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-4 text-sm font-medium">
+                <Link
+                  href="/guides/how-to-make-a-reading-wrap-up"
+                  className="text-gray-900 dark:text-gray-100 hover:underline"
+                >
+                  Read guide →
+                </Link>
+                <Link
+                  href="/s/2026-reading-wrap-up-XMeWE7tB?view=spines&style=dark-academia"
+                  className="text-amber-800 dark:text-amber-300 hover:underline"
+                >
+                  See 2026 Wrap-Up in 3D Spines
+                </Link>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white/75 dark:bg-gray-900/60 p-6 shadow-xs flex flex-col justify-between">
+              <div>
+                <h3 className="font-semibold text-gray-900 dark:text-gray-100 text-lg">
+                  <Link href="/guides/how-to-make-a-tbr-list-you-will-actually-read" className="hover:underline">
+                    How to make a TBR list you&apos;ll actually read
+                  </Link>
+                </h3>
+                <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                  Build a focused 6–12 book TBR where every pick has a mood and a plan, then film a quick 9:16 shelf tour for your next post.
+                </p>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-4 text-sm font-medium">
+                <Link
+                  href="/guides/how-to-make-a-tbr-list-you-will-actually-read"
+                  className="text-gray-900 dark:text-gray-100 hover:underline"
+                >
+                  Read guide →
+                </Link>
+                <Link
+                  href="/s/2027-tbr-six-books-for-the-year-dMPwNReJ?view=spines"
+                  className="text-amber-800 dark:text-amber-300 hover:underline"
+                >
+                  See 2027 TBR in 3D Spines
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* FAQ */}
         <section aria-labelledby="faq-heading" className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
           <h2 id="faq-heading" className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 tracking-tight text-center mb-10">
