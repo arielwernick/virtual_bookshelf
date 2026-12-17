@@ -5,6 +5,7 @@ import type { Shelf } from '@/lib/types/shelf';
 import { createLogger } from '@/lib/utils/logger';
 import { redactItemForPublic } from '@/lib/shelf/publicShelf';
 import { revalidateSharedShelf } from '@/lib/utils/revalidateShelf';
+import { notifyIndexNowForShelfInBackground } from '@/lib/utils/indexNow';
 
 const logger = createLogger('ShelfById');
 type ShelfUpdateData = Partial<Pick<Shelf, 'name' | 'description' | 'is_public'>>;
@@ -165,6 +166,9 @@ export async function PATCH(
         const updatedShelf = await updateShelf(shelfId, updateData);
         // Pass both names: a rename moves the canonical slugged path
         revalidateSharedShelf(shelf.share_token, shelf.name, updatedShelf.name);
+        if (updatedShelf.is_public) {
+            void notifyIndexNowForShelfInBackground(updatedShelf);
+        }
 
         return NextResponse.json({
             success: true,

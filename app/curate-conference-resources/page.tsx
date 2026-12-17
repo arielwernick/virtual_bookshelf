@@ -11,7 +11,7 @@ const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.ap
 export const metadata: Metadata = {
   title: 'Share Conference Resources & Event Recaps',
   description:
-    'Turn your conference talk list into a shareable, visual resource shelf. Add speaker recordings, articles, and links — cover art and titles fill in automatically. One link to share with your community.',
+    'Turn conference talks, recordings, and articles into a visual resource shelf. Cover art and titles fill in automatically — share one link with attendees.',
   alternates: { canonical: '/curate-conference-resources' },
   openGraph: {
     title: 'Share Conference Resources as a Beautiful Shelf',
