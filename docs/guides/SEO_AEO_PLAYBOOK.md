@@ -53,6 +53,14 @@ All four surfaces—`app/sitemap.ts`, `app/llms.txt/route.ts`, `app/s/[shareToke
 - **Shelf twins (`lib/shelf/publicShelf.ts`):** Every public shelf exposes `/s/<slug>/shelf.md`, `/s/<slug>/shelf.json`, `/s/<slug>/feed.json`, and `/oembed`.
 - **Structured data:** Site-wide `Organization` JSON-LD (`app/layout.tsx`), `FAQPage` + `WebSite` on `/`, `FAQPage` + `BreadcrumbList` (+ `ItemList` on `/best-virtual-bookshelf-apps`) on landing pages, `CollectionPage`/`ItemList` on `/s/*`, and `VideoObject` on `/v/*`.
 
+### E. Push & Discovery Channels (Google vs. Bing / ChatGPT Search vs. Claude / Perplexity)
+
+| Engine / Crawler | Push / Submission Mechanism | Notes & Rules for Virtual Bookshelf |
+|---|---|---|
+| **Bing & ChatGPT Search** (`Bingbot`, `OAI-SearchBot`, `ChatGPT-User`) | **IndexNow** (instant push, PR #446) + Bing Webmaster Tools | ChatGPT Search relies heavily on Bing's index alongside `OAI-SearchBot`. Static ownership key lives at `public/4f8c2e9b71a64d30b5e18f2c6a9d3e74.txt`. Publishing or updating an indexable public shelf (`>= 3` items, `>= 2` notes) automatically pings IndexNow in production (`lib/utils/indexNow.ts`). For new guides/landing pages, run `npm run seo:indexnow` (or `npm run seo:indexnow -- /guides/<slug>`) after deploy. |
+| **Google Search** (`Googlebot`) | **`sitemap.xml` + strong internal links** (no IndexNow) | **Google does NOT support IndexNow.** Google retired its anonymous `/ping?sitemap=...` endpoint, and Google's **Indexing API** is officially restricted to `JobPosting` and `BroadcastEvent` (livestream) pages—do **not** use it for guides or shelves. Instead, rely on clean `sitemap.xml` `<lastmod>` dates + internal links (which re-indexed `/goodreads-alternative` in under 24h after PR #437). For urgent launches, manually click **Request Indexing** in GSC. Optional future upgrades: a lightweight `/feed.xml` RSS/Atom feed of newest guides & shelves (zero-config, polled frequently by Googlebot) or programmatic sitemap resubmission via the official **Google Search Console Sitemaps API** (requires a one-time Google Cloud service account). |
+| **Claude & Perplexity** (`Claude-SearchBot`, `Claude-User`, `PerplexityBot`, `Perplexity-User`) | **No webmaster portal** — discovered via upstream search + links | Both are explicitly allowed in `app/robots.ts`. They discover new pages through Google/Bing/Brave Search indexes, `sitemap.xml`, `/llms.txt`, and public social/community mentions (Reddit, X, Substack, newsletters). Ensure no Vercel/WAF bot challenge blocks `OAI-SearchBot`, `Claude-SearchBot`, or `Claude-User`. |
+
 ---
 
 ## 3. December 2026 Audit & Recovery Baseline
@@ -82,14 +90,17 @@ All four surfaces—`app/sitemap.ts`, `app/llms.txt/route.ts`, `app/s/[shareToke
 - `online bookshelf`: **pos 13.0** (up from pos 22.2)
 - `create a virtual bookshelf`: **pos 16.0** (up from pos 25.8)
 
-### Recovery Actions Completed (Dec 8–15, 2026)
+### Recovery Actions Completed (Dec 8–17, 2026)
 - [x] Removed broken HTML sitemap (`https://virtualbookshelf.app/`) in GSC
 - [x] Shipped `#426` (PR #432) — `noindex` on `/login` & `/signup`, `X-Robots-Tag: noindex` on `/api/og/*`
 - [x] Shipped `#427` (PR #433) — homepage title, description, and canonical for `virtual bookshelf` CTR
 - [x] Shipped `#388` (PR #438) — shared indexability bar (`>= 3` items & `>= 2` curator notes for shelves; note required for `/v/`) across `sitemap.xml`, `/llms.txt`, and page metadata
 - [x] Shipped `#425` (PR #437) — minimal `Compare` footer link, inline `/` FAQ links, `/guides` hub list, and 1-line `Also see:` strip
-- [x] Resubmitted `https://virtualbookshelf.app/sitemap.xml` in GSC (`Success`, `91` discovered pages, Dec 14)
-- [x] Started fresh GSC validation on *"Crawled – currently not indexed"* (`Validation started`, 17 pending, Dec 14)
+- [x] Resubmitted `https://virtualbookshelf.app/sitemap.xml` in GSC (`Success`, `91` → `96` discovered pages by Dec 16) and started fresh validation on *"Crawled – currently not indexed"* (`Validation started`, 17 pending, Dec 14)
+- [x] **Early recovery verified (Dec 16):** `/goodreads-alternative` re-indexed on Dec 15 (within 24h of PR #437 via `/` → `/books-and-podcasts` → `/goodreads-alternative`); `/` recrawled Dec 16; Last 28d climbed to **72 clicks / 1,600 impr / 4.5% CTR / pos 8.7** (`virtual bookshelf` at **pos 6.3**, `create a virtual bookshelf` at **pos 13.9**)
+- [x] Shipped `#429` (PR #440, `/guides/how-to-create-a-virtual-bookshelf`) and `#442` (PR #443, BookTok guides `/guides/how-to-make-a-reading-wrap-up` & `/guides/how-to-make-a-tbr-list-you-will-actually-read` with annotated example shelves)
+- [x] Resubmitted `sitemap.xml` (`98` URLs) and 10 key URLs in Bing Webmaster Tools (Dec 17)
+- [x] Shipped IndexNow (PR #446) + trimmed `/curate-conference-resources` meta description (196 → 153 chars) and pushed all **98** sitemap URLs to `https://api.indexnow.org/indexnow` (`HTTP 202 Accepted`, Dec 17)
 
 ---
 
@@ -105,10 +116,10 @@ Moving `virtual bookshelf` from **pos 6.8 → Top 3** jumps expected CTR from ~4
 - **Brand Entity Signals (#423):** Add official profiles (e.g., YouTube channel once live) to `Organization.sameAs` in `app/layout.tsx`.
 
 ### 2. High-Intent Content Roadmap (Open `seo` Issues)
-- **#429 — Guide: *How to Create a Virtual Bookshelf Online*** — Targets `create a virtual bookshelf` (already pos 16 with no dedicated page) and `how to create a virtual bookshelf`.
 - **#389 — Link curated shelves from guides, SEO pages, and shelf footers** — Passes internal link equity to flagship annotated shelves and connects shelf pages back to `/guides` and `/best-virtual-bookshelf-apps`.
 - **#428 — Fix bare-token `/s/<token>` returning HTTP 200 instead of 308** — Eliminates the remaining duplicate canonical issue in GSC.
 - **#430 — Platform-specific embed guides (Notion, Substack, personal websites)** — Expands our highest-CTR angle (`/embed-anywhere`) into lower-competition, high-converting long-tail searches.
+- *(Completed Dec 16: `#429` How to Create a Virtual Bookshelf guide, `#442` BookTok wrap-up & TBR guides, and PR #446 IndexNow support.)*
 
 ### 3. Annotated Public Shelves (Long-Tail SEO + AEO Flywheel)
 Because `#388` gates indexing on **`>= 3` items and `>= 2` curator notes**, every thoughtfully annotated shelf on a specific topic (e.g., *"Best AI Engineering Books 2026"*, *"System Design Reading List"*, *"Podcasts Like Acquired"*) automatically enters `sitemap.xml` and `/llms.txt` without manual curation—building a durable long-tail footprint across both Google and AI assistants.
@@ -126,6 +137,7 @@ Before merging a PR that adds or modifies a public route:
   - New guide (`content/guides/*.md`) → automatically picked up by `/guides`, `sitemap.ts`, and `/llms.txt`; include a direct answer at the top, a live example shelf with a plain `<a href="/s/...">` link, and links to relevant landing pages.
 - [ ] **Structured Data:** Add `breadcrumbJsonLd` and `faqPageJsonLd` where appropriate; keep JSON-LD strings plain text (no raw JSX/HTML).
 - [ ] **Verification:** Run `npm run verify` and check initial SSR HTML on the Vercel preview (`view-source:` or `curl`) to confirm plain `<a href>` links, canonical, and meta tags render server-side.
+- [ ] **Post-Deploy Push:** Once deployed to production, run `npm run seo:indexnow -- /<new-path>` (or `npm run seo:indexnow`) to push immediately to Bing / ChatGPT Search; for time-sensitive launches, optionally click **Request Indexing** in Google Search Console.
 
 ---
 
