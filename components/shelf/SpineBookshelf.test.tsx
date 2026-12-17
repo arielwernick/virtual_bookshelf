@@ -125,10 +125,9 @@ describe('SpineBookshelf', () => {
       }
     });
 
-    it('hides editor-only Shelf Tour and 9:16 Reel controls by default for public shelves', () => {
+    it('hides editor-only Shelf Tour controls by default for public shelves', () => {
       renderComponent();
       expect(screen.queryByRole('button', { name: /Shelf Tour/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /9:16 Reel/i })).not.toBeInTheDocument();
       expect(screen.queryByTestId('shelf-tour-card')).not.toBeInTheDocument();
     });
 
@@ -179,24 +178,19 @@ describe('SpineBookshelf', () => {
       expect(screen.getAllByTestId('spine-item')).toHaveLength(3);
     });
 
-    it('toggles 9:16 Reel recording frame and supports keyboard tour navigation when enableShelfTour is enabled', async () => {
-      renderComponent({ shelfName: 'My 2026 Reads', enableShelfTour: true });
+    it('supports keyboard tour navigation and Escape to stop when enableShelfTour is enabled', async () => {
+      renderComponent({ enableShelfTour: true });
 
       await userEvent.click(screen.getByRole('button', { name: /Shelf Tour/i }));
-      await userEvent.click(screen.getByRole('button', { name: /9:16 Reel/i }));
-
-      expect(screen.getByTestId('spine-bookshelf')).toHaveAttribute('data-reel-mode', 'true');
-      expect(screen.getByText('My 2026 Reads')).toBeInTheDocument();
-      expect(screen.getByText('virtualbookshelf.app')).toBeInTheDocument();
+      expect(screen.getByTestId('shelf-tour-card')).toBeInTheDocument();
 
       // ArrowRight steps to item 2
       fireEvent.keyDown(window, { key: 'ArrowRight' });
       expect(screen.getByText(/Shelf Tour · 2 \/ 3/)).toBeInTheDocument();
 
-      // Escape stops the tour and exits 9:16 Reel mode
+      // Escape stops the tour
       fireEvent.keyDown(window, { key: 'Escape' });
       expect(screen.queryByTestId('shelf-tour-card')).not.toBeInTheDocument();
-      expect(screen.getByTestId('spine-bookshelf')).toHaveAttribute('data-reel-mode', 'false');
     });
   });
 

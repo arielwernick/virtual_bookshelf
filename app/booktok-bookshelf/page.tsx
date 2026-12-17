@@ -218,7 +218,7 @@ export default function BooktokBookshelfPage() {
                   </Link>
                 </h3>
                 <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-                  Build a focused 6–12 book TBR where every pick has a mood and a plan, then film a quick 9:16 shelf tour for your next post.
+                  Build a focused 6–12 book TBR where every pick has a mood and a plan, then film a quick shelf tour for your next post.
                 </p>
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-4 text-sm font-medium">

@@ -97,7 +97,7 @@ interface ShelfGridProps {
   theme?: ShelfTheme;
   initialView?: ShelfViewMode;
   initialBookcaseStyle?: BookcaseStyle;
-  /** Enable owner/editor-only Shelf Tour & 9:16 Reel tools (never set on public/embed views). */
+  /** Enable owner/editor-only Shelf Tour tools (never set on public/embed views). */
   enableShelfTour?: boolean;
 }
 

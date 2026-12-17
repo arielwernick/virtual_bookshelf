@@ -14,7 +14,7 @@ function olCover(isbn: string): string {
 /**
  * Curated static showcase shelf so visitors on /booktok-bookshelf can
  * immediately pull real book covers off the 3D bookcase, switch aesthetics,
- * filter to 5-star or annotated books, and test 9:16 Shelf Tour mode with
+ * filter to 5-star or annotated books, and test Shelf Tour mode with
  * zero database or auth dependency.
  */
 const BOOKTOK_SHOWCASE_ITEMS: Item[] = [

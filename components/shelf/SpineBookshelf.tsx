@@ -21,7 +21,6 @@ const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffec
 const TOUR_INTERVAL_MS = 3200;
 const CLOSING_Z_DURATION_MS = 460;
 const MOBILE_SPINE_SCALE = 0.84;
-const REEL_SPINE_SCALE = 0.78;
 
 type SpineQuickFilter = 'all' | 'annotated' | 'five-star';
 
@@ -295,8 +294,6 @@ interface TourSpotlightCardProps {
   index: number;
   total: number;
   paused: boolean;
-  reelMode: boolean;
-  onToggleReelMode: () => void;
   onTogglePause: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -309,8 +306,6 @@ function TourSpotlightCard({
   index,
   total,
   paused,
-  reelMode,
-  onToggleReelMode,
   onTogglePause,
   onPrev,
   onNext,
@@ -334,7 +329,7 @@ function TourSpotlightCard({
         />
       )}
 
-      <div className={`flex gap-3.5 ${reelMode ? 'flex-col' : 'flex-col sm:flex-row sm:items-center'}`}>
+      <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center">
         <div className="flex items-start gap-3.5 min-w-0 flex-1">
           {/* Cover thumbnail */}
           <div className="relative h-24 w-16 sm:h-28 sm:w-20 flex-shrink-0 overflow-hidden rounded-md shadow-md bg-gray-100 dark:bg-gray-800">
@@ -379,11 +374,7 @@ function TourSpotlightCard({
             ) : null}
 
             {item.notes?.trim() && (
-              <blockquote
-                className={`mt-2 border-l-2 border-amber-500 pl-2.5 font-serif italic text-xs sm:text-sm text-gray-700 dark:text-gray-300 ${
-                  reelMode ? 'line-clamp-3' : 'line-clamp-2'
-                }`}
-              >
+              <blockquote className="mt-2 border-l-2 border-amber-500 pl-2.5 font-serif italic text-xs sm:text-sm text-gray-700 dark:text-gray-300 line-clamp-2">
                 {item.notes.trim()}
               </blockquote>
             )}
@@ -391,11 +382,7 @@ function TourSpotlightCard({
         </div>
 
         {/* Tour controls */}
-        <div
-          className={`flex flex-wrap items-center gap-1.5 ${
-            reelMode ? 'justify-between border-t border-gray-100 dark:border-gray-800 pt-2.5' : 'justify-between sm:flex-col sm:items-end'
-          }`}
-        >
+        <div className="flex flex-wrap items-center justify-between gap-1.5 sm:flex-col sm:items-end">
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -427,20 +414,6 @@ function TourSpotlightCard({
             </button>
           </div>
           <div className="flex items-center gap-1.5">
-            {/* Hidden on phones (< sm) since a phone screen is already 9:16 */}
-            <button
-              type="button"
-              onClick={onToggleReelMode}
-              aria-pressed={reelMode}
-              title="Frame in a 9:16 portrait layout for TikTok & Reels screen recording"
-              className={`hidden sm:inline-flex rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
-                reelMode
-                  ? 'border-amber-700 bg-amber-700 text-white'
-                  : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-              }`}
-            >
-              9:16 Reel
-            </button>
             <button
               type="button"
               onClick={() => onOpenModal(item)}
@@ -471,13 +444,13 @@ export interface SpineBookshelfProps {
   onItemClick?: (item: Item) => void;
   style?: BookcaseStyle;
   onStyleChange?: (style: BookcaseStyle) => void;
-  /** Optional shelf title shown in the 9:16 BookTok Reel Frame header. */
+  /** Optional shelf title metadata. */
   shelfName?: string;
   /** Show aesthetic theme picker and quick filters. */
   showControls?: boolean;
   /**
-   * Enable editor/creator Shelf Tour, 9:16 Reel frame, and Inspect spotlight.
-   * Defaults to false so creator recording tools never bleed onto public /s/ or /embed/ shelves.
+   * Enable editor/creator Shelf Tour and Inspect spotlight.
+   * Defaults to false so creator tools never bleed onto public /s/ or /embed/ shelves.
    */
   enableShelfTour?: boolean;
 }
@@ -487,7 +460,6 @@ export function SpineBookshelf({
   onItemClick,
   style: controlledStyle,
   onStyleChange,
-  shelfName,
   showControls = true,
   enableShelfTour = false,
 }: SpineBookshelfProps) {
@@ -523,7 +495,7 @@ export function SpineBookshelf({
     return items;
   }, [items, effectiveQuickFilter]);
 
-  // Hover, touch pull-out, closing z-index, Shelf Tour & 9:16 Reel Frame state
+  // Hover, touch pull-out, closing z-index & Shelf Tour state
   const [hoveredItem, setHoveredItem] = useState<Item | null>(null);
   const [pulledItemId, setPulledItemId] = useState<string | null>(null);
   const [closingItemId, setClosingItemId] = useState<string | null>(null);
@@ -531,7 +503,6 @@ export function SpineBookshelf({
   const [tourActive, setTourActive] = useState(false);
   const [tourPaused, setTourPaused] = useState(false);
   const [tourIndex, setTourIndex] = useState(0);
-  const [reelMode, setReelMode] = useState(false);
 
   const scheduleClosingLayer = (id: string) => {
     if (closingTimerRef.current) clearTimeout(closingTimerRef.current);
@@ -559,7 +530,6 @@ export function SpineBookshelf({
   const safeTourIndex = visibleItems.length > 0 ? tourIndex % visibleItems.length : 0;
   const activeTourItem =
     enableShelfTour && tourActive && visibleItems.length > 0 ? visibleItems[safeTourIndex] : null;
-  const effectiveReelMode = enableShelfTour && tourActive && reelMode;
   const pulledItem = !activeTourItem && pulledItemId
     ? visibleItems.find((i) => i.id === pulledItemId) ?? null
     : null;
@@ -590,7 +560,7 @@ export function SpineBookshelf({
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [effectiveReelMode]);
+  }, []);
 
   // Auto-advance Shelf Tour timer
   useEffect(() => {
@@ -617,23 +587,21 @@ export function SpineBookshelf({
       } else if (e.key === 'Escape') {
         setTourActive(false);
         setTourPaused(false);
-        setReelMode(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [enableShelfTour, tourActive, visibleItems.length]);
 
-  const effectiveWidth = effectiveReelMode ? Math.min(layout.width, 370) : layout.width;
-  const effectiveCompact = effectiveReelMode || layout.isMobile;
+  const effectiveCompact = layout.isMobile;
   const rows = useMemo(
-    () => packSpineRows(visibleItems, effectiveWidth, activeStyle, effectiveCompact),
-    [visibleItems, effectiveWidth, activeStyle, effectiveCompact],
+    () => packSpineRows(visibleItems, layout.width, activeStyle, effectiveCompact),
+    [visibleItems, layout.width, activeStyle, effectiveCompact],
   );
 
   // Inner row width used to clamp opened 3D covers cleanly inside the cabinet
-  const rowInnerWidth = Math.max(180, effectiveWidth - (effectiveCompact ? 56 : 88));
-  const scale = effectiveReelMode ? REEL_SPINE_SCALE : layout.isMobile ? MOBILE_SPINE_SCALE : 1;
+  const rowInnerWidth = Math.max(180, layout.width - (effectiveCompact ? 56 : 88));
+  const scale = layout.isMobile ? MOBILE_SPINE_SCALE : 1;
   const previewItem = activeTourItem ?? pulledItem ?? hoveredItem;
 
   const handleQuickFilterToggle = (next: Exclude<SpineQuickFilter, 'all'>) => {
@@ -647,7 +615,6 @@ export function SpineBookshelf({
     if (tourActive) {
       setTourActive(false);
       setTourPaused(false);
-      setReelMode(false);
     } else if (visibleItems.length > 0) {
       setTourIndex(0);
       setTourPaused(false);
@@ -688,7 +655,7 @@ export function SpineBookshelf({
   }
 
   return (
-    <div data-testid="spine-bookshelf" data-bookcase-style={activeStyle} data-reel-mode={effectiveReelMode ? 'true' : 'false'}>
+    <div data-testid="spine-bookshelf" data-bookcase-style={activeStyle}>
       {/* Aesthetic, Quick Filter & BookTok Shelf Tour Toolbar */}
       {showControls && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
@@ -795,26 +762,7 @@ export function SpineBookshelf({
         </div>
       )}
 
-      {/* Stage wrapper — locks into a sleek 9:16 portrait Reel studio frame when reelMode is active */}
-      <div
-        ref={stageRef}
-        className={
-          effectiveReelMode
-            ? 'mx-auto max-w-[396px] rounded-[28px] border border-gray-200 dark:border-gray-700 bg-gradient-to-b from-gray-100 to-gray-200/80 dark:from-gray-900 dark:to-gray-950 p-3.5 shadow-2xl transition-all'
-            : 'transition-all'
-        }
-      >
-        {effectiveReelMode && (
-          <div className="mb-3 flex items-center justify-between px-1">
-            <span className="truncate text-sm font-bold text-gray-900 dark:text-gray-100">
-              {shelfName || 'My 3D Bookshelf'}
-            </span>
-            <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-              9:16 Reel
-            </span>
-          </div>
-        )}
-
+      <div ref={stageRef}>
         {/* Cinematic BookTok Shelf Tour Spotlight Card (editor/owner only) */}
         {activeTourItem && (
           <TourSpotlightCard
@@ -823,8 +771,6 @@ export function SpineBookshelf({
             index={safeTourIndex}
             total={visibleItems.length}
             paused={tourPaused}
-            reelMode={effectiveReelMode}
-            onToggleReelMode={() => setReelMode((r) => !r)}
             onTogglePause={() => setTourPaused((p) => !p)}
             onPrev={() => {
               setTourPaused(true);
@@ -837,7 +783,6 @@ export function SpineBookshelf({
             onStop={() => {
               setTourActive(false);
               setTourPaused(false);
-              setReelMode(false);
             }}
             onOpenModal={(item) => onItemClick?.(item)}
           />
@@ -990,7 +935,7 @@ export function SpineBookshelf({
                       {'★'.repeat(previewItem.rating)}
                     </span>
                   ) : null}
-                  {previewItem.notes?.trim() && !effectiveReelMode && (
+                  {previewItem.notes?.trim() && (
                     <span className="hidden truncate font-serif italic opacity-85 lg:inline">
                       {previewItem.notes.trim()}
                     </span>
@@ -1027,13 +972,6 @@ export function SpineBookshelf({
             )}
           </div>
         </div>
-
-        {/* Subtle watermark inside 9:16 Reel Frame for organic BookTok discovery */}
-        {effectiveReelMode && (
-          <p className="mt-2.5 text-center text-[11px] font-medium tracking-wide text-gray-500 dark:text-gray-400">
-            virtualbookshelf.app
-          </p>
-        )}
       </div>
     </div>
   );
