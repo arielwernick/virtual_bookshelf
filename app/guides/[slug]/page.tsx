@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GuideFooter } from '@/components/guides/GuideFooter';
+import { DemoVideo } from '@/components/ui/DemoVideo';
 import { notFound } from 'next/navigation';
 import Markdown, { type Components } from 'react-markdown';
 import { getAllGuides, getGuide } from '@/lib/utils/guides';
-import { breadcrumbJsonLd, faqPageJsonLd } from '@/lib/utils/landingSchema';
+import { articleJsonLd, breadcrumbJsonLd, faqPageJsonLd } from '@/lib/utils/landingSchema';
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.app';
 
@@ -20,6 +21,16 @@ const markdownComponents: Components = {
   ul: ({ children }) => <ul className="mt-4 ml-5 list-disc space-y-3 text-gray-600 dark:text-gray-400 leading-relaxed">{children}</ul>,
   strong: ({ children }) => <strong className="font-semibold text-gray-900 dark:text-gray-100">{children}</strong>,
   a: ({ href, children }) => <a href={href} className="underline text-gray-900 dark:text-gray-100">{children}</a>,
+  blockquote: ({ children }) => (
+    <blockquote className="mt-4 rounded-r-lg border-l-4 border-gray-300 dark:border-gray-700 bg-white/60 dark:bg-gray-900/50 px-5 py-1 italic">
+      {children}
+    </blockquote>
+  ),
+  code: ({ children }) => (
+    <code className="rounded bg-gray-200/70 dark:bg-gray-800 px-1.5 py-0.5 font-mono text-sm text-gray-900 dark:text-gray-100 break-all">
+      {children}
+    </code>
+  ),
 };
 
 type PageProps = { params: Promise<{ slug: string }> };
@@ -44,9 +55,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: guide.question,
       description: guide.description,
       type: 'article',
+      modifiedTime: guide.updated.toISOString(),
       url: `${baseUrl}/guides/${guide.slug}`,
       siteName: 'Virtual Bookshelf',
-      images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: guide.question }],
+      images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: guide.question }],
+    },
+    // Without this, twitter:* falls back to the homepage text in app/layout.tsx
+    twitter: {
+      card: 'summary_large_image',
+      title: guide.question,
+      description: guide.description,
+      images: [`${baseUrl}/api/og/landing?v=2`],
     },
   };
 }
@@ -56,12 +75,21 @@ export default async function GuidePage({ params }: PageProps) {
   const guide = getGuide(slug);
   if (!guide) notFound();
 
+  const guideUrl = `${baseUrl}/guides/${guide.slug}`;
   const jsonLd = [
+    articleJsonLd({
+      headline: guide.question,
+      description: guide.description,
+      url: guideUrl,
+      image: `${baseUrl}/api/og/landing?v=2`,
+      dateModified: guide.updated,
+      publisherUrl: baseUrl,
+    }),
     ...(guide.faq.length > 0 ? [faqPageJsonLd(guide.faq)] : []),
     breadcrumbJsonLd([
       { name: 'Home', url: baseUrl },
       { name: 'Guides', url: `${baseUrl}/guides` },
-      { name: guide.question, url: `${baseUrl}/guides/${guide.slug}` },
+      { name: guide.question, url: guideUrl },
     ]),
   ];
 
@@ -81,7 +109,22 @@ export default async function GuidePage({ params }: PageProps) {
         </nav>
 
         <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 dark:text-gray-100 tracking-tight">{guide.question}</h1>
-        <p className="mt-6 text-lg sm:text-xl text-gray-700 dark:text-gray-300 leading-relaxed">{guide.answer}</p>
+        <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
+          Updated{' '}
+          <time dateTime={guide.updated.toISOString().slice(0, 10)}>
+            {guide.updated.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
+          </time>
+        </p>
+        <p className="mt-4 text-lg sm:text-xl text-gray-700 dark:text-gray-300 leading-relaxed">{guide.answer}</p>
+
+        {guide.demoVideo && (
+          <DemoVideo
+            src={guide.demoVideo.src}
+            poster={guide.demoVideo.poster}
+            caption={guide.demoVideo.caption}
+            ariaLabel={guide.demoVideo.ariaLabel ?? guide.question}
+          />
+        )}
 
         <Markdown components={markdownComponents}>{guide.body}</Markdown>
 

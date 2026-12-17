@@ -39,10 +39,10 @@ interface CoverPlaceholderProps {
 }
 
 export function CoverPlaceholder({ item, className = '', clearNoteMarker = false }: CoverPlaceholderProps) {
-  // Stocks show the ticker; episodes show the show's name, which is what
-  // their real artwork would show. Everything else is title + creator, like a
+  // Episodes show the show's name, which is what their real artwork would
+  // show. Everything else is title + creator, like a
   // book jacket.
-  const showCreatorOnly = (item.type === 'stock' || item.type === 'podcast_episode') && Boolean(item.creator);
+  const showCreatorOnly = item.type === 'podcast_episode' && Boolean(item.creator);
   const heading = showCreatorOnly ? item.creator : item.title;
   const byline = showCreatorOnly ? null : item.creator;
 

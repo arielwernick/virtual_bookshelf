@@ -112,6 +112,8 @@ export default function SignupClient() {
         // Better Auth requires a name. The form doesn't ask for one, and
         // display names stay private for now.
         name: '',
+        // Where the link in the confirm-your-email message lands.
+        callbackURL: '/dashboard',
       });
 
       if (signUpError) {
@@ -262,6 +264,12 @@ export default function SignupClient() {
             className="text-gray-900 dark:text-gray-100 font-medium hover:underline"
           >
             Sign in
+          </Link>
+        </p>
+
+        <p className="mt-4 text-center text-sm text-gray-500 dark:text-gray-400">
+          <Link href="/" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+            ← Back to home
           </Link>
         </p>
       </div>

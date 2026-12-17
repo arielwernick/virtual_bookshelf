@@ -72,7 +72,6 @@ describe('spineStyle utilities', () => {
       expect(computeSpineMetrics(createMockItem({ type: 'podcast' }), 'oak').silhouette).toBe('audio');
       expect(computeSpineMetrics(createMockItem({ type: 'podcast_episode' }), 'oak').silhouette).toBe('audio');
       expect(computeSpineMetrics(createMockItem({ type: 'video' }), 'oak').silhouette).toBe('video');
-      expect(computeSpineMetrics(createMockItem({ type: 'stock', creator: 'AAPL' }), 'oak').silhouette).toBe('plaque');
       expect(computeSpineMetrics(createMockItem({ type: 'link' }), 'oak').silhouette).toBe('zine');
     });
 

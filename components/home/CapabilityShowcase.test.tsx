@@ -20,11 +20,10 @@ describe('CapabilityShowcase', () => {
     });
   });
 
-  describe('Live stock capability', () => {
-    it('flags stocks with a Live indicator', () => {
+  describe('Edge Cases', () => {
+    it('does not offer stocks (#352)', () => {
       render(<CapabilityShowcase />);
-      expect(screen.getByText('Stocks')).toBeInTheDocument();
-      expect(screen.getByText('Live')).toBeInTheDocument();
+      expect(screen.queryByText('Stocks')).not.toBeInTheDocument();
     });
   });
 });

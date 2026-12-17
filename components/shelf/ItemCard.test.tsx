@@ -74,6 +74,13 @@ describe('ItemCard', () => {
       expect(screen.getByText('video')).toBeInTheDocument();
     });
 
+    it('labels podcast episodes "episode", never the raw type', () => {
+      renderWithProvider(<ItemCard item={createMockItem({ type: 'podcast_episode' })} />);
+
+      expect(screen.getByText('episode')).toBeInTheDocument();
+      expect(screen.queryByText('podcast_episode')).not.toBeInTheDocument();
+    });
+
     it('renders image when provided', () => {
       renderWithProvider(
         <ItemCard

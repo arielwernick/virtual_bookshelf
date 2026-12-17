@@ -5,7 +5,6 @@ import { ItemModal, stepItem } from './ItemModal';
 import { createMockItem } from '@/test/utils/mocks';
 import { Item } from '@/lib/types/shelf';
 
-vi.mock('@/components/shelf/StockDrawer', () => ({ StockDrawer: () => null }));
 
 const shelf: Item[] = [
   createMockItem({ id: 'a', title: 'Alpha', notes: 'A note on alpha' }),

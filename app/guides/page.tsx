@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GuideFooter } from '@/components/guides/GuideFooter';
+import { LANDING_PAGES } from '@/components/landing/RelatedLandingPages';
 import { getAllGuides } from '@/lib/utils/guides';
 import { breadcrumbJsonLd } from '@/lib/utils/landingSchema';
 
@@ -17,7 +18,14 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${baseUrl}/guides`,
     siteName: 'Virtual Bookshelf',
-    images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual Bookshelf guides' }],
+    images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: 'Virtual Bookshelf guides' }],
+  },
+  // Without this, twitter:* falls back to the homepage text in app/layout.tsx
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Virtual Bookshelf Guides',
+    description,
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
 };
 
@@ -58,6 +66,42 @@ export default function GuidesPage() {
             </li>
           ))}
         </ul>
+
+        <section
+          aria-labelledby="compare-explore-heading"
+          className="mt-12 pt-8 border-t border-gray-200 dark:border-gray-800"
+        >
+          <h2
+            id="compare-explore-heading"
+            className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"
+          >
+            Use cases &amp; comparisons
+          </h2>
+          <ul className="mt-4 grid gap-x-6 gap-y-2.5 sm:grid-cols-2 text-sm">
+            {LANDING_PAGES.map((page) => (
+              <li key={page.href}>
+                <Link
+                  href={page.href}
+                  className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 underline decoration-gray-300 dark:decoration-gray-700 underline-offset-4 hover:decoration-gray-500 transition-colors"
+                >
+                  {page.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="mt-14 text-center">
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 tracking-tight">
+            Ready to make your own?
+          </h2>
+          <Link
+            href="/signup"
+            className="mt-6 inline-block px-8 py-3.5 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-all font-medium text-lg shadow-md hover:shadow-lg"
+          >
+            Create your shelf — free
+          </Link>
+        </section>
       </main>
 
       <GuideFooter />

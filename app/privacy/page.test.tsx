@@ -17,9 +17,9 @@ describe('PrivacyPage', () => {
 
     it('shows a machine-readable last updated date', () => {
       renderComponent();
-      const date = screen.getByText('November 21, 2026');
+      const date = screen.getByText('December 2, 2026');
       expect(date.tagName).toBe('TIME');
-      expect(date).toHaveAttribute('datetime', '2026-11-21');
+      expect(date).toHaveAttribute('datetime', '2026-12-02');
       expect(date.parentElement).toHaveTextContent(/^Last updated:/);
     });
 
@@ -54,7 +54,7 @@ describe('PrivacyPage', () => {
       const section = screen
         .getByRole('heading', { name: 'Outside services that receive data' })
         .closest('section') as HTMLElement;
-      for (const name of ['Vercel', 'Neon', 'Upstash', 'Google', 'Cloudflare', 'Resend', 'Google Books', 'Spotify', 'YouTube', 'Microlink', 'Yahoo Finance']) {
+      for (const name of ['Vercel', 'Neon', 'Upstash', 'Google', 'Cloudflare', 'Resend', 'Google Books', 'Spotify', 'YouTube', 'Microlink']) {
         expect(within(section).getByText(name, { selector: 'strong' })).toBeInTheDocument();
       }
     });
@@ -76,13 +76,19 @@ describe('PrivacyPage', () => {
 
     it('has the legal links in the footer', () => {
       renderComponent();
-      const legal = screen.getByRole('navigation', { name: 'Legal' });
+      const legal = screen.getByRole('navigation', { name: 'Footer' });
       expect(within(legal).getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
       expect(within(legal).getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms');
     });
   });
 
   describe('Edge Cases', () => {
+    it('lists the account emails the site sends and promises nothing else (#268)', () => {
+      renderComponent();
+      expect(screen.getByText(/one welcome message when you sign up/)).toBeInTheDocument();
+      expect(screen.getByText(/a password reset link when you ask for one/)).toBeInTheDocument();
+      expect(screen.queryByText(/do not send you email yet/)).not.toBeInTheDocument();
+    });
     it('has no placeholders left', () => {
       renderComponent();
       expect(screen.queryAllByTestId('legal-placeholder')).toHaveLength(0);

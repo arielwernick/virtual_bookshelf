@@ -228,7 +228,7 @@ export interface SpineMetrics {
   /** Tiny BookTok sticky annotation tab colors peeking from top (if item has notes) */
   annotationTabs: string[];
   /** Kind label for subtle media silhouette styling */
-  silhouette: 'book' | 'vinyl' | 'audio' | 'video' | 'plaque' | 'zine';
+  silhouette: 'book' | 'vinyl' | 'audio' | 'video' | 'zine';
 }
 
 const ANNOTATION_TAB_COLORS = [
@@ -250,8 +250,6 @@ function silhouetteForType(type: ItemType): SpineMetrics['silhouette'] {
       return 'audio';
     case 'video':
       return 'video';
-    case 'stock':
-      return 'plaque';
     default:
       return 'zine';
   }
@@ -304,12 +302,6 @@ export function computeSpineMetrics(
       width = 32 + Math.round((hWidth / 100) * 8); // 32..40px Criterion/VHS case
       height = 198 + Math.round((hHeight / 100) * 16); // 198..214px
       coverWidth = Math.round(height * 0.72);
-      break;
-    }
-    case 'plaque': {
-      width = 40 + Math.round((hWidth / 100) * 6); // 40..46px ticker plaque
-      height = 156 + Math.round((hHeight / 100) * 14); // 156..170px
-      coverWidth = Math.round(height * 0.9);
       break;
     }
     case 'zine': {

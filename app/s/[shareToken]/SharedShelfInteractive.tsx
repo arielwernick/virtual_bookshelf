@@ -2,6 +2,13 @@
 
 import { useState, useCallback, useSyncExternalStore, ReactNode } from 'react';
 import { ItemModal } from '@/components/shelf/ItemModal';
+import { ShelfGridStatic } from '@/components/shelf/ShelfGridStatic';
+import {
+  ShelfFilterTabs,
+  effectiveShelfFilter,
+  filterShelfItems,
+  type ShelfFilter,
+} from '@/components/shelf/ShelfFilterTabs';
 import { ShelfViewToggle } from '@/components/shelf/ShelfViewToggle';
 import { SpineBookshelf } from '@/components/shelf/SpineBookshelf';
 import { BookcaseStyle, Item, ShelfViewMode } from '@/lib/types/shelf';
@@ -60,6 +67,7 @@ function syncUrlViewParams(view: ShelfViewMode, style: BookcaseStyle) {
  * Handles:
  * - ItemModal state and display
  * - Click handling for static item cards (via event delegation)
+ * - Mixed-shelf type filtering (#370)
  * - Classic Covers vs Interactive 3D Spines (?view=spines&style=...) toggle
  *
  * The static content is rendered as children (from server component) so
@@ -67,6 +75,10 @@ function syncUrlViewParams(view: ShelfViewMode, style: BookcaseStyle) {
  */
 export function SharedShelfInteractive({ items, shelfName, children }: SharedShelfInteractiveProps) {
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
+  const [chosenFilter, setChosenFilter] = useState<ShelfFilter>('all');
+  const filter = effectiveShelfFilter(items, chosenFilter);
+  const filteredItems = filterShelfItems(items, filter);
+
   const search = useSyncExternalStore(
     subscribeLocationSearch,
     getClientSearch,
@@ -95,9 +107,12 @@ export function SharedShelfInteractive({ items, shelfName, children }: SharedShe
       const itemCard = (e.target as HTMLElement).closest('[data-item-id]');
       if (!itemCard) return;
 
-      // Video cards contain a real <a> to their /v/[videoId] watch page.
-      // Let modified clicks (cmd/ctrl/shift/alt) follow the link so users can
-      // open the watch page in a new tab; a plain click keeps the modal UX.
+      // Video cards contain a real <a> (next/link) to their /v/[videoId]
+      // watch page. Let modified clicks (cmd/ctrl/shift/alt) follow the link so
+      // users can open the watch page in a new tab; a plain click keeps the
+      // modal UX. This runs in the capture phase, before the Link's own click
+      // handler: Link skips navigation when the event is already
+      // defaultPrevented, so the modal opens instead of the click being lost.
       const isModifiedClick = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
       if (isModifiedClick && (e.target as HTMLElement).closest('a')) {
         return;
@@ -134,14 +149,20 @@ export function SharedShelfInteractive({ items, shelfName, children }: SharedShe
   return (
     <>
       {items.length > 0 && (
-        <div className="mb-5 flex items-center justify-end">
-          <ShelfViewToggle view={view} onChange={handleViewChange} />
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          {/* Filter tabs for mixed shelves (#370). */}
+          <div className="flex-1 min-w-0">
+            <ShelfFilterTabs items={items} selected={filter} onSelect={setChosenFilter} />
+          </div>
+          <div className="ml-auto self-start">
+            <ShelfViewToggle view={view} onChange={handleViewChange} />
+          </div>
         </div>
       )}
 
-      {view === 'spines' && items.length > 0 && (
+      {view === 'spines' && filteredItems.length > 0 && (
         <SpineBookshelf
-          items={items}
+          items={filteredItems}
           shelfName={shelfName}
           onItemClick={setSelectedItem}
           style={bookcaseStyle}
@@ -155,13 +176,13 @@ export function SharedShelfInteractive({ items, shelfName, children }: SharedShe
         intact for crawlers/AI and toggling back to Covers is instant.
       */}
       <div
-        onClick={handleClick}
+        onClickCapture={handleClick}
         onKeyDown={handleKeyDown}
-        className={view === 'spines' && items.length > 0 ? 'hidden' : 'cursor-pointer'}
+        className={view === 'spines' && filteredItems.length > 0 ? 'hidden' : 'cursor-pointer'}
         role="region"
         aria-label="Interactive shelf - click items for details"
       >
-        {children}
+        {filter === 'all' ? children : <ShelfGridStatic items={filteredItems} />}
       </div>
 
       {/* Item Modal - client-only interactive component */}

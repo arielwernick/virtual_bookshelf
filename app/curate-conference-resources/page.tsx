@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { CapabilityShowcase } from '@/components/home/CapabilityShowcase';
 import { LiveShelfExamples } from '@/components/landing/LiveShelfExamples';
 import { faqPageJsonLd, breadcrumbJsonLd, type FaqItem } from '@/lib/utils/landingSchema';
-import { LegalLinks } from '@/components/legal/LegalLinks';
+import { RelatedLandingPages } from '@/components/landing/RelatedLandingPages';
+import { SiteFooter } from '@/components/legal/SiteFooter';
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.app';
 
@@ -19,14 +20,14 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${baseUrl}/curate-conference-resources`,
     siteName: 'Virtual Bookshelf',
-    images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual Bookshelf — share conference resources' }],
+    images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: 'Virtual Bookshelf — share conference resources' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Share Conference Resources as a Beautiful Shelf',
     description:
       'Turn your conference recap into a visual resource shelf — recordings, articles, and links in one shareable page.',
-    images: [`${baseUrl}/api/og/landing`],
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
 };
 
@@ -254,18 +255,12 @@ export default function CurateConferenceResourcesPage() {
               </p>
             </div>
           </section>
+
+          <RelatedLandingPages currentPath="/curate-conference-resources" />
         </div>
       </main>
 
-      <footer className="border-t border-gray-200 dark:border-gray-800 bg-white/50 dark:bg-gray-900/50">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500 dark:text-gray-400">
-            <p>© {new Date().getFullYear()} Virtual Bookshelf</p>
-            <LegalLinks />
-            <Link href="/" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors font-medium">Back to home</Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

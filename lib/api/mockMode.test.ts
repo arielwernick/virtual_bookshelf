@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { isMockMode } from './mockMode';
 import { searchBooks } from './googleBooks';
-import { searchAlbums, searchPodcasts, getShowEpisodes, searchEpisodesInShow, searchMusic } from './spotify';
+import { searchAlbums, searchPodcasts, getShowEpisodes, searchEpisodesInShow, searchMusic, searchTracks } from './spotify';
 import { getVideoDetails } from './youtube';
 import { fetchLinkMetadata } from './linkMetadata';
 import { deriveItemIdentity } from '@/lib/utils/itemIdentity';
@@ -46,6 +46,7 @@ describe('outside-API clients in mock mode', () => {
 
   it('returns fixed albums and podcasts without a request', async () => {
     expect((await searchAlbums('x'))[0].type).toBe('music');
+    expect((await searchTracks('x'))[0].externalUrl).toMatch(/open\.spotify\.com\/track\//);
     expect((await searchPodcasts('x'))[0].type).toBe('podcast');
     expect((await searchMusic('x', 'podcast'))[0].type).toBe('podcast');
     expect(fetchMock).not.toHaveBeenCalled();
@@ -82,6 +83,7 @@ describe('outside-API clients in mock mode', () => {
   it('returns nothing for a query containing "nothing", so empty states can be tested', async () => {
     expect(await searchBooks('nothing here')).toEqual([]);
     expect(await searchAlbums('NOTHING')).toEqual([]);
+    expect(await searchTracks('NOTHING')).toEqual([]);
   });
 
   it('uses fixtures whose links carry real identifiers', async () => {

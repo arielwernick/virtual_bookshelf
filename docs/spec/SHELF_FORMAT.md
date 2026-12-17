@@ -62,11 +62,11 @@ lists the Markdown form of every public shelf.
 | Field | Meaning |
 | --- | --- |
 | `items[].position` | 1-based order chosen by the owner |
-| `items[].type` | `book`, `podcast`, `podcast_episode`, `music`, `video`, `link` or `stock` |
-| `items[].creator` | Author, artist, show or channel. For `stock` it is the ticker |
+| `items[].type` | `book`, `podcast`, `podcast_episode`, `music`, `video` or `link` |
+| `items[].creator` | Author, artist, show or channel |
 | `items[].note` | The curator's own words about the item, or `null` |
 | `items[].rating` | 1 to 5, or `null` |
-| `items[].identifier` | Which catalogue and which id, or `null`. Sources: `google_books`, `open_library`, `goodreads`, `amazon`, `spotify` (`<kind>:<id>`), `apple_podcasts`, `youtube`, `ticker` |
+| `items[].identifier` | Which catalogue and which id, or `null`. Sources: `google_books`, `open_library`, `goodreads`, `amazon`, `spotify` (`<kind>:<id>`), `apple_podcasts`, `youtube` |
 | `items[].added_at` | When the item was added to the shelf, not when the work was made |
 
 ## shelf.md
@@ -85,6 +85,6 @@ and `content_text` holds the title, creator and note.
 
 A `CollectionPage` whose `mainEntity` is an ordered `ItemList`. Item types are
 `Book`, `PodcastSeries`, `PodcastEpisode`, `MusicAlbum`, `MusicRecording`,
-`CreativeWork` (videos), `WebPage` (links) and `Corporation` (stocks). A note
+`CreativeWork` (videos) and `WebPage` (links). A note
 or rating is a `Review` with no author. An item with a known identifier
 carries `sameAs`, the canonical address of the work. See `lib/utils/schemaMarkup.ts`.

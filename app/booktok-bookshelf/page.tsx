@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BooktokSpineDemo } from '@/components/landing/BooktokSpineDemo';
-import { LegalLinks } from '@/components/legal/LegalLinks';
+import { RelatedLandingPages } from '@/components/landing/RelatedLandingPages';
+import { SiteFooter } from '@/components/legal/SiteFooter';
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { breadcrumbJsonLd, faqPageJsonLd, type FaqItem } from '@/lib/utils/landingSchema';
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.app';
@@ -20,13 +22,13 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${baseUrl}${path}`,
     siteName: 'Virtual Bookshelf',
-    images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual Bookshelf 3D Spines for BookTok' }],
+    images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: 'Virtual Bookshelf 3D Spines for BookTok' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: '3D Virtual Bookshelf for BookTok — Interactive Spines & Shelf Tour',
     description,
-    images: [`${baseUrl}/api/og/landing`],
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
 };
 
@@ -90,13 +92,14 @@ export default function BooktokBookshelfPage() {
       <main id="main-content" className="flex-1">
         {/* Hero */}
         <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-18 pb-10 text-center">
-          <nav aria-label="Breadcrumb" className="mb-6">
-            <ol className="flex items-center justify-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
-              <li><Link href="/" className="hover:text-gray-700 dark:hover:text-gray-300">Home</Link></li>
-              <li aria-hidden="true">/</li>
-              <li className="text-gray-700 dark:text-gray-300 font-medium">BookTok 3D Bookshelf</li>
-            </ol>
-          </nav>
+          <Breadcrumbs
+            align="center"
+            className="mb-6"
+            items={[
+              { label: 'Home', href: '/' },
+              { label: 'BookTok 3D Bookshelf' },
+            ]}
+          />
 
           <p className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/70 dark:border-amber-700/60 bg-amber-50/90 dark:bg-amber-950/40 px-3 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200 mb-4">
             Interactive 3D Spines · Built for BookTok
@@ -183,19 +186,12 @@ export default function BooktokBookshelfPage() {
             ))}
           </dl>
         </section>
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <RelatedLandingPages currentPath={path} />
+        </div>
       </main>
 
-      <footer className="border-t border-gray-200 dark:border-gray-800 bg-white/50 dark:bg-gray-900/50">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500 dark:text-gray-400">
-            <p>© {new Date().getFullYear()} Virtual Bookshelf</p>
-            <LegalLinks />
-            <Link href="/" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors font-medium">
-              Back to home
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

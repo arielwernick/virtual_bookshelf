@@ -232,6 +232,22 @@ export async function touchUserLastSeen(userId: string): Promise<void> {
   `;
 }
 
+/**
+ * Mark a user's welcome email as sent and say whether this call did it
+ * (issue #268). Only the first call for a user returns true, so a retried
+ * signup hook can never send a second welcome. Call it before sending.
+ */
+export async function claimWelcomeEmail(userId: string): Promise<boolean> {
+  const result = await sql`
+    UPDATE users
+    SET welcome_sent_at = NOW()
+    WHERE id = ${userId}
+      AND welcome_sent_at IS NULL
+    RETURNING id
+  `;
+  return result.length > 0;
+}
+
 // ============================================================================
 // SHELF QUERIES
 // ============================================================================
@@ -476,17 +492,39 @@ export async function updateShelf(
   return result[0] as Shelf;
 }
 
+export interface PublicShelfSummary {
+  share_token: string;
+  name: string;
+  updated_at: Date;
+  item_count: number;
+  noted_item_count: number;
+}
+
 /**
- * Get all public shelves (for sitemap generation)
+ * Get all public shelves with item and curator-note counts (for sitemap and llms.txt).
  */
-export async function getPublicShelves(): Promise<{ share_token: string; name: string; updated_at: Date }[]> {
+export async function getPublicShelves(): Promise<PublicShelfSummary[]> {
   const result = await sql`
-    SELECT share_token, name, updated_at FROM shelves
-    WHERE is_public = true
-    ORDER BY updated_at DESC
+    SELECT
+      s.share_token,
+      s.name,
+      s.updated_at,
+      COUNT(i.id)::int AS item_count,
+      COUNT(NULLIF(BTRIM(i.notes), ''))::int AS noted_item_count
+    FROM shelves s
+    LEFT JOIN items i ON i.shelf_id = s.id
+    WHERE s.is_public = true
+    GROUP BY s.id, s.share_token, s.name, s.updated_at
+    ORDER BY s.updated_at DESC
   `;
 
-  return result as { share_token: string; name: string; updated_at: Date }[];
+  return (result as PublicShelfSummary[]).map((row) => ({
+    share_token: row.share_token,
+    name: row.name,
+    updated_at: row.updated_at,
+    item_count: Number(row.item_count),
+    noted_item_count: Number(row.noted_item_count),
+  }));
 }
 
 /**
@@ -545,7 +583,7 @@ export async function createItem(shelfId: string, itemData: CreateItemData, user
  * addable. The backfill script fills in anything missed.
  */
 async function saveItemIdentity(item: Item): Promise<Item> {
-  const identity = deriveItemIdentity(item.type, item.external_url, item.creator);
+  const identity = deriveItemIdentity(item.type, item.external_url);
   const source = identity?.source ?? null;
   const sourceId = identity?.sourceId ?? null;
 
@@ -639,8 +677,9 @@ export interface PublicVideo {
  * youtu.be/, /embed/, /shorts/), so we narrow with a substring match in SQL
  * and confirm the exact ID in JS via extractVideoId to avoid false positives
  * (e.g. the ID appearing inside an unrelated query param). If the same video
- * lives on multiple public shelves, the earliest-added one wins so the
- * canonical watch page is stable.
+ * lives on multiple public shelves, an annotated copy (with a non-empty note)
+ * wins over an unannotated copy so /v/[videoId] agrees with the sitemap quality
+ * bar (#388), breaking ties by earliest-added so the watch page stays stable.
  */
 export async function getPublicVideoByVideoId(videoId: string): Promise<PublicVideo | null> {
   const rows = await sql`
@@ -653,7 +692,7 @@ export async function getPublicVideoByVideoId(videoId: string): Promise<PublicVi
     WHERE i.type = 'video'
       AND s.is_public = true
       AND i.external_url LIKE ${'%' + videoId + '%'}
-    ORDER BY i.created_at ASC
+    ORDER BY CASE WHEN NULLIF(BTRIM(i.notes), '') IS NOT NULL THEN 0 ELSE 1 END ASC, i.created_at ASC
   `;
 
   for (const row of rows as (Item & { shelf_name: string; shelf_share_token: string })[]) {
@@ -672,18 +711,21 @@ export async function getPublicVideoByVideoId(videoId: string): Promise<PublicVi
 
 /**
  * All public video items, for building /v/[videoId] sitemap entries.
- * Returns the raw external_url + updated_at; callers derive/dedupe video IDs.
+ * Returns external_url, updated_at, and notes so callers can apply the shared
+ * indexability bar (#388) and dedupe video IDs.
  */
-export async function getPublicVideoItems(): Promise<{ external_url: string | null; updated_at: Date }[]> {
+export async function getPublicVideoItems(): Promise<
+  { external_url: string | null; updated_at: Date; notes: string | null }[]
+> {
   const result = await sql`
-    SELECT i.external_url, i.updated_at
+    SELECT i.external_url, i.updated_at, i.notes
     FROM items i
     JOIN shelves s ON s.id = i.shelf_id
     WHERE i.type = 'video' AND s.is_public = true
     ORDER BY i.updated_at DESC
   `;
 
-  return result as { external_url: string | null; updated_at: Date }[];
+  return result as { external_url: string | null; updated_at: Date; notes: string | null }[];
 }
 
 const ITEM_UPDATABLE_FIELDS = [
@@ -708,9 +750,8 @@ export async function updateItem(itemId: string, itemData: UpdateItemData): Prom
   const result = await execParameterized(query, values);
   const item = result[0] as Item;
 
-  // Keep the canonical identity in step when the URL (or a stock's ticker,
-  // stored in creator) changes.
-  if (item && (itemData.external_url !== undefined || itemData.creator !== undefined)) {
+  // Keep the canonical identity in step when the URL changes.
+  if (item && itemData.external_url !== undefined) {
     return saveItemIdentity(item);
   }
 

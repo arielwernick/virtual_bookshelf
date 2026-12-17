@@ -10,19 +10,21 @@ export interface ManualEntryData {
   rating: number | null;
 }
 
+const EMPTY_MANUAL_DATA: ManualEntryData = {
+  title: '',
+  creator: '',
+  image_url: '',
+  external_url: '',
+  notes: '',
+  rating: null,
+};
+
 export function useManualEntry() {
   const [manualMode, setManualMode] = useState(false);
-  const [manualData, setManualData] = useState<ManualEntryData>({
-    title: '',
-    creator: '',
-    image_url: '',
-    external_url: '',
-    notes: '',
-    rating: null,
-  });
+  const [manualData, setManualData] = useState<ManualEntryData>(EMPTY_MANUAL_DATA);
   const [adding, setAdding] = useState(false);
 
-  const handleManualAdd = async (shelfId: string, itemType: ItemType, onSuccess: () => void) => {
+  const handleManualAdd = async (shelfId: string, itemType: ItemType, onSuccess: (data?: unknown) => void) => {
     if (!manualData.title || !manualData.creator) {
       alert('Title and creator are required');
       return;
@@ -41,7 +43,16 @@ export function useManualEntry() {
       });
 
       if (res.ok) {
-        onSuccess();
+        // Clear the form so a finished add doesn't look like it is still
+        // waiting for input, then hand back the created item.
+        let data: unknown;
+        try {
+          data = await res.json();
+        } catch {
+          data = undefined;
+        }
+        setManualData(EMPTY_MANUAL_DATA);
+        onSuccess(data);
       } else {
         const data = await res.json();
         alert(data.error || 'Failed to add item');

@@ -1,12 +1,19 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ImportPreviewList } from './ImportPreviewList';
 import { PreviewItem, getPreviewTitle } from './ParsedItemPreview';
 import { ImportShelfPreview } from './ImportShelfPreview';
 import { ImportItemEditor } from './ImportItemEditor';
+import {
+  PipMascot,
+  PIP_COPY,
+  resolvePipChameleon,
+  summarizeShelfItems,
+} from '@/components/mascot';
 import { ParsedItem } from '@/lib/utils/textParser';
+import { detectItemType } from '@/lib/utils/itemTypeDetector';
 import { saveImportDraft, loadImportDraft, clearImportDraft } from '@/lib/utils/importDraft';
 
 type ImportState = 'input' | 'processing' | 'preview' | 'creating';
@@ -102,11 +109,41 @@ export function ImportFlow({ variant = 'page' }: ImportFlowProps) {
   const [items, setItems] = useState<PreviewItem[]>([]);
   const [shelfTitle, setShelfTitle] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [progress, setProgress] = useState({ current: 0, total: 0, step: '' });
   const [createdShelfId, setCreatedShelfId] = useState<string | null>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   // null while the sign-in check is in flight
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
+  const [celebratingPreview, setCelebratingPreview] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const celebrateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const previewChameleon = useMemo(() => {
+    const selected = items
+      .filter((item) => item.selected)
+      .map((item) => ({ type: detectItemType(item.resolvedUrl || item.url) }));
+    return resolvePipChameleon(summarizeShelfItems(selected));
+  }, [items]);
+
+  useEffect(() => {
+    return () => {
+      if (celebrateTimerRef.current) clearTimeout(celebrateTimerRef.current);
+    };
+  }, []);
+
+  // Honor ?flow=paste from the Ex Libris embed peek link by scrolling to and focusing Paste-a-List
+  useEffect(() => {
+    if (variant !== 'embedded' || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('flow') !== 'paste') return;
+    const section = document.getElementById('paste-a-list');
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    section?.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    textareaRef.current?.focus({ preventScroll: true });
+  }, [variant]);
 
   const createShelf = useCallback(async (shelfItems: PreviewItem[], title: string) => {
     setState('creating');
@@ -211,6 +248,7 @@ export function ImportFlow({ variant = 'page' }: ImportFlowProps) {
     }
 
     setError('');
+    setNotice('');
     setState('processing');
     setProgress({ current: 0, total: 0, step: 'Parsing text...' });
 
@@ -235,6 +273,18 @@ export function ImportFlow({ variant = 'page' }: ImportFlowProps) {
         setState('input');
         return;
       }
+
+      const notices: string[] = [];
+      if (parseJson.data.warning) {
+        notices.push(parseJson.data.warning);
+      }
+      const skippedLines = Number(parseJson.data.skippedLines || 0);
+      if (skippedLines > 0) {
+        notices.push(
+          `Skipped ${skippedLines} ${skippedLines === 1 ? 'line' : 'lines'} without a link — add a URL (https://…) to include ${skippedLines === 1 ? 'it' : 'them'}.`
+        );
+      }
+      setNotice(notices.join(' '));
 
       // Start with a name so the shelf can be saved in one click
       setShelfTitle((current) => (current.trim() ? current : DEFAULT_SHELF_TITLE));
@@ -331,6 +381,9 @@ export function ImportFlow({ variant = 'page' }: ImportFlowProps) {
       }
 
       setState('preview');
+      setCelebratingPreview(true);
+      if (celebrateTimerRef.current) clearTimeout(celebrateTimerRef.current);
+      celebrateTimerRef.current = setTimeout(() => setCelebratingPreview(false), 2800);
     } catch (err) {
       console.error('Extract error:', err);
       setError('Failed to process text. Please try again.');
@@ -375,6 +428,7 @@ export function ImportFlow({ variant = 'page' }: ImportFlowProps) {
     setItems([]);
     setShelfTitle('');
     setError('');
+    setNotice('');
     setState('input');
     setProgress({ current: 0, total: 0, step: '' });
     setEditingIndex(null);
@@ -385,27 +439,13 @@ export function ImportFlow({ variant = 'page' }: ImportFlowProps) {
     return (
       <>
         <style>{importCelebrationStyles}</style>
-        <div className="import-celebration-card flex flex-col items-center text-center py-14 px-6">
-          <svg viewBox="0 0 96 96" className="w-20 h-20 mb-5" aria-hidden="true">
-            <circle
-              cx="48"
-              cy="48"
-              r="44"
-              fill="none"
-              stroke="#10b981"
-              strokeWidth="3"
-              className="import-celebration-check-circle"
-            />
-            <path
-              d="M28 50 L42 64 L70 32"
-              fill="none"
-              stroke="#10b981"
-              strokeWidth="5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="import-celebration-check-tick"
-            />
-          </svg>
+        <div className="import-celebration-card flex flex-col items-center text-center py-12 px-6">
+          <PipMascot
+            state="celebrate"
+            palette={previewChameleon.palette}
+            size={96}
+            className="mb-3"
+          />
           <h2 className="import-celebration-headline text-2xl font-bold text-gray-900 dark:text-white">
             Shelf created
           </h2>
@@ -433,11 +473,23 @@ export function ImportFlow({ variant = 'page' }: ImportFlowProps) {
       {/* Paste step */}
       {state === 'input' && (
         <div className="space-y-4">
+          <div className="flex items-center gap-3">
+            <PipMascot
+              state={error ? 'oops' : 'idle'}
+              palette="hunter"
+              size={48}
+              interactive
+            />
+            <p className="text-xs sm:text-sm italic text-gray-500 dark:text-gray-400">
+              {error ? PIP_COPY.oops : PIP_COPY.idle}
+            </p>
+          </div>
           <div>
             <label htmlFor="import-text" className="sr-only">
               Paste text with links
             </label>
             <textarea
+              ref={textareaRef}
               id="import-text"
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -485,14 +537,19 @@ https://books.google.com/books?id=wrOQLV6xB-wC`}
       {state === 'processing' && (
         <div className="space-y-5" aria-busy="true">
           <div className="flex items-center gap-3" role="status">
-            <div className="animate-spin h-4 w-4 border-2 border-gray-900 dark:border-gray-100 border-t-transparent dark:border-t-transparent rounded-full" />
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              {items.length === 0
-                ? 'Reading your list…'
-                : progress.total > 0 && progress.step.startsWith('Fetching')
-                  ? `Finding covers… ${progress.current} of ${progress.total}`
-                  : 'Building your shelf…'}
-            </p>
+            <PipMascot state="searching" palette="hunter" size={52} decorative />
+            <div>
+              <p className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                {items.length === 0
+                  ? 'Reading your list…'
+                  : progress.total > 0 && progress.step.startsWith('Fetching')
+                    ? `Finding covers… ${progress.current} of ${progress.total}`
+                    : 'Building your shelf…'}
+              </p>
+              <p className="text-xs italic text-gray-500 dark:text-gray-400">
+                {PIP_COPY.searching}
+              </p>
+            </div>
           </div>
           {items.length > 0 && (
             <ImportShelfPreview items={items} onRemove={handleToggleItem} onEdit={() => {}} busy />
@@ -503,6 +560,27 @@ https://books.google.com/books?id=wrOQLV6xB-wC`}
       {/* Preview step */}
       {state === 'preview' && items.length > 0 && (
         <>
+          <div className="mb-4 flex items-center gap-3">
+            <PipMascot
+              state={celebratingPreview ? 'celebrate' : previewChameleon.ambientState}
+              palette={previewChameleon.palette}
+              size={48}
+              interactive
+            />
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm italic text-gray-600 dark:text-gray-300">
+                {celebratingPreview ? PIP_COPY.celebrate : previewChameleon.vibeLabel}
+              </p>
+            </div>
+          </div>
+          {notice && (
+            <div
+              role="status"
+              className="mb-4 p-3 rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 text-sm"
+            >
+              {notice}
+            </div>
+          )}
           <ImportPreviewList
             items={items}
             shelfTitle={shelfTitle}
@@ -536,8 +614,13 @@ https://books.google.com/books?id=wrOQLV6xB-wC`}
 
       {/* Saving step */}
       {state === 'creating' && (
-        <div className="flex flex-col items-center py-10" role="status">
-          <div className="animate-spin h-6 w-6 border-2 border-gray-900 dark:border-gray-100 border-t-transparent dark:border-t-transparent rounded-full mb-4" />
+        <div className="flex flex-col items-center py-8 gap-2" role="status">
+          <PipMascot
+            state="searching"
+            palette={previewChameleon.palette}
+            size={64}
+            decorative
+          />
           <p className="text-gray-600 dark:text-gray-400">Saving your shelf…</p>
         </div>
       )}

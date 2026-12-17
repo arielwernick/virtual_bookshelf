@@ -23,9 +23,6 @@ const REEL_SPINE_SCALE = 0.78;
 type SpineQuickFilter = 'all' | 'annotated' | 'five-star';
 
 function resolveItemCoverUrl(item: Item): string | null {
-  if (item.type === 'stock') {
-    return `https://financialmodelingprep.com/image-stock/${encodeURIComponent(item.creator)}.png`;
-  }
   return item.image_url;
 }
 
@@ -41,8 +38,6 @@ function mediaTypeLabel(type: ItemType): string {
       return 'Podcast';
     case 'video':
       return 'Video';
-    case 'stock':
-      return 'Stock';
     default:
       return 'Link';
   }
@@ -97,8 +92,8 @@ function SpineBook({
 
   const { swatch, hasBands, doubleBand, hasRibs, annotationTabs, silhouette } = metrics;
   const isFiveStar = item.rating === 5;
-  const displayTitle = silhouette === 'plaque' ? item.creator : item.title;
-  const displayCreator = silhouette === 'plaque' ? item.title : item.creator;
+  const displayTitle = item.title;
+  const displayCreator = item.creator;
 
   return (
     <button
@@ -151,15 +146,13 @@ function SpineBook({
       )}
 
       {/* Top paper page block (visible in 3D as the book tilts/pulls out) */}
-      {silhouette !== 'plaque' && (
-        <span
-          aria-hidden="true"
-          className="spine-face-pages-top"
-          style={{
-            height: `${coverWidth}px`,
-          }}
-        />
-      )}
+      <span
+        aria-hidden="true"
+        className="spine-face-pages-top"
+        style={{
+          height: `${coverWidth}px`,
+        }}
+      />
 
       {/* Front-facing spine */}
       <span
@@ -204,14 +197,6 @@ function SpineBook({
             className="h-2 w-full rounded-[1px] opacity-85"
             style={{ backgroundColor: '#ef4444' }}
           />
-        ) : silhouette === 'plaque' ? (
-          <span
-            aria-hidden="true"
-            className="text-[8px] font-bold uppercase tracking-widest opacity-80"
-            style={{ color: swatch.accent }}
-          >
-            LIVE
-          </span>
         ) : (
           <span aria-hidden="true" className="h-1 w-2/3 opacity-45" style={{ backgroundColor: swatch.accent }} />
         )}
@@ -264,7 +249,7 @@ function SpineBook({
         className="spine-face-cover"
         style={{
           width: `${coverWidth}px`,
-          backgroundColor: item.type === 'stock' ? '#ffffff' : swatch.bgDeep,
+          backgroundColor: swatch.bgDeep,
         }}
       >
         {coverUrl && !imgError ? (
@@ -273,7 +258,7 @@ function SpineBook({
             alt=""
             fill
             sizes="180px"
-            className={item.type === 'stock' ? 'object-contain p-3' : 'object-cover'}
+            className="object-cover"
             onError={() => setImgError(true)}
             unoptimized
           />
@@ -343,11 +328,7 @@ function TourSpotlightCard({
       <div className={`flex gap-3.5 ${reelMode ? 'flex-col' : 'flex-col sm:flex-row sm:items-center'}`}>
         <div className="flex items-start gap-3.5 min-w-0 flex-1">
           {/* Cover thumbnail */}
-          <div
-            className={`relative h-24 w-16 sm:h-28 sm:w-20 flex-shrink-0 overflow-hidden rounded-md shadow-md ${
-              item.type === 'stock' ? 'bg-white' : 'bg-gray-100 dark:bg-gray-800'
-            }`}
-          >
+          <div className="relative h-24 w-16 sm:h-28 sm:w-20 flex-shrink-0 overflow-hidden rounded-md shadow-md bg-gray-100 dark:bg-gray-800">
             {coverUrl && !imgError ? (
               <Image
                 key={item.id}
@@ -355,7 +336,7 @@ function TourSpotlightCard({
                 alt={item.title}
                 fill
                 sizes="80px"
-                className={item.type === 'stock' ? 'object-contain p-1.5' : 'object-cover'}
+                className="object-cover"
                 onError={() => setImgError(true)}
                 unoptimized
               />

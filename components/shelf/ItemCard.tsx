@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { useShelf } from '@/lib/contexts/ShelfContext';
 import { getSpotifyEmbed } from '@/lib/utils/spotifyEmbed';
 import { SpotifyPlayBadge } from './SpotifyPlayBadge';
+import { ITEM_TYPE_BADGE_LABELS } from '@/lib/constants/itemTypeLabels';
 
 interface ItemCardProps {
   item: Item;
@@ -28,15 +29,24 @@ export function ItemCard({ item }: ItemCardProps) {
   const [imageError, setImageError] = useState(false);
   const [fitMode, setFitMode] = useState<'cover' | 'contain'>('cover');
 
-  // For stock items, always try FMP ticker-based logo (high quality, derived from ticker at display time)
-  const stockLogoUrl = item.type === 'stock'
-    ? `https://financialmodelingprep.com/image-stock/${encodeURIComponent(item.creator)}.png`
-    : null;
-  const effectiveImageUrl = item.type === 'stock' ? (stockLogoUrl ?? item.image_url) : item.image_url;
+  const effectiveImageUrl = item.image_url;
 
   // Get state from context
   const shelf = useShelf();
   const editMode = shelf?.editMode ?? false;
+  const theme = shelf?.theme;
+  const cardBg =
+    theme === 'dark' ? 'bg-gray-900' : theme === 'light' ? 'bg-white' : 'bg-white dark:bg-gray-900';
+  const titleColor =
+    theme === 'dark' ? 'text-gray-100' : theme === 'light' ? 'text-gray-900' : 'text-gray-900 dark:text-gray-100';
+  const creatorColor =
+    theme === 'dark' ? 'text-gray-400' : theme === 'light' ? 'text-gray-600' : 'text-gray-600 dark:text-gray-400';
+  const noteColor =
+    theme === 'dark'
+      ? 'border-gray-800 text-gray-300'
+      : theme === 'light'
+      ? 'border-gray-100 text-gray-700'
+      : 'border-gray-100 dark:border-gray-800 text-gray-700 dark:text-gray-300';
   
   // Get callbacks from context
   const handleItemClick = shelf?.onItemClick 
@@ -79,12 +89,11 @@ export function ItemCard({ item }: ItemCardProps) {
     podcast_episode: 'bg-orange-100 dark:bg-orange-900/50 text-orange-800 dark:text-orange-200',
     video: 'bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-200',
     link: 'bg-orange-100 dark:bg-orange-900/50 text-orange-800 dark:text-orange-200',
-    stock: 'bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200',
   };
 
   return (
     <div
-      className={`group relative bg-white dark:bg-gray-900 rounded-lg shadow-sm overflow-hidden transition-all hover:shadow-lg hover:-translate-y-1 focus-within:ring-2 focus-within:ring-gray-500 focus-within:ring-offset-2 ${
+      className={`group relative ${cardBg} rounded-lg shadow-sm overflow-hidden transition-all hover:shadow-lg hover:-translate-y-1 focus-within:ring-2 focus-within:ring-gray-500 focus-within:ring-offset-2 ${
         isClickable ? 'cursor-pointer' : ''
       }`}
       onClick={handleClick}
@@ -95,7 +104,7 @@ export function ItemCard({ item }: ItemCardProps) {
     >
       {/* Image Container */}
       <div
-        className={`relative ${item.type === 'stock' ? 'bg-white dark:bg-gray-100' : 'bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-700'}`}
+        className="relative bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-700"
         style={{ aspectRatio: adjustedRatioNum || baseRatioStr }}
       >
         {/* Item Image */}
@@ -104,11 +113,9 @@ export function ItemCard({ item }: ItemCardProps) {
             src={effectiveImageUrl}
             alt={item.title}
             fill
-            className={`w-full h-full object-center ${item.type === 'stock' ? 'object-contain' : fitMode === 'cover' ? 'object-cover' : 'object-contain'}`}
-            style={item.type === 'stock' ? { padding: '8%' } : undefined}
+            className={`w-full h-full object-center ${fitMode === 'cover' ? 'object-cover' : 'object-contain'}`}
             sizes="(max-width: 640px) 100px, 140px"
             onLoadingComplete={(img) => {
-              if (item.type === 'stock') return;
               try {
                 const containerRatio = adjustedRatioNum;
                 const isAmazon = isAmazonHostedImage(item.image_url || '');
@@ -127,14 +134,19 @@ export function ItemCard({ item }: ItemCardProps) {
         )}
 
         {/* Placeholder cover when there's no image or it fails to load */}
-        {(!effectiveImageUrl || imageError) && <CoverPlaceholder item={item} clearNoteMarker={!editMode && (hasNotes || isPlayable)} />}
+        {(!effectiveImageUrl || imageError) && (
+          <CoverPlaceholder
+            item={item}
+            clearNoteMarker={editMode ? Boolean(handleEditNote) : (hasNotes || isPlayable)}
+          />
+        )}
 
         {!editMode && hasNotes && <NoteMarker />}
 
         {/* Type Badge */}
-        <div className="absolute top-1 right-1 sm:top-2 sm:right-2">
-          <span className={`px-1.5 py-0.5 sm:px-2 sm:py-1 text-[10px] sm:text-xs font-medium rounded-full ${badgeColor[item.type]}`}>
-            {item.type}
+        <div className="absolute top-1 right-1 sm:top-2 sm:right-2 max-w-[calc(100%-2.75rem)] sm:max-w-[calc(100%-3.5rem)]">
+          <span className={`block truncate px-1.5 py-0.5 sm:px-2 sm:py-1 text-[10px] sm:text-xs font-medium rounded-full ${badgeColor[item.type]}`}>
+            {ITEM_TYPE_BADGE_LABELS[item.type]}
           </span>
         </div>
 
@@ -194,10 +206,10 @@ export function ItemCard({ item }: ItemCardProps) {
 
       {/* Item Metadata */}
       <div className="p-2 sm:p-3">
-        <h3 className="font-semibold text-xs sm:text-sm text-gray-900 dark:text-gray-100 line-clamp-2 mb-0.5 sm:mb-1">
+        <h3 className={`font-semibold text-xs sm:text-sm ${titleColor} line-clamp-2 mb-0.5 sm:mb-1`}>
           {item.title}
         </h3>
-        <p className="text-[10px] sm:text-xs text-gray-600 dark:text-gray-400 line-clamp-1">{item.creator}</p>
+        <p className={`text-[10px] sm:text-xs ${creatorColor} line-clamp-1`}>{item.creator}</p>
         
         {/* Rating display */}
         {item.rating && (
@@ -208,7 +220,7 @@ export function ItemCard({ item }: ItemCardProps) {
         
         {/* Note teaser - the full note is in the HTML; the popup shows it in full */}
         {!editMode && hasNotes && (
-          <p className="mt-1.5 sm:mt-2 pt-1.5 sm:pt-2 border-t border-gray-100 dark:border-gray-800 font-serif italic text-[9px] sm:text-[9.75px] text-gray-700 dark:text-gray-300 line-clamp-2 leading-snug" data-testid="note-preview">
+          <p className={`mt-1.5 sm:mt-2 pt-1.5 sm:pt-2 border-t font-serif italic text-[9px] sm:text-[9.75px] ${noteColor} line-clamp-2 leading-snug`} data-testid="note-preview">
             {item.notes}
           </p>
         )}

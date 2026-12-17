@@ -2,8 +2,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const afterCallbacks: Array<() => Promise<void>> = [];
+const afterState = { outsideRequest: false };
 vi.mock('next/server', () => ({
   after: (callback: () => Promise<void>) => {
+    if (afterState.outsideRequest) throw new Error('`after` was called outside a request scope');
     afterCallbacks.push(callback);
   },
 }));
@@ -186,6 +188,22 @@ describe('sendEmailInBackground', () => {
     sendEmailInBackground(createMessage());
     await expect(afterCallbacks[0]()).resolves.toBeUndefined();
     vi.unstubAllEnvs();
+  });
+
+  it('sends straight away when there is no request to wait for (scripts)', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('RESEND_API_KEY', 're_test');
+    resendSend.mockResolvedValueOnce(ok());
+    afterState.outsideRequest = true;
+
+    try {
+      expect(() => sendEmailInBackground(createMessage())).not.toThrow();
+      await vi.waitFor(() => expect(resendSend).toHaveBeenCalledOnce());
+      expect(afterCallbacks).toHaveLength(0);
+    } finally {
+      afterState.outsideRequest = false;
+      vi.unstubAllEnvs();
+    }
   });
 });
 

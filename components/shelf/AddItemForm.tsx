@@ -10,29 +10,31 @@ import { EpisodeBrowser } from './forms/EpisodeBrowser';
 import { ManualEntryForm } from './forms/ManualEntryForm';
 import { VideoUrlForm } from './forms/VideoUrlForm';
 import { LinkUrlForm } from './forms/LinkUrlForm';
-import { StockTickerForm } from './forms/StockTickerForm';
 
 /** The item that was just created, when the server told us which one. */
 export interface AddedItem {
   id: string;
   title: string;
+  /** The note saved with the item, if it was added with one (manual entry). */
+  notes?: string | null;
 }
 
 interface AddItemFormProps {
   shelfId: string;
   /**
    * Called after each successful add. The created item is passed along when
-   * known, so the caller can offer to add a note to it straight away (#292).
+   * known, so the caller can name it in a confirmation.
    */
   onItemAdded: (item?: AddedItem) => void;
 }
 
 /** Pull the created item out of an add response, without ever throwing. */
 function toAddedItem(data: unknown): AddedItem | undefined {
-  const item = (data as { data?: { id?: unknown; title?: unknown } } | null)?.data;
-  return item && typeof item.id === 'string' && typeof item.title === 'string'
-    ? { id: item.id, title: item.title }
-    : undefined;
+  const item = (data as { data?: { id?: unknown; title?: unknown; notes?: unknown } } | null)?.data;
+  if (!item || typeof item.id !== 'string' || typeof item.title !== 'string') return undefined;
+  return typeof item.notes === 'string' && item.notes.trim()
+    ? { id: item.id, title: item.title, notes: item.notes }
+    : { id: item.id, title: item.title };
 }
 
 async function readAddedItem(res: Response): Promise<AddedItem | undefined> {
@@ -55,6 +57,15 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
   const search = useSearch();
   const episodes = useEpisodes();
   const manual = useManualEntry();
+
+  // Results and the episode browser belong to the type they were fetched for.
+  // Leaving them up after a switch would let Add save them as the new type.
+  const changeType = (next: ItemType) => {
+    if (next === itemType) return;
+    setItemType(next);
+    search.reset();
+    episodes.resetEpisodeBrowsing();
+  };
 
   const handleAddFromSearch = async (result: SearchResult) => {
     setAdding(true);
@@ -192,44 +203,14 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
     }
   };
 
-  const handleAddStock = async (ticker: string, companyName: string, logoUrl: string | null) => {
-    setAdding(true);
-    try {
-      const res = await fetch('/api/items', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          shelf_id: shelfId,
-          type: 'stock',
-          title: companyName,
-          creator: ticker,
-          external_url: `https://finance.yahoo.com/quote/${ticker}`,
-          ...(logoUrl ? { image_url: logoUrl } : {}),
-        }),
-      });
-
-      if (res.ok) {
-        onItemAdded(await readAddedItem(res));
-      } else {
-        const data = await res.json();
-        alert(data.error || 'Failed to add stock');
-      }
-    } catch (error) {
-      console.error('Add stock error:', error);
-      alert('Failed to add stock');
-    } finally {
-      setAdding(false);
-    }
-  };
-
   return (
     <div className="p-6">
       <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">Add Item</h2>
 
-      {/* Type Selector */}
-      <div className="flex gap-2 mb-6">
+      {/* Type Selector. Wraps so every type fits on a 375px phone (#369) */}
+      <div className="flex flex-wrap gap-2 mb-6" data-testid="item-type-tabs">
         <button
-          onClick={() => setItemType('book')}
+          onClick={() => changeType('book')}
           className={`px-4 py-2 rounded-lg font-medium transition-colors ${
             itemType === 'book'
               ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300'
@@ -239,7 +220,7 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
           Book
         </button>
         <button
-          onClick={() => setItemType('podcast')}
+          onClick={() => changeType('podcast')}
           className={`px-4 py-2 rounded-lg font-medium transition-colors ${
             itemType === 'podcast'
               ? 'bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300'
@@ -250,7 +231,7 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
         </button>
 
         <button
-          onClick={() => setItemType('music')}
+          onClick={() => changeType('music')}
           className={`px-4 py-2 rounded-lg font-medium transition-colors ${
             itemType === 'music'
               ? 'bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300'
@@ -261,7 +242,7 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
         </button>
 
         <button
-          onClick={() => setItemType('video')}
+          onClick={() => changeType('video')}
           className={`px-4 py-2 rounded-lg font-medium transition-colors ${
             itemType === 'video'
               ? 'bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300'
@@ -272,7 +253,7 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
         </button>
 
         <button
-          onClick={() => setItemType('link')}
+          onClick={() => changeType('link')}
           disabled={linkQuotaExceeded}
           className={`px-4 py-2 rounded-lg font-medium transition-colors ${
             linkQuotaExceeded
@@ -286,25 +267,9 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
           Link
         </button>
 
-        <button
-          onClick={() => setItemType('stock')}
-          className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-            itemType === 'stock'
-              ? 'bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300'
-              : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-          }`}
-        >
-          Stock
-        </button>
       </div>
 
-      {/* Stock flow is self-contained — no search/manual toggle needed */}
-      {itemType === 'stock' ? (
-        <StockTickerForm onAdd={(ticker, name, logoUrl) => handleAddStock(ticker, name, logoUrl)} adding={adding} />
-      ) : null}
-
-      {/* Mode Toggle + search/manual panel (hidden for stock) */}
-      {itemType !== 'stock' && (<>
+      {/* Mode Toggle + search/manual panel */}
       <div className="mb-6 flex justify-between items-center">
         <button
           onClick={() => manual.setManualMode(!manual.manualMode)}
@@ -383,11 +348,10 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
           itemType={itemType}
           manualData={manual.manualData}
           setManualData={manual.setManualData}
-          onSubmit={() => manual.handleManualAdd(shelfId, itemType, () => onItemAdded())}
+          onSubmit={() => manual.handleManualAdd(shelfId, itemType, (data) => onItemAdded(toAddedItem(data)))}
           adding={manual.adding}
         />
       )}
-      </>)}
     </div>
   );
 }

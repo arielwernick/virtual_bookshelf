@@ -18,7 +18,7 @@ export function toShelfItem(item: PreviewItem, index: number): Item {
   const url = item.resolvedUrl || item.url;
   const type = detectItemType(url);
   const creator = item.fetchedPublisher || getDomain(url);
-  const identity = deriveItemIdentity(type, url, creator);
+  const identity = deriveItemIdentity(type, url);
   const now = new Date(0);
   return {
     id: `preview-${index}-${item.url}`,

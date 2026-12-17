@@ -1,13 +1,21 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ShelfGrid } from '@/components/shelf/ShelfGrid';
 import { ItemModal } from '@/components/shelf/ItemModal';
 import { ViewBeacon } from '@/components/ViewBeacon';
+import {
+  PipMascot,
+  PipWakeupMascot,
+  PIP_EMBED_PEEK_COPY,
+  resolvePipChameleon,
+  summarizeShelfItems,
+  trackPipEvent,
+} from '@/components/mascot';
 import { Item } from '@/lib/types/shelf';
-import { EMBED_BADGE_LINK } from '@/lib/utils/growthLinks';
+import { EMBED_PIP_EXLIBRIS_LINK } from '@/lib/utils/growthLinks';
 import { parseBookcaseStyle, parseShelfViewMode } from '@/lib/utils/spineStyle';
 
 interface ShelfPayload {
@@ -59,9 +67,34 @@ export function EmbedShelf() {
     : undefined;
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const peekHoverTrackedRef = useRef(false);
+  const chameleonTrackedRef = useRef<string | null>(null);
   const [shelfData, setShelfData] = useState<ShelfPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
+
+  const chameleon = useMemo(
+    () =>
+      resolvePipChameleon(
+        summarizeShelfItems(shelfData?.items ?? [], { customAccentHex: accent })
+      ),
+    [shelfData?.items, accent]
+  );
+
+  useEffect(() => {
+    if (!shelfData) return;
+    const key = `${chameleon.palette}:${chameleon.ambientState}:${chameleon.vibeLabel}`;
+    if (chameleonTrackedRef.current === key) return;
+    chameleonTrackedRef.current = key;
+    trackPipEvent({
+      name: 'pip_chameleon_resolved',
+      properties: {
+        palette: chameleon.palette,
+        ambientState: chameleon.ambientState,
+        vibeLabel: chameleon.vibeLabel,
+      },
+    });
+  }, [shelfData, chameleon]);
 
   // Apply background to the iframe document body so the embed can be transparent / themed.
   useEffect(() => {
@@ -154,9 +187,10 @@ export function EmbedShelf() {
     return (
       <div
         ref={containerRef}
-        className="min-h-[160px] flex items-center justify-center px-4 py-8"
+        className="min-h-[180px] flex flex-col items-center justify-center gap-2 px-4 py-8"
         style={wrapperStyle}
       >
+        <PipWakeupMascot surface="not_found" size={72} showCaption={false} />
         <p className="text-sm text-gray-600 dark:text-gray-400">Shelf not found</p>
       </div>
     );
@@ -170,6 +204,7 @@ export function EmbedShelf() {
           items={shelfData.items}
           shelfName={shelfData.name}
           onItemClick={setSelectedItem}
+          theme={isDark ? 'dark' : isLight ? 'light' : undefined}
           initialView={initialView}
           initialBookcaseStyle={initialBookcaseStyle}
         />
@@ -181,26 +216,45 @@ export function EmbedShelf() {
         items={shelfData.items}
         onNavigate={setSelectedItem}
       />
-      <div className="flex justify-end px-3 pt-1 pb-3 sm:px-4 sm:pb-4">
+      <div className="flex items-center justify-end px-3 pt-1 pb-3 sm:px-4 sm:pb-4">
         <Link
-          href={EMBED_BADGE_LINK}
+          href={EMBED_PIP_EXLIBRIS_LINK}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Powered by Virtual Bookshelf"
+          aria-label="Make a shelf like this on Virtual Bookshelf"
+          onMouseEnter={() => {
+            if (peekHoverTrackedRef.current) return;
+            peekHoverTrackedRef.current = true;
+            trackPipEvent({
+              name: 'pip_embed_peek_hover',
+              properties: { palette: chameleon.palette },
+            });
+          }}
+          onClick={() => {
+            trackPipEvent({
+              name: 'pip_embed_peek_click',
+              properties: { palette: chameleon.palette },
+            });
+          }}
           style={accent ? { backgroundColor: accent } : undefined}
-          className="inline-flex items-center gap-1.5 rounded-full bg-gray-900 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm hover:bg-black transition-colors"
+          className="pip-peek-trigger group inline-flex items-center gap-1.5 rounded-full bg-stone-900 dark:bg-stone-900 border border-stone-700/60 pl-1.5 pr-3 py-0.5 text-[11px] font-semibold text-stone-50 shadow-sm hover:bg-black transition-colors max-w-full"
         >
-          <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="2" y="8" width="2" height="10" />
-            <rect x="4.5" y="6" width="2" height="12" />
-            <rect x="7" y="7" width="2" height="11" />
-            <rect x="9.5" y="5" width="2" height="13" />
-            <rect x="12" y="7" width="2" height="11" />
-            <rect x="14.5" y="6" width="2" height="12" />
-            <rect x="17" y="8" width="2" height="10" />
-            <rect x="19.5" y="7" width="2" height="11" />
-          </svg>
-          <span>Virtual Bookshelf</span>
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden -my-1">
+            <PipMascot
+              state="peek"
+              palette={chameleon.palette}
+              customColor={chameleon.customColor}
+              size={32}
+              trackCursor={false}
+              decorative
+            />
+          </span>
+          <span className="truncate group-hover:hidden group-focus-visible:hidden">
+            Virtual Bookshelf
+          </span>
+          <span className="hidden truncate group-hover:inline group-focus-visible:inline">
+            {PIP_EMBED_PEEK_COPY}
+          </span>
         </Link>
       </div>
     </div>

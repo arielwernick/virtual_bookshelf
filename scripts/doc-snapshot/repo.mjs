@@ -243,7 +243,6 @@ function stackRows(deps, dev) {
   add('Email', all.resend ? 'Resend' : '');
   add('Hosting', 'Vercel. `main` deploys to production');
   add('Drag and drop', all['@dnd-kit/core'] && 'dnd-kit');
-  add('Charts', all['lightweight-charts'] && 'lightweight-charts, for stocks');
   add('Rate limiting', all['@upstash/ratelimit'] && 'Upstash Redis');
   add('Analytics', all['@vercel/analytics'] && 'Vercel Analytics');
   add('AI connector', all['mcp-handler'] && `MCP server via mcp-handler ${major(all['mcp-handler'])}`);

@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { EmbedContextSwitcher } from '@/components/landing/EmbedContextSwitcher';
 import { faqPageJsonLd, breadcrumbJsonLd, type FaqItem } from '@/lib/utils/landingSchema';
-import { LegalLinks } from '@/components/legal/LegalLinks';
+import { RelatedLandingPages } from '@/components/landing/RelatedLandingPages';
+import { SiteFooter } from '@/components/legal/SiteFooter';
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.app';
 
@@ -18,24 +19,24 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${baseUrl}/embed-anywhere`,
     siteName: 'Virtual Bookshelf',
-    images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual Bookshelf — embed a shelf anywhere' }],
+    images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: 'Virtual Bookshelf — embed a shelf anywhere' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Embed a Shelf Anywhere — Newsletter, Email, or Website',
     description: 'Drop a live, clickable resource shelf into a newsletter, email, or website with one embed snippet.',
-    images: [`${baseUrl}/api/og/landing`],
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
 };
 
 const FAQ: FaqItem[] = [
   {
     q: 'Can I embed a curated link list in a newsletter?',
-    a: 'Yes. Most newsletter tools (Substack, ConvertKit, beehiiv, Mailchimp) support an HTML or iframe embed block. Paste your shelf\'s embed snippet into that block and the shelf renders live inside the newsletter, with every card clickable.',
+    a: 'Yes. For newsletter web editions or blogs that accept iframes, paste the live iframe snippet. For email newsletters (Substack, ConvertKit, beehiiv, Mailchimp), pick "Newsletter / Email (image card)" in your shelf\'s Share → Embed menu for an email-safe HTML card that links straight to your live shelf.',
   },
   {
     q: 'Does the embed work inside an email?',
-    a: 'Many email clients strip iframes for security, so for email we recommend either linking to the shelf with a styled preview image, or using the embed inside email-builder tools that support live web content blocks. For guaranteed rendering in any inbox, share the shelf link directly — the Open Graph preview already looks like a rich card.',
+    a: 'Email clients strip iframes for security, so choose "Newsletter / Email (image card)" in Share → Embed. It generates a lightweight HTML image card powered by your shelf\'s live preview image — guaranteed to render in Gmail, Apple Mail, and Outlook without taking manual screenshots.',
   },
   {
     q: 'How do I embed a resource shelf on my website?',
@@ -47,7 +48,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: 'Can I customize the look of an embedded shelf?',
-    a: 'Yes. The embed supports a light or dark theme and a custom accent color so it can match your newsletter or site branding instead of looking like an inserted widget.',
+    a: 'Yes, by default. The embed has a transparent background, so it sits on your page\'s own background and takes on your newsletter or site\'s look instead of arriving as a boxed-in widget.',
   },
   {
     q: 'Is embedding a shelf free?',
@@ -109,7 +110,7 @@ export default function EmbedAnywherePage() {
             </h2>
             <div className="space-y-4 text-gray-600 dark:text-gray-400 leading-relaxed">
               <p>
-                Anywhere that accepts HTML or an iframe: a newsletter platform like Substack or beehiiv, a website or blog post, a Notion or Webflow page, or your own docs site. Paste one snippet and the shelf renders live — clickable cards, real thumbnails, no manual upkeep.
+                Any website, blog post, Notion, or Webflow page that accepts HTML or an iframe renders your shelf live with clickable cards and real thumbnails. For email newsletters (Substack, beehiiv, Mailchimp) and inbox emails where clients strip iframes, pick the Newsletter / Email image card from the same Share menu — it stays up to date and links directly to your interactive shelf.
               </p>
             </div>
           </section>
@@ -145,7 +146,7 @@ export default function EmbedAnywherePage() {
                 },
                 {
                   title: 'Matches your brand',
-                  body: 'Choose light or dark theme and a custom accent color so the embed looks native to where you place it.',
+                  body: 'The transparent background lets your page show through, so the shelf looks native wherever you place it.',
                 },
               ].map((r) => (
                 <li key={r.title} className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white/60 dark:bg-gray-900/50 p-6">
@@ -165,7 +166,7 @@ export default function EmbedAnywherePage() {
             <ol className="grid gap-6 sm:grid-cols-3">
               {[
                 { n: 1, title: 'Build your shelf', body: 'Add the books, podcasts, talks, or links you want to share. Cover art and titles fill in automatically.' },
-                { n: 2, title: 'Open share settings', body: 'Copy the embed snippet from your shelf — choose a theme and accent color if you want it to match your brand.' },
+                { n: 2, title: 'Open share settings', body: 'Copy the embed snippet from your shelf\'s share menu. Pick auto-sizing, fixed height, or the Newsletter / Email image card.' },
                 { n: 3, title: 'Paste it anywhere', body: 'Drop the snippet into your newsletter platform, website, or docs page. It renders live immediately.' },
               ].map((step) => (
                 <li key={step.n} className="text-center">
@@ -204,18 +205,12 @@ export default function EmbedAnywherePage() {
               </p>
             </div>
           </section>
+
+          <RelatedLandingPages currentPath="/embed-anywhere" />
         </div>
       </main>
 
-      <footer className="border-t border-gray-200 dark:border-gray-800 bg-white/50 dark:bg-gray-900/50">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500 dark:text-gray-400">
-            <p>© {new Date().getFullYear()} Virtual Bookshelf</p>
-            <LegalLinks />
-            <Link href="/" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors font-medium">Back to home</Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

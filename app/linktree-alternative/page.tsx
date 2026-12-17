@@ -16,14 +16,14 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${baseUrl}/linktree-alternative`,
     siteName: 'Virtual Bookshelf',
-    images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual Bookshelf — a Linktree alternative' }],
+    images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: 'Virtual Bookshelf — a Linktree alternative' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'A Linktree alternative with rich cards, not just links',
     description:
       'Turn your link in bio into a shelf of visual cards with automatic cover art — for what you read, watch & hear. Free.',
-    images: [`${baseUrl}/api/og/landing`],
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
 };
 
@@ -34,7 +34,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: 'What is the difference between Virtual Bookshelf and Linktree?',
-    a: 'Linktree shows a vertical list of text links. Virtual Bookshelf shows visual cards with cover art, titles, creators, and even live prices — a curated shelf rather than a menu of links.',
+    a: 'Linktree shows a vertical list of text links. Virtual Bookshelf shows visual cards with cover art, titles, creators, notes, and inline playback — a curated shelf rather than a menu of links.',
   },
   {
     q: 'Is there a free Linktree alternative?',
@@ -57,6 +57,7 @@ const FAQ: FaqItem[] = [
 export default function LinktreeAlternativePage() {
   return (
     <AlternativeLandingPage
+      currentPath="/linktree-alternative"
       breadcrumbLabel="Linktree alternative"
       h1="The Linktree alternative with rich cards, not just links"
       heroSubhead="Linktree gives visitors a list of text links. Virtual Bookshelf gives every book, podcast, album, and video its own visual card — with cover art pulled in automatically — all behind one link in your bio."
@@ -73,7 +74,7 @@ export default function LinktreeAlternativePage() {
         items: [
           { title: 'Cards, not a link list', body: "Every book, podcast, album, and video becomes a visual card with real cover art — so your page shows what you're recommending, not just where it goes." },
           { title: 'Filled in automatically', body: 'Search a title or paste a URL and the cover, creator, and source appear on their own. No thumbnails to design or upload.' },
-          { title: 'Built for media', body: 'Books, podcasts, music, video, and even live stock tickers are first-class — not generic buttons with an icon.' },
+          { title: 'Built for media', body: 'Books, podcasts, music, and video are first-class — not generic buttons with an icon.' },
         ],
       }}
       comparison={{
@@ -84,7 +85,6 @@ export default function LinktreeAlternativePage() {
           { feature: 'Page format', cells: [['A shelf of visual cards', true], ['A list of text links', false]] },
           { feature: 'Cover art & metadata', cells: [['Shown automatically', true], ['Not shown', false]] },
           { feature: 'Built for books, podcasts, music & video', cells: [['Yes', true], ['Generic links', false]] },
-          { feature: 'Live stock tickers', cells: [['Yes', true], ['No', false]] },
           { feature: 'Embed live on your own site', cells: [['Yes', true], ['Limited', null]] },
           { feature: 'One link in your bio', cells: [['Yes', true], ['Yes', true]] },
           { feature: 'Free to use', cells: [['Yes', true], ['Free + paid tiers', null]] },

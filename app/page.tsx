@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getShelfByShareToken, getItemsByShelfId, getShelvesWithItems } from '@/lib/db/queries';
 import { getDemoShelfToken, getDemoUserId } from '@/lib/utils/env';
@@ -6,7 +8,9 @@ import { RotatingDemoShelf, ShelfPreview } from '@/components/home/RotatingDemoS
 import { CapabilityShowcase } from '@/components/home/CapabilityShowcase';
 import { HOW_IT_WORKS } from '@/lib/constants/landingShowcase';
 import { ImportFlow } from '@/components/import/ImportFlow';
-import { LegalLinks } from '@/components/legal/LegalLinks';
+import { SiteFooter } from '@/components/legal/SiteFooter';
+import { HeroAuthCta, FinalAuthCta } from '@/components/home/HomeAuthCta';
+import { HOME_TITLE, HOME_DESCRIPTION } from '@/lib/constants/siteMetadata';
 
 const MAX_DEMO_SHELVES = 5;
 const MAX_ITEMS_PER_SHELF = 12;
@@ -16,21 +20,93 @@ const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.ap
 // Self-referential canonical for the home page. Without this, the page would
 // emit no canonical (the global one was removed to stop subpages inheriting it),
 // so be explicit to consolidate any UTM/social variants back to the root.
-export const metadata = {
+export const metadata: Metadata = {
+  title: { absolute: HOME_TITLE },
+  description: HOME_DESCRIPTION,
+  // Next.js prints the root canonical as the bare origin (no trailing slash), the
+  // same URL as `/` and as the sitemap entry. Adding a slash would need
+  // `trailingSlash: true` site-wide (#427).
   alternates: { canonical: '/' },
+  // og:title, og:description and the OG image come from app/layout.tsx. Don't set
+  // openGraph here: Next.js would replace the layout's whole openGraph object.
 };
+
+const faqLinkClass =
+  'text-gray-900 dark:text-gray-100 underline decoration-gray-300 dark:decoration-gray-700 underline-offset-2 hover:decoration-gray-500 transition-colors';
+
+interface HomeFaqItem {
+  question: string;
+  answerText: string;
+  answerNode?: ReactNode;
+}
+
+const HOME_FAQ: HomeFaqItem[] = [
+  {
+    question: 'What is Virtual Bookshelf?',
+    answerText:
+      'Virtual Bookshelf is a tool to curate and share shelves of books, podcasts, music, videos, and links. Create a shelf, get a shareable link, and paste it anywhere — your bio, newsletter, LinkedIn, or portfolio.',
+  },
+  {
+    question: 'What can I put on a shelf?',
+    answerText: 'Books, podcasts, podcast episodes, music albums, YouTube videos, and any link.',
+    answerNode: (
+      <>
+        <Link href="/books-and-podcasts" className={faqLinkClass}>
+          Books, podcasts
+        </Link>
+        , podcast episodes, music albums, YouTube videos, and any link.
+      </>
+    ),
+  },
+  {
+    question: 'How do I share my shelf?',
+    answerText:
+      'Every shelf gets a public link. Paste it in your bio, newsletter, LinkedIn, or anywhere you want people to find it.',
+  },
+  {
+    question: 'Is Virtual Bookshelf free?',
+    answerText: 'Yes, Virtual Bookshelf is free to use.',
+  },
+  {
+    question: 'What happened to Bento.me?',
+    answerText:
+      'Bento.me shut down in February 2026 after being acquired by Linktree. Virtual Bookshelf is a great Bento.me alternative for creators who want to showcase what they are reading, watching, and listening to with rich cover art and metadata.',
+    answerNode: (
+      <>
+        Bento.me shut down in February 2026 after being acquired by Linktree. Virtual Bookshelf is a great{' '}
+        <Link href="/bento-alternative" className={faqLinkClass}>
+          Bento.me alternative
+        </Link>{' '}
+        for creators who want to showcase what they are reading, watching, and listening to with rich cover art and
+        metadata.
+      </>
+    ),
+  },
+  {
+    question: 'How is Virtual Bookshelf different from Linktree?',
+    answerText:
+      'Linktree shows a list of links. Virtual Bookshelf shows rich content — cover art, notes, ratings, and inline playback — for everything on your shelf.',
+    answerNode: (
+      <>
+        Linktree shows a list of links. Virtual Bookshelf shows rich content — cover art, notes, ratings, and inline
+        playback — for everything on your shelf.{' '}
+        <Link href="/linktree-alternative" className={faqLinkClass}>
+          See how it compares
+        </Link>
+        .
+      </>
+    ),
+  },
+];
 
 const faqSchema = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
-  mainEntity: [
-    { '@type': 'Question', name: 'What is Virtual Bookshelf?', acceptedAnswer: { '@type': 'Answer', text: 'Virtual Bookshelf is a tool to curate and share shelves of books, podcasts, music, videos, links, and live stock tickers. Create a shelf, get a shareable link, and paste it anywhere — your bio, newsletter, LinkedIn, or portfolio.' } },
-    { '@type': 'Question', name: 'What can I put on a shelf?', acceptedAnswer: { '@type': 'Answer', text: 'Books, podcasts, podcast episodes, music albums, YouTube videos, any link, and live stock tickers.' } },
-    { '@type': 'Question', name: 'How do I share my shelf?', acceptedAnswer: { '@type': 'Answer', text: 'Every shelf gets a public link. Paste it in your bio, newsletter, LinkedIn, or anywhere you want people to find it.' } },
-    { '@type': 'Question', name: 'Is Virtual Bookshelf free?', acceptedAnswer: { '@type': 'Answer', text: 'Yes, Virtual Bookshelf is free to use.' } },
-    { '@type': 'Question', name: 'What happened to Bento.me?', acceptedAnswer: { '@type': 'Answer', text: 'Bento.me shut down in February 2026 after being acquired by Linktree. Virtual Bookshelf is a great alternative for creators who want to showcase what they are reading, watching, and listening to with rich cover art and metadata.' } },
-    { '@type': 'Question', name: 'How is Virtual Bookshelf different from Linktree?', acceptedAnswer: { '@type': 'Answer', text: 'Linktree shows a list of links. Virtual Bookshelf shows rich content — cover art, metadata, and live prices — for everything on your shelf.' } },
-  ],
+  mainEntity: HOME_FAQ.map((item) => ({
+    '@type': 'Question',
+    name: item.question,
+    acceptedAnswer: { '@type': 'Answer', text: item.answerText },
+  })),
 };
 
 const organizationSchema = {
@@ -46,7 +122,7 @@ const organizationSchema = {
       '@type': 'WebSite',
       name: 'Virtual Bookshelf',
       url: baseUrl,
-      description: 'Curate shelves of books, podcasts, music, videos, links and stocks. Share a single link anywhere.',
+      description: 'Curate shelves of books, podcasts, music, videos and links. Share a single link anywhere.',
     },
   ],
 };
@@ -110,11 +186,26 @@ function EmbedPreviewCard() {
         <span className="w-2.5 h-2.5 rounded-full bg-green-400" />
         <span className="ml-2 text-xs text-gray-400 dark:text-gray-500 truncate">yoursite.com</span>
       </div>
-      <div className="relative px-5 py-6 sm:px-6 grid grid-cols-3 gap-3">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="rounded-lg bg-gray-100 dark:bg-gray-800 aspect-square" />
-        ))}
-        <div className="absolute inset-0 flex items-center justify-center bg-white/70 dark:bg-gray-900/70 backdrop-blur-[1px]">
+      <div className="relative px-5 py-6 sm:px-6">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 items-end">
+          {[
+            { label: 'Book', gradient: 'from-amber-700 to-amber-900', ratio: 'aspect-[2/3]' },
+            { label: 'Podcast', gradient: 'from-purple-600 to-indigo-800', ratio: 'aspect-square' },
+            { label: 'Book', gradient: 'from-sky-700 to-blue-900', ratio: 'aspect-[2/3]' },
+            { label: 'Music', gradient: 'from-emerald-600 to-teal-800', ratio: 'aspect-square' },
+            { label: 'Video', gradient: 'from-rose-600 to-red-800', ratio: 'aspect-video' },
+            { label: 'Link', gradient: 'from-orange-500 to-amber-700', ratio: 'aspect-square' },
+          ].map((tile, i) => (
+            <div
+              key={i}
+              className={`rounded-md bg-gradient-to-br ${tile.gradient} ${tile.ratio} p-2 flex flex-col justify-end shadow-sm opacity-80`}
+            >
+              <span className="text-[10px] font-medium text-white/90 truncate">{tile.label}</span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-1 h-1.5 rounded-full bg-gradient-to-r from-warm-brown via-muted-gold to-warm-brown opacity-80" />
+        <div className="absolute inset-0 flex items-center justify-center bg-white/45 dark:bg-gray-900/50 backdrop-blur-[1px]">
           <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-sm font-medium shadow-md transition group-hover:scale-105">
             See it embedded, live
             <span aria-hidden="true">→</span>
@@ -146,24 +237,11 @@ export default async function Home() {
             A shelf for everything you love
           </h1>
           <p className="text-gray-600 dark:text-gray-400 text-lg sm:text-xl max-w-2xl mx-auto">
-            Books, podcasts, music, videos, links — even live stock tickers. Curate it once,
+            Books, podcasts, music, videos and links. Curate it once,
             then share a link anywhere.
           </p>
 
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link
-              href="/signup"
-              className="inline-block px-8 py-3.5 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-all font-medium text-lg shadow-md hover:shadow-lg"
-            >
-              Create your shelf
-            </Link>
-            <Link
-              href="/login"
-              className="inline-block px-8 py-3.5 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 font-medium text-lg"
-            >
-              Sign in
-            </Link>
-          </div>
+          <HeroAuthCta />
 
           <p className="mt-5 text-sm text-gray-500 dark:text-gray-400">
             <Link
@@ -224,7 +302,7 @@ export default async function Home() {
           </section>
 
           {/* Try it: paste a list and preview the shelf, no account needed */}
-          <section aria-labelledby="try-heading" className="mb-20 sm:mb-28">
+          <section id="paste-a-list" aria-labelledby="try-heading" className="mb-20 sm:mb-28 scroll-mt-20">
             <div className="text-center mb-8">
               <h2 id="try-heading" className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 tracking-tight">
                 Paste a list. See your shelf.
@@ -252,7 +330,7 @@ export default async function Home() {
               </h2>
               <p className="mt-3 text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
                 Every shelf gets a public link. Drop it into Notion or a site builder
-                and it embeds live — cover art, metadata, and prices included. Change
+                and it embeds live — cover art, notes, and ratings included. Change
                 the shelf, and every embed updates with it.
               </p>
             </div>
@@ -295,19 +373,40 @@ export default async function Home() {
             </div>
           </section>
 
+          {/* Build with AI / MCP — compact, secondary strip below Embed (#412) */}
+          <section aria-labelledby="mcp-heading" className="max-w-2xl mx-auto mb-20 sm:mb-28">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-white/60 dark:bg-gray-900/40 px-5 py-4">
+              <div>
+                <h2 id="mcp-heading" className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                  Build shelves with Claude or ChatGPT
+                </h2>
+                <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-400">
+                  Connect Virtual Bookshelf via MCP to curate and publish shelves right from your AI assistant.
+                </p>
+              </div>
+              <Link
+                href="/mcp"
+                className="shrink-0 inline-flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-gray-100 hover:underline whitespace-nowrap"
+              >
+                Set up MCP
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </section>
+
           {/* FAQ */}
           <section aria-labelledby="faq-heading" className="max-w-2xl mx-auto mb-20 sm:mb-28">
             <h2 id="faq-heading" className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 tracking-tight text-center mb-10">
               Frequently asked questions
             </h2>
             <dl className="space-y-8">
-              {faqSchema.mainEntity.map((item) => (
-                <div key={item.name}>
+              {HOME_FAQ.map((item) => (
+                <div key={item.question}>
                   <dt className="font-semibold text-gray-900 dark:text-gray-100 text-base sm:text-lg">
-                    {item.name}
+                    {item.question}
                   </dt>
                   <dd className="mt-2 text-gray-600 dark:text-gray-400 leading-relaxed">
-                    {item.acceptedAnswer.text}
+                    {item.answerNode ?? item.answerText}
                   </dd>
                 </div>
               ))}
@@ -319,44 +418,13 @@ export default async function Home() {
             <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 tracking-tight">
               Start your shelf in minutes
             </h2>
-            <div className="mt-7">
-              <Link
-                href="/signup"
-                className="inline-block px-8 py-3.5 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-all font-medium text-lg shadow-md hover:shadow-lg"
-              >
-                Create your shelf
-              </Link>
-              <p className="mt-5 text-sm text-gray-600 dark:text-gray-400">
-                Already have an account?{' '}
-                <Link href="/login" className="text-gray-900 dark:text-gray-100 hover:underline font-medium">
-                  Sign in
-                </Link>
-              </p>
-            </div>
+            <FinalAuthCta />
           </section>
         </div>
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-gray-200 dark:border-gray-800 bg-white/50 dark:bg-gray-900/50">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500 dark:text-gray-400">
-            <p>© {new Date().getFullYear()} Virtual Bookshelf</p>
-            <LegalLinks />
-            <a
-              href="https://github.com/arielwernick/virtual_bookshelf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors flex items-center gap-1.5"
-            >
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
-              </svg>
-              GitHub
-            </a>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter variant="home" />
     </div>
   );
 }

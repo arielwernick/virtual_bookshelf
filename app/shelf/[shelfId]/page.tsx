@@ -5,8 +5,10 @@ import { useParams } from 'next/navigation';
 import { ShelfGrid } from '@/components/shelf/ShelfGrid';
 import { ItemModal } from '@/components/shelf/ItemModal';
 import { ShareModal } from '@/components/shelf/ShareModal';
-import { EmptyState, BookshelfIcon } from '@/components/ui/EmptyState';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { SkeletonItemGrid } from '@/components/ui/SkeletonLoader';
+import { PipWakeupMascot } from '@/components/mascot';
 import { Item } from '@/lib/types/shelf';
 import Link from 'next/link';
 
@@ -89,11 +91,12 @@ export default function ShelfPage() {
 
   if (error || !shelfData) {
     return (
-      <div className="min-h-screen bg-amber-50 flex items-center justify-center px-4">
+      <div className="min-h-screen bg-amber-50 dark:bg-gray-950 flex items-center justify-center px-4">
         <div className="text-center">
-          <h1 className="text-6xl font-bold text-amber-900 mb-4">404</h1>
-          <h2 className="text-2xl font-semibold text-amber-700 mb-2">Shelf Not Found</h2>
-          <p className="text-amber-600 mb-8">{error || "This bookshelf doesn't exist."}</p>
+          <PipWakeupMascot surface="not_found" size={108} className="mb-4" />
+          <h1 className="text-6xl font-bold text-amber-900 dark:text-gray-100 mb-4">404</h1>
+          <h2 className="text-2xl font-semibold text-amber-700 dark:text-gray-300 mb-2">Shelf Not Found</h2>
+          <p className="text-amber-600 dark:text-gray-400 mb-8">{error || "This bookshelf doesn't exist."}</p>
           <Link href="/" className="inline-block px-6 py-3 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors font-medium">
             Go Home
           </Link>
@@ -106,6 +109,18 @@ export default function ShelfPage() {
     <div className="min-h-screen bg-gray-50">
       <header className="bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <Breadcrumbs
+            items={
+              isOwner
+                ? [
+                    { label: 'Home', href: '/' },
+                    { label: 'My Shelves', href: '/dashboard' },
+                    { label: shelfData.name },
+                  ]
+                : [{ label: 'Home', href: '/' }, { label: shelfData.name }]
+            }
+            className="mb-3"
+          />
           <div className="flex justify-between items-center mb-4">
             <div>
               <h1 className="text-3xl font-bold text-gray-900">{shelfData.name}</h1>
@@ -141,7 +156,7 @@ export default function ShelfPage() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {shelfData.items.length === 0 ? (
           <EmptyState
-            icon={<BookshelfIcon />}
+            icon={<PipWakeupMascot surface="empty_shelf" />}
             heading="Your shelf is empty"
             subheading={
               isOwner

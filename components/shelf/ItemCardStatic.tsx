@@ -19,6 +19,7 @@ import { calculateJitter } from '@/lib/utils/imageUtils';
 import { extractVideoId } from '@/lib/api/youtube';
 import { getSpotifyEmbed } from '@/lib/utils/spotifyEmbed';
 import { SpotifyPlayBadge } from './SpotifyPlayBadge';
+import { ITEM_TYPE_BADGE_LABELS } from '@/lib/constants/itemTypeLabels';
 
 interface ItemCardStaticProps {
   item: Item;
@@ -32,9 +33,7 @@ export function ItemCardStatic({ item, priority = false, ...props }: ItemCardSta
   const baseRatioStr = getAspectRatio(item.type);
   const baseRatioNum = getAspectRatioNumeric(item.type);
   const jitter = item.type === 'book' ? calculateJitter(item.id, 0.07) : 0;
-  const effectiveImageUrl = item.type === 'stock'
-    ? `https://financialmodelingprep.com/image-stock/${encodeURIComponent(item.creator)}.png`
-    : item.image_url;
+  const effectiveImageUrl = item.image_url;
   const adjustedRatioNum = baseRatioNum * (1 + jitter);
   const hasNotes = Boolean(item.notes);
   const isPlayable = getSpotifyEmbed(item) !== null;
@@ -53,7 +52,6 @@ export function ItemCardStatic({ item, priority = false, ...props }: ItemCardSta
     podcast_episode: 'bg-orange-100 dark:bg-orange-900/50 text-orange-800 dark:text-orange-200',
     video: 'bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-200',
     link: 'bg-orange-100 dark:bg-orange-900/50 text-orange-800 dark:text-orange-200',
-    stock: 'bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200',
   };
 
   return (
@@ -63,9 +61,19 @@ export function ItemCardStatic({ item, priority = false, ...props }: ItemCardSta
       data-item-type={item.type}
       {...props}
     >
+      {/* The card's control: focusable, named for screen readers, and a real
+          button so Enter and Space open the item window. Clicks bubble to
+          SharedShelfInteractive's delegated handler like any other click on
+          the card (#371). It sits under the video watch link, which keeps
+          its own href for crawlers and cmd-click. */}
+      <button
+        type="button"
+        className="absolute inset-0 z-[5] rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gray-900 dark:focus-visible:ring-gray-100"
+        aria-label={`View details for ${item.title}${item.creator ? ` by ${item.creator}` : ''}`}
+      />
       {/* Image Container */}
       <div
-        className={`relative ${item.type === 'stock' ? 'bg-white dark:bg-gray-100' : 'bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-700'}`}
+        className="relative bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-700"
         style={{ aspectRatio: adjustedRatioNum || baseRatioStr }}
       >
         {/* Item Image, or a placeholder cover when it's missing or fails to load */}
@@ -73,8 +81,7 @@ export function ItemCardStatic({ item, priority = false, ...props }: ItemCardSta
           <ItemCardImage
             src={effectiveImageUrl}
             alt={item.title}
-            className={`w-full h-full object-center ${item.type === 'stock' ? 'object-contain' : 'object-cover'}`}
-            style={item.type === 'stock' ? { padding: '8%' } : undefined}
+            className="w-full h-full object-center object-cover"
             fallback={fallbackCover}
             priority={priority}
           />
@@ -89,7 +96,7 @@ export function ItemCardStatic({ item, priority = false, ...props }: ItemCardSta
           <span
             className={`px-1.5 py-0.5 sm:px-2 sm:py-1 text-[10px] sm:text-xs font-medium rounded-full ${badgeColor[item.type]}`}
           >
-            {item.type}
+            {ITEM_TYPE_BADGE_LABELS[item.type]}
           </span>
         </div>
 

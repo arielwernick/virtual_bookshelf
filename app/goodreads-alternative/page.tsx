@@ -16,14 +16,14 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${baseUrl}/goodreads-alternative`,
     siteName: 'Virtual Bookshelf',
-    images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual Bookshelf — a Goodreads alternative' }],
+    images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: 'Virtual Bookshelf — a Goodreads alternative' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'A Goodreads alternative for sharing the books you love',
     description:
       'A beautiful, shareable bookshelf you control — no ads, no Amazon account. Add podcasts, music, and more.',
-    images: [`${baseUrl}/api/og/landing`],
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
 };
 
@@ -57,6 +57,7 @@ const FAQ: FaqItem[] = [
 export default function GoodreadsAlternativePage() {
   return (
     <AlternativeLandingPage
+      currentPath="/goodreads-alternative"
       breadcrumbLabel="Goodreads alternative"
       h1="A Goodreads alternative for showing off the books you love"
       heroSubhead="Virtual Bookshelf turns your reading into a beautiful, shareable shelf — cover art and all — that you actually control. No ads, no Amazon account, and you can mix in podcasts, music, and anything else."

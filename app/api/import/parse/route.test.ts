@@ -60,4 +60,28 @@ describe('POST /api/import/parse', () => {
     expect(res.status).toBe(500);
     expect((await res.json()).success).toBe(false);
   });
+
+  it('reports skippedLines for plain lines without URLs, and 0 for well-formed blocks (#400)', async () => {
+    const mixed = [
+      'Thinking, Fast and Slow by Daniel Kahneman',
+      '',
+      'https://www.youtube.com/watch?v=UF8uR6Z6KLc',
+      'Atomic Habits by James Clear',
+    ].join('\n');
+    const mixedBody = await (await POST(parseRequest({ text: mixed }))).json();
+    expect(mixedBody.data.count).toBe(1);
+    expect(mixedBody.data.skippedLines).toBe(2);
+
+    const wellFormed = [
+      'Steve Jobs at Stanford',
+      'Fifteen minutes I rewatch every year.',
+      'https://www.youtube.com/watch?v=UF8uR6Z6KLc',
+      '',
+      'Kind of Blue',
+      'https://open.spotify.com/album/1weenld61qoidwYuZ1GESA',
+    ].join('\n');
+    const cleanBody = await (await POST(parseRequest({ text: wellFormed }))).json();
+    expect(cleanBody.data.count).toBe(2);
+    expect(cleanBody.data.skippedLines).toBe(0);
+  });
 });

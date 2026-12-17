@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { LegalLinks } from './LegalLinks';
+import { SiteFooter } from './SiteFooter';
 
 /** Shown on both pages. Change it whenever the wording changes. */
-export const LEGAL_LAST_UPDATED = { iso: '2026-11-21', label: 'November 21, 2026' };
+export const LEGAL_LAST_UPDATED = { iso: '2026-12-02', label: 'December 2, 2026' };
 
 const linkClass =
   'text-gray-900 dark:text-gray-100 underline underline-offset-2 hover:text-gray-600 dark:hover:text-gray-300';
@@ -102,15 +102,7 @@ export function LegalPage({ title, crumb, intro, children }: LegalPageProps) {
         </article>
       </main>
 
-      <footer className="border-t border-gray-200 dark:border-gray-800 bg-white/50 dark:bg-gray-900/50">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500 dark:text-gray-400">
-            <p>© {new Date().getFullYear()} Virtual Bookshelf</p>
-            <LegalLinks />
-            <Link href="/" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors font-medium">Back to home</Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

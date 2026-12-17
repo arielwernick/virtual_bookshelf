@@ -3,13 +3,14 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ShelfGrid } from '@/components/shelf/ShelfGrid';
-import { AddItemForm, AddedItem } from '@/components/shelf/AddItemForm';
-import { AddedItemPrompt } from '@/components/shelf/AddedItemPrompt';
+import { AddItemForm } from '@/components/shelf/AddItemForm';
 import { ShareModal } from '@/components/shelf/ShareModal';
 import { NoteEditorModal } from '@/components/shelf/NoteEditorModal';
 import { Modal } from '@/components/ui/Modal';
-import { EmptyState, BookshelfIcon } from '@/components/ui/EmptyState';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { SkeletonEditHeader, SkeletonItemGrid } from '@/components/ui/SkeletonLoader';
+import { PipWakeupMascot } from '@/components/mascot';
 import { Item } from '@/lib/types/shelf';
 import Link from 'next/link';
 
@@ -36,9 +37,6 @@ export default function EditShelfPage() {
     const [loading, setLoading] = useState(true);
     const [authorized, setAuthorized] = useState(false);
     const [showAddModal, setShowAddModal] = useState(false);
-    // Items added since the add window was opened, so it can stay open (#292)
-    const [addedCount, setAddedCount] = useState(0);
-    const [lastAdded, setLastAdded] = useState<AddedItem | undefined>();
     const [showShareModal, setShowShareModal] = useState(false);
     
     // Note editing state
@@ -59,8 +57,9 @@ export default function EditShelfPage() {
             if (!authJson.authenticated) { router.push('/login'); return; }
             const userId = authJson.data.userId;
 
-            // Fetch shelf data
-            const shelfRes = await fetch(`/api/shelf/${shelfId}`);
+            // Fetch shelf data with cache disabled so newly added items from
+            // the shelf-creation modal appear immediately (#394)
+            const shelfRes = await fetch(`/api/shelf/${shelfId}`, { cache: 'no-store' });
             if (!shelfRes.ok) {
                 router.push('/dashboard');
                 return;
@@ -92,9 +91,15 @@ export default function EditShelfPage() {
         checkAuthAndFetch();
     }, [shelfId, checkAuthAndFetch]);
 
+    useEffect(() => {
+        if (shelfData?.name) {
+            document.title = `Edit ${shelfData.name} | Virtual Bookshelf`;
+        }
+    }, [shelfData?.name]);
+
     const fetchShelf = async () => {
         try {
-            const res = await fetch(`/api/shelf/${shelfId}`);
+            const res = await fetch(`/api/shelf/${shelfId}`, { cache: 'no-store' });
             if (res.ok) {
                 const json = await res.json();
                 setShelfData(json.data);
@@ -185,8 +190,6 @@ export default function EditShelfPage() {
     };
 
     const openAddModal = () => {
-        setAddedCount(0);
-        setLastAdded(undefined);
         setShowAddModal(true);
     };
 
@@ -209,7 +212,11 @@ export default function EditShelfPage() {
         try {
             const res = await fetch(`/api/shelf/${shelfId}`, { method: 'DELETE' });
             if (res.ok) {
-                router.push('/dashboard');
+                // The Delete button is at the bottom of the page. Next's default
+                // scroll lands on the page segment, below the site header, so the
+                // dashboard opened about 50px down. Go to the very top instead.
+                window.scrollTo(0, 0);
+                router.push('/dashboard', { scroll: false });
             }
         } catch (err) {
             console.error('Delete shelf error:', err);
@@ -249,9 +256,18 @@ export default function EditShelfPage() {
             {/* Header */}
             <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+                    <Breadcrumbs
+                        items={[
+                            { label: 'Home', href: '/' },
+                            { label: 'My Shelves', href: '/dashboard' },
+                            { label: shelfData.name, href: `/shelf/${shelfId}` },
+                            { label: 'Edit' },
+                        ]}
+                        className="mb-3"
+                    />
                     <div className="flex justify-between items-center">
                         <p className="text-sm text-gray-500 dark:text-gray-400">
-                            Editing • {shelfData.items.length} items
+                            Editing • {shelfData.items.length} {shelfData.items.length === 1 ? 'item' : 'items'}
                         </p>
                         <div className="flex gap-3">
                             <button
@@ -418,7 +434,7 @@ export default function EditShelfPage() {
                 {/* Items Grid */}
                 {shelfData.items.length === 0 ? (
                     <EmptyState
-                        icon={<BookshelfIcon />}
+                        icon={<PipWakeupMascot surface="empty_shelf" />}
                         heading="No items yet"
                         subheading="Click the Add Item button above to get started!"
                     />
@@ -446,34 +462,30 @@ export default function EditShelfPage() {
                 </div>
             </main>
 
-            {/* Add Item Modal */}
-            {/* Add Item Modal. It stays open after an add so several items can
-                go on in a row; the shelf behind it refreshes each time. */}
-            <Modal isOpen={showAddModal} onClose={() => setShowAddModal(false)}>
-                {addedCount > 0 && (
-                    // Padding matches AddItemForm; the right gap clears the close button
-                    <div className="px-6 pt-6 pr-12 -mb-4">
-                        <AddedItemPrompt item={lastAdded} count={addedCount} onNoteSaved={fetchShelf} />
-                    </div>
-                )}
-                <AddItemForm
-                    shelfId={shelfId}
-                    onItemAdded={(item) => {
-                        setAddedCount((count) => count + 1);
-                        setLastAdded(item);
-                        fetchShelf();
-                    }}
-                />
-                {addedCount > 0 && (
-                    <div className="px-6 pb-6 -mt-2 flex justify-end">
+            {/* Add Item Modal. An add closes it and refreshes the shelf, as before
+                #292; notes are added from the item itself (#392). */}
+            <Modal
+                isOpen={showAddModal}
+                onClose={() => setShowAddModal(false)}
+                // Pinned so it stays on screen under a long episode list (#369)
+                footer={
+                    <div className="flex justify-end">
                         <button
                             onClick={() => setShowAddModal(false)}
                             className="px-4 py-2 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors text-sm font-medium"
                         >
-                            Done
+                            Close
                         </button>
                     </div>
-                )}
+                }
+            >
+                <AddItemForm
+                    shelfId={shelfId}
+                    onItemAdded={() => {
+                        setShowAddModal(false);
+                        fetchShelf();
+                    }}
+                />
             </Modal>
 
             <ShareModal

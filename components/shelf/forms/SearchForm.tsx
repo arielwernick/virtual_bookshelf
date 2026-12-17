@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { ItemType } from '@/lib/types/shelf';
 import { SearchResult } from '@/lib/hooks/useSearch';
+import { searchPlaceholder } from '@/lib/constants/itemTypeLabels';
 
 interface SearchFormProps {
   itemType: ItemType;
@@ -36,7 +37,7 @@ export function SearchForm({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && onSearch()}
-            placeholder={`Search for ${itemType}s...`}
+            placeholder={searchPlaceholder(itemType)}
             className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-gray-900 dark:focus:ring-gray-100 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500"
           />
           <button

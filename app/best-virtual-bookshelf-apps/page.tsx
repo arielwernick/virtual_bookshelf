@@ -23,13 +23,13 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${baseUrl}${path}`,
     siteName: 'Virtual Bookshelf',
-    images: [{ url: `${baseUrl}/api/og/landing`, width: 1200, height: 630, alt: 'Virtual bookshelf apps compared' }],
+    images: [{ url: `${baseUrl}/api/og/landing?v=2`, width: 1200, height: 630, alt: 'Virtual bookshelf apps compared' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'The best virtual bookshelf apps in 2026, compared',
     description,
-    images: [`${baseUrl}/api/og/landing`],
+    images: [`${baseUrl}/api/og/landing?v=2`],
   },
 };
 
@@ -71,6 +71,7 @@ const FAQ: FaqItem[] = [
 export default function BestVirtualBookshelfAppsPage() {
   return (
     <AlternativeLandingPage
+      currentPath={path}
       breadcrumbLabel="Best virtual bookshelf apps"
       h1="The best virtual bookshelf apps in 2026"
       heroSubhead="Five ways to put the books you love on a virtual shelf, compared honestly. The right one depends on whether you want to track your reading or show people what you love, podcasts included."

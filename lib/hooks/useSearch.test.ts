@@ -161,4 +161,38 @@ describe('useSearch', () => {
 
     consoleErrorSpy.mockRestore();
   });
+
+  it('reset clears the query and results', async () => {
+    vi.mocked(global.fetch).mockResolvedValueOnce({
+      json: async () => ({ success: true, data: [{ id: '1', title: 'A', creator: 'B', imageUrl: '', externalUrl: '', type: 'book' }] }),
+    } as Response);
+    const { result } = renderHook(() => useSearch());
+
+    act(() => result.current.setSearchQuery('a'));
+    await act(async () => { await result.current.handleSearch('book'); });
+    expect(result.current.searchResults).toHaveLength(1);
+
+    act(() => result.current.reset());
+    expect(result.current.searchQuery).toBe('');
+    expect(result.current.searchResults).toEqual([]);
+  });
+
+  it('drops a response that arrives after reset', async () => {
+    let resolve!: (r: Response) => void;
+    vi.mocked(global.fetch).mockReturnValueOnce(new Promise<Response>((r) => { resolve = r; }));
+    const { result } = renderHook(() => useSearch());
+
+    act(() => result.current.setSearchQuery('acquired'));
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.handleSearch('podcast'); });
+    act(() => result.current.reset());
+
+    await act(async () => {
+      resolve({ json: async () => ({ success: true, data: [{ id: 'p', title: 'Acquired', creator: '', imageUrl: '', externalUrl: '', type: 'podcast' }] }) } as Response);
+      await pending;
+    });
+
+    expect(result.current.searchResults).toEqual([]);
+    expect(result.current.loading).toBe(false);
+  });
 });

@@ -211,4 +211,24 @@ describe('AddItemForm - Episode Browsing', () => {
       expect(screen.getByText('Browse Episodes →')).toBeInTheDocument();
     });
   });
+
+  it('closes the episode browser and clears results when the type changes', async () => {
+    vi.mocked(global.fetch)
+      .mockResolvedValueOnce(okResponse({ success: true, data: [mockPodcastResult] }))
+      .mockResolvedValueOnce(okResponse(mockEpisodesResponse));
+
+    render(<AddItemForm {...mockProps} />);
+
+    fireEvent.click(screen.getByText('Podcast'));
+    fireEvent.change(screen.getByPlaceholderText('Search for podcasts...'), { target: { value: 'test podcast' } });
+    fireEvent.click(screen.getByText('Search'));
+    fireEvent.click(await screen.findByText('Browse Episodes →'));
+    expect(await screen.findByText(/Episode 1: Introduction/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Music' }));
+
+    expect(screen.queryByText(/Episode 1: Introduction/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Test Podcast Show')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toHaveValue('');
+  });
 });

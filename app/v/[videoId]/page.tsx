@@ -10,6 +10,7 @@ import {
 } from '@/lib/api/youtube';
 import { generateVideoObjectSchemaJson } from '@/lib/utils/schemaMarkup';
 import { buildSharePath } from '@/lib/utils/slug';
+import { isIndexableVideo } from '@/lib/shelf/indexability';
 
 interface PageProps {
   params: Promise<{ videoId: string }>;
@@ -44,10 +45,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     : `${item.title}${item.creator ? ` by ${item.creator}` : ''} — from the "${shelfName}" shelf on Virtual Bookshelf.`;
   const canonical = `${BASE_URL}/v/${videoId}`;
   const thumbnailUrl = item.image_url || getThumbnailUrl(videoId);
+  const indexable = isIndexableVideo(item.notes);
 
   return {
     title: item.title,
     description,
+    ...(indexable ? {} : { robots: { index: false, follow: true } }),
     alternates: { canonical },
     openGraph: {
       title: item.title,

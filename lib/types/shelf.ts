@@ -44,7 +44,7 @@ export interface Shelf {
   updated_at: Date;
 }
 
-export type ItemType = 'book' | 'podcast' | 'music' | 'podcast_episode' | 'video' | 'link' | 'stock';
+export type ItemType = 'book' | 'podcast' | 'music' | 'podcast_episode' | 'video' | 'link';
 
 /** Visual layout mode for viewing or embedding a shelf. */
 export type ShelfViewMode = 'covers' | 'spines';
@@ -353,6 +353,8 @@ export interface Guide {
   updated: Date;
   /** The live shelf embedded in the guide */
   shelf: { token: string; label: string };
+  /** Optional silent looping UI clip shown above the steps */
+  demoVideo?: { src: string; poster?: string; caption?: string; ariaLabel?: string };
   faq: { q: string; a: string }[];
   /** The steps, as Markdown */
   body: string;

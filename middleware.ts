@@ -13,7 +13,6 @@ const logger = createLogger('Middleware');
 // Order matters: prefix matches are checked top-down.
 const EXTERNAL_API_PREFIXES = [
   '/api/search/',
-  '/api/finance/',
   '/api/import/',
   '/api/items/from-url',
   // Open client registration writes a database row per call (issue #296)
@@ -53,7 +52,6 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     '/api/search/:path*',
-    '/api/finance/:path*',
     '/api/import/:path*',
     '/api/items/from-url',
     '/api/oauth/register',

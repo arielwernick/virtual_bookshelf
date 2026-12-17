@@ -21,7 +21,7 @@ account two ways:
 - **Visual curation** - add items through the same UI visitors will use
 - **Easy updates** - swap items, reorder, or refresh anytime
 - **Covers every capability** - the seed spans books, podcasts, episodes, music,
-  videos, links, and live stock tickers
+  videos and links
 
 ## Quick Start: Seed Script
 

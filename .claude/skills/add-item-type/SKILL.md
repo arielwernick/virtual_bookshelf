@@ -1,6 +1,6 @@
 ---
 name: add-item-type
-description: Add a new kind of item to Virtual Bookshelf shelves (alongside book, podcast, music, podcast_episode, video, link, stock). Lists every file that must change. Use only after the owner has agreed to the new type.
+description: Add a new kind of item to Virtual Bookshelf shelves (alongside book, podcast, music, podcast_episode, video, link). Lists every file that must change. Use only after the owner has agreed to the new type.
 ---
 
 # Add an item type

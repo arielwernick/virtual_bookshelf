@@ -320,8 +320,6 @@ function getTypeGradient(type: ItemType): string {
       return 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)';
     case 'video':
       return 'linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)';
-    case 'stock':
-      return 'linear-gradient(135deg, #f59e0b 0%, #b45309 100%)';
     default:
       return 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)';
   }
@@ -359,13 +357,6 @@ function TypeIcon({ type }: { type: ItemType }) {
       return (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <polygon points="5 3 19 12 5 21 5 3" />
-        </svg>
-      );
-    case 'stock':
-      return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="3 17 9 11 13 15 21 7" />
-          <polyline points="14 7 21 7 21 14" />
         </svg>
       );
     default:

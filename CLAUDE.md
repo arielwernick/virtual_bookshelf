@@ -87,7 +87,7 @@ All queries are in `lib/db/queries.ts`. Always use `sql\`...\`` tagged template 
 
 ### Item Types
 
-`type ItemType = 'book' | 'podcast' | 'music' | 'podcast_episode' | 'video' | 'link' | 'stock'`
+`type ItemType = 'book' | 'podcast' | 'music' | 'podcast_episode' | 'video' | 'link'`
 
 ### Testing Patterns
 
@@ -106,5 +106,7 @@ Required: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY` (production; el
 Coming with the Better Auth cutover (#267): `BETTER_AUTH_SECRET` (32+ random characters). Better Auth's Google callback is `<NEXT_PUBLIC_BASE_URL>/api/auth/callback/google`.
 
 Optional: `ADMIN_EMAILS` — comma-separated emails allowed to view `/admin` (signup/attribution dashboard). Unset means nobody can.
+
+Optional: `SIGNUP_NOTIFY_EMAIL` — one address that gets a short email for every new signup (email or Google), sent from the user-create hook in `lib/auth/config.ts`. Unset means no notification. Outside production it is only delivered if the address is also in `EMAIL_ALLOWLIST`.
 
 The build requires mock env vars to be set (see `.github/workflows/test.yml`).

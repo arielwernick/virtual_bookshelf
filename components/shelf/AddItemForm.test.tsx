@@ -25,6 +25,12 @@ describe('AddItemForm', () => {
       expect(screen.getByRole('button', { name: 'Music' })).toBeInTheDocument();
     });
 
+    it('lets the type tabs wrap so they fit on a phone (#369)', () => {
+      render(<AddItemForm shelfId="shelf-1" onItemAdded={mockOnItemAdded} />);
+
+      expect(screen.getByTestId('item-type-tabs')).toHaveClass('flex-wrap');
+    });
+
     it('renders search input', () => {
       render(
         <AddItemForm
@@ -100,7 +106,8 @@ describe('AddItemForm', () => {
       expect(screen.getByPlaceholderText(/search for podcasts/i)).toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: 'Music' }));
-      expect(screen.getByPlaceholderText(/search for musics/i)).toBeInTheDocument();
+      expect(screen.getByPlaceholderText(/search for albums/i)).toBeInTheDocument();
+      expect(screen.queryByPlaceholderText(/musics/i)).not.toBeInTheDocument();
     });
   });
 
@@ -220,6 +227,30 @@ describe('AddItemForm', () => {
       });
     });
 
+    it('passes the created item on and clears the form after a manual add', async () => {
+      const user = userEvent.setup();
+      mockFetchSuccess({ id: 'item-9', title: 'Test Book', notes: 'Read it twice' });
+
+      render(<AddItemForm shelfId="shelf-1" onItemAdded={mockOnItemAdded} />);
+
+      await user.click(screen.getByText(/or add manually/i));
+      const inputs = screen.getAllByRole('textbox');
+      await user.type(inputs[0], 'Test Book');
+      await user.type(inputs[1], 'Test Author');
+      await user.click(screen.getByRole('button', { name: /add to shelf/i }));
+
+      await waitFor(() => {
+        expect(mockOnItemAdded).toHaveBeenCalledWith({
+          id: 'item-9',
+          title: 'Test Book',
+          notes: 'Read it twice',
+        });
+      });
+      // A cleared form reads as "done", not as a form still waiting for input
+      expect(screen.getAllByRole('textbox')[0]).toHaveValue('');
+      expect(screen.getAllByRole('textbox')[1]).toHaveValue('');
+    });
+
     it('shows alert when title is missing', async () => {
       const user = userEvent.setup();
       const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
@@ -328,7 +359,7 @@ describe('AddItemForm', () => {
       );
 
       await user.click(screen.getByRole('button', { name: 'Music' }));
-      await user.type(screen.getByPlaceholderText(/search for musics/i), 'beatles');
+      await user.type(screen.getByPlaceholderText(/search for albums/i), 'beatles');
       await user.click(screen.getByRole('button', { name: 'Search' }));
 
       await waitFor(() => {
@@ -336,6 +367,43 @@ describe('AddItemForm', () => {
           expect.stringContaining('/api/search/music?q=beatles&type=music')
         );
       });
+    });
+  });
+
+  describe('Switching type', () => {
+    it('clears search results so they cannot be added as the new type', async () => {
+      const user = userEvent.setup();
+      mockFetchSuccess([
+        { id: 'p1', title: 'Acquired', creator: 'Ben & David', imageUrl: '', externalUrl: 'https://open.spotify.com/show/x', type: 'podcast' },
+      ]);
+
+      render(<AddItemForm shelfId="shelf-1" onItemAdded={mockOnItemAdded} />);
+
+      await user.click(screen.getByRole('button', { name: 'Podcast' }));
+      await user.type(screen.getByPlaceholderText(/search for podcasts/i), 'acquired');
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      expect(await screen.findByText('Acquired')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Music' }));
+
+      expect(screen.queryByText('Acquired')).not.toBeInTheDocument();
+      expect(screen.getByRole('textbox')).toHaveValue('');
+    });
+
+    it('keeps results when the same type is clicked again', async () => {
+      const user = userEvent.setup();
+      mockFetchSuccess([
+        { id: 'b1', title: 'Gatsby', creator: 'Fitzgerald', imageUrl: '', externalUrl: '', type: 'book' },
+      ]);
+
+      render(<AddItemForm shelfId="shelf-1" onItemAdded={mockOnItemAdded} />);
+
+      await user.type(screen.getByPlaceholderText(/search for books/i), 'gatsby');
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      expect(await screen.findByText('Gatsby')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Book' }));
+      expect(screen.getByText('Gatsby')).toBeInTheDocument();
     });
   });
 

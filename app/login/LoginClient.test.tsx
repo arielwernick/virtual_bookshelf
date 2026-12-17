@@ -90,3 +90,25 @@ describe('LoginClient returnTo', () => {
     });
   });
 });
+
+describe('LoginClient password reset (#268)', () => {
+  function renderWith(search: string) {
+    searchParams = new URLSearchParams(search);
+    return render(<LoginClient />);
+  }
+
+  it('links to password reset', () => {
+    renderWith('');
+    expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute('href', '/forgot-password');
+  });
+
+  it('confirms a password change after a reset', () => {
+    renderWith('reset=1');
+    expect(screen.getByRole('status')).toHaveTextContent('Password changed');
+  });
+
+  it('shows no confirmation on a normal visit', () => {
+    renderWith('');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+});

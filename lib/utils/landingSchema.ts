@@ -47,3 +47,30 @@ export function itemListJsonLd(name: string, items: { name: string; url: string 
     })),
   };
 }
+
+/**
+ * An article with its dates and publisher. Search engines and AI answer engines
+ * use dateModified to judge freshness.
+ */
+export function articleJsonLd(article: {
+  headline: string;
+  description: string;
+  url: string;
+  image: string;
+  dateModified: Date;
+  publisherUrl: string;
+}) {
+  const publisher = { '@type': 'Organization', name: 'Virtual Bookshelf', url: article.publisherUrl };
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.headline,
+    description: article.description,
+    url: article.url,
+    mainEntityOfPage: article.url,
+    image: article.image,
+    dateModified: article.dateModified.toISOString(),
+    author: publisher,
+    publisher,
+  };
+}

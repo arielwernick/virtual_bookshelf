@@ -47,14 +47,6 @@ describe('deriveItemIdentity', () => {
     ).toEqual({ source: 'apple_podcasts', sourceId: '1200361736:1000654321' });
   });
 
-  it('uses the ticker for stocks', () => {
-    expect(deriveItemIdentity('stock', 'https://finance.yahoo.com/quote/aapl', 'aapl')).toEqual({
-      source: 'ticker',
-      sourceId: 'AAPL',
-    });
-    expect(deriveItemIdentity('stock', null, '')).toBeNull();
-  });
-
   it('returns null when there is no identifier to trust', () => {
     expect(deriveItemIdentity('link', 'https://example.com/some-post')).toBeNull();
     expect(deriveItemIdentity('book', null)).toBeNull();
@@ -88,7 +80,6 @@ describe('canonicalUrlForIdentity', () => {
   });
 
   it('returns null for sources with no single public address', () => {
-    expect(canonicalUrlForIdentity('ticker', 'AAPL')).toBeNull();
     expect(canonicalUrlForIdentity('amazon', '1455586692')).toBeNull();
     expect(canonicalUrlForIdentity(null, null)).toBeNull();
   });

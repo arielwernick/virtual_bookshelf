@@ -23,16 +23,18 @@ interface ShareModalProps {
 }
 
 type TabType = 'link' | 'embed';
-type EmbedStyle = 'auto' | 'transparent';
+type EmbedStyle = 'auto' | 'transparent' | 'email';
 
 const EMBED_STYLE_LABELS: Record<EmbedStyle, string> = {
     auto: 'Auto-sizing (recommended)',
     transparent: 'Fixed height (no script)',
+    email: 'Newsletter / Email (image card)',
 };
 
 const EMBED_STYLE_DESCRIPTIONS: Record<EmbedStyle, string> = {
     auto: 'Transparent background, resizes automatically to fit content.',
     transparent: 'Use this if your site strips <script> tags (e.g. Squarespace, some Notion embeds). Transparent background, fixed height.',
+    email: 'Email-safe HTML preview card with no iframe or script — works in Substack, beehiiv, Mailchimp, Gmail, and Apple Mail.',
 };
 
 const shareModalCelebrationStyles = `
@@ -102,13 +104,30 @@ const shareModalCelebrationStyles = `
 }
 `;
 
+function escapeHtmlAttr(value: string): string {
+    return value
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
 function buildEmbedCode(
     style: EmbedStyle,
     embedUrl: string,
     shareToken: string,
+    shareUrl: string,
+    ogImageUrl: string,
+    shelfName?: string,
     viewMode: ShelfViewMode = 'covers',
     bookcaseStyle: BookcaseStyle = 'oak',
 ): string {
+    if (style === 'email') {
+        const alt = escapeHtmlAttr(shelfName ? `${shelfName} — Virtual Bookshelf` : 'Virtual Bookshelf');
+        return `<a href="${escapeHtmlAttr(shareUrl)}" target="_blank" rel="noopener noreferrer" style="display:block;max-width:600px;text-decoration:none;">
+  <img src="${escapeHtmlAttr(ogImageUrl)}" alt="${alt}" width="600" style="display:block;width:100%;height:auto;border:0;border-radius:12px;" />
+</a>`;
+    }
     const src = appendShelfViewParams(`${embedUrl}?bg=transparent`, viewMode, bookcaseStyle);
     if (style === 'transparent') {
         return `<iframe src="${src}" width="100%" height="800" style="border:none;border-radius:8px;background:transparent;" title="Bookshelf" allowtransparency="true"></iframe>`;
@@ -140,8 +159,9 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
 
     useEffect(() => {
         if (!prevIsPublicRef.current && isPublic) {
+            // Stay on the tab the user is on: someone who publishes from the
+            // Embed tab wants the embed code, not the link.
             setJustPublished(true);
-            setActiveTab('link');
             const timer = setTimeout(() => setJustPublished(false), 4000);
             prevIsPublicRef.current = isPublic;
             return () => clearTimeout(timer);
@@ -149,11 +169,22 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
         prevIsPublicRef.current = isPublic;
     }, [isPublic]);
 
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const sharePath = shelfName ? buildSharePath(shelfName, shareToken) : `/s/${shareToken}`;
-    const baseShareUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}${sharePath}`;
+    const baseShareUrl = `${origin}${sharePath}`;
     const shareUrl = appendShelfViewParams(baseShareUrl, viewMode, bookcaseStyle);
-    const embedUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/embed/${shareToken}`;
-    const embedCode = buildEmbedCode(embedStyle, embedUrl, shareToken, viewMode, bookcaseStyle);
+    const embedUrl = `${origin}/embed/${shareToken}`;
+    const ogImageUrl = `${origin}/api/og/${shareToken}`;
+    const embedCode = buildEmbedCode(
+        embedStyle,
+        embedUrl,
+        shareToken,
+        shareUrl,
+        ogImageUrl,
+        shelfName,
+        viewMode,
+        bookcaseStyle,
+    );
 
     const handleCopy = (text: string, type: 'link' | 'embed' = 'link') => {
         navigator.clipboard.writeText(text);
@@ -209,7 +240,9 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
                                 Your shelf is live
                             </h3>
                             <p className="celebration-subtext text-sm text-gray-600 mt-1">
-                                Share the link below with anyone.
+                                {activeTab === 'embed'
+                                    ? 'Copy the embed code below into your site.'
+                                    : 'Share the link below with anyone.'}
                             </p>
                         </div>
                     ) : isPublic ? (
@@ -379,7 +412,7 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
                 {activeTab === 'embed' && (
                     <div>
                         <p className="text-sm text-gray-600 mb-4">
-                            Embed your bookshelf on your website.
+                            Embed your bookshelf on your website, blog, or newsletter.
                         </p>
 
                         <div className="mb-4">
@@ -426,7 +459,10 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
 
                         <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                             <p className="text-xs text-blue-800">
-                                <strong>Tip:</strong> Paste this code into your website HTML to embed your shelf.
+                                <strong>Tip:</strong>{' '}
+                                {embedStyle === 'email'
+                                    ? 'Paste this HTML into your newsletter or email editor — the preview image updates with your shelf and opens the interactive view on click.'
+                                    : 'Paste this code into your website HTML to embed your shelf.'}
                             </p>
                         </div>
                     </div>
