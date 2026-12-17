@@ -46,6 +46,12 @@ export interface Shelf {
 
 export type ItemType = 'book' | 'podcast' | 'music' | 'podcast_episode' | 'video' | 'link' | 'stock';
 
+/** Visual layout mode for viewing or embedding a shelf. */
+export type ShelfViewMode = 'covers' | 'spines';
+
+/** Aesthetic theme for the 3D Spine Bookshelf view. */
+export type BookcaseStyle = 'oak' | 'dark-academia' | 'twilight' | 'studio';
+
 export interface Item {
   id: string;
   shelf_id: string;

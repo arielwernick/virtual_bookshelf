@@ -4,6 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { Modal } from '@/components/ui/Modal';
 import { buildSharePath } from '@/lib/utils/slug';
+import { BookcaseStyle, ShelfViewMode } from '@/lib/types/shelf';
+import {
+    appendShelfViewParams,
+    BOOKCASE_STYLE_IDS,
+    BOOKCASE_THEMES,
+} from '@/lib/utils/spineStyle';
 
 interface ShareModalProps {
     isOpen: boolean;
@@ -96,12 +102,19 @@ const shareModalCelebrationStyles = `
 }
 `;
 
-function buildEmbedCode(style: EmbedStyle, embedUrl: string, shareToken: string): string {
+function buildEmbedCode(
+    style: EmbedStyle,
+    embedUrl: string,
+    shareToken: string,
+    viewMode: ShelfViewMode = 'covers',
+    bookcaseStyle: BookcaseStyle = 'oak',
+): string {
+    const src = appendShelfViewParams(`${embedUrl}?bg=transparent`, viewMode, bookcaseStyle);
     if (style === 'transparent') {
-        return `<iframe src="${embedUrl}?bg=transparent" width="100%" height="800" style="border:none;border-radius:8px;background:transparent;" title="Bookshelf" allowtransparency="true"></iframe>`;
+        return `<iframe src="${src}" width="100%" height="800" style="border:none;border-radius:8px;background:transparent;" title="Bookshelf" allowtransparency="true"></iframe>`;
     }
     const iframeId = `bookshelf-${shareToken.slice(0, 8)}`;
-    return `<iframe id="${iframeId}" src="${embedUrl}?bg=transparent" width="100%" height="600" style="border:none;border-radius:8px;background:transparent;" title="Bookshelf" allowtransparency="true"></iframe>
+    return `<iframe id="${iframeId}" src="${src}" width="100%" height="600" style="border:none;border-radius:8px;background:transparent;" title="Bookshelf" allowtransparency="true"></iframe>
 <script>
 (function(){
   var f=document.getElementById('${iframeId}');
@@ -118,6 +131,8 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
     const [copied, setCopied] = useState(false);
     const [activeTab, setActiveTab] = useState<TabType>('link');
     const [embedStyle, setEmbedStyle] = useState<EmbedStyle>('auto');
+    const [viewMode, setViewMode] = useState<ShelfViewMode>('covers');
+    const [bookcaseStyle, setBookcaseStyle] = useState<BookcaseStyle>('oak');
     const [isPublishing, setIsPublishing] = useState(false);
     const [justPublished, setJustPublished] = useState(false);
     const prevIsPublicRef = useRef(isPublic);
@@ -135,9 +150,10 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
     }, [isPublic]);
 
     const sharePath = shelfName ? buildSharePath(shelfName, shareToken) : `/s/${shareToken}`;
-    const shareUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}${sharePath}`;
+    const baseShareUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}${sharePath}`;
+    const shareUrl = appendShelfViewParams(baseShareUrl, viewMode, bookcaseStyle);
     const embedUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/embed/${shareToken}`;
-    const embedCode = buildEmbedCode(embedStyle, embedUrl, shareToken);
+    const embedCode = buildEmbedCode(embedStyle, embedUrl, shareToken, viewMode, bookcaseStyle);
 
     const handleCopy = (text: string, type: 'link' | 'embed' = 'link') => {
         navigator.clipboard.writeText(text);
@@ -246,6 +262,73 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
                     </button>
                 </div>
 
+                {/* Display View & Bookcase Aesthetic Picker (applies to Share Link & Embed) */}
+                <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-gray-700">Display View</span>
+                        <div role="group" aria-label="Shared shelf display view" className="inline-flex rounded-md border border-gray-200 bg-white p-0.5">
+                            <button
+                                type="button"
+                                onClick={() => setViewMode('covers')}
+                                aria-pressed={viewMode === 'covers'}
+                                className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                                    viewMode === 'covers'
+                                        ? 'bg-gray-900 text-white'
+                                        : 'text-gray-600 hover:text-gray-900'
+                                }`}
+                            >
+                                Covers
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setViewMode('spines')}
+                                aria-pressed={viewMode === 'spines'}
+                                className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                                    viewMode === 'spines'
+                                        ? 'bg-gray-900 text-white'
+                                        : 'text-gray-600 hover:text-gray-900'
+                                }`}
+                            >
+                                3D Spines
+                            </button>
+                        </div>
+                    </div>
+
+                    {viewMode === 'spines' && (
+                        <div className="mt-2.5 pt-2.5 border-t border-gray-200">
+                            <span className="block text-[11px] font-medium text-gray-500 mb-1.5">
+                                Bookcase Aesthetic
+                            </span>
+                            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Bookcase aesthetic">
+                                {BOOKCASE_STYLE_IDS.map((styleId) => {
+                                    const t = BOOKCASE_THEMES[styleId];
+                                    const selected = bookcaseStyle === styleId;
+                                    return (
+                                        <button
+                                            key={styleId}
+                                            type="button"
+                                            onClick={() => setBookcaseStyle(styleId)}
+                                            aria-pressed={selected}
+                                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                                                selected
+                                                    ? 'border-gray-900 bg-gray-900 text-white'
+                                                    : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
+                                            }`}
+                                        >
+                                            <span
+                                                aria-hidden="true"
+                                                className="h-2 w-2 rounded-full border border-black/15"
+                                                style={{ backgroundColor: t.swatchHex }}
+                                            />
+                                            {t.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+                </div>
+
                 {/* Share Link Tab */}
                 {activeTab === 'link' && (
                     <div>
@@ -278,7 +361,15 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
 
                         <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                             <p className="text-xs text-blue-800">
-                                <strong>Tip:</strong> Anyone with this link can view your shelf and notes, but cannot edit them.
+                                {viewMode === 'spines' ? (
+                                    <>
+                                        <strong>BookTok tip:</strong> Open your 3D Spines link and tap <strong>Shelf Tour</strong> to record a smooth 3D tour of your favorites and annotations.
+                                    </>
+                                ) : (
+                                    <>
+                                        <strong>Tip:</strong> Anyone with this link can view your shelf and notes, but cannot edit them.
+                                    </>
+                                )}
                             </p>
                         </div>
                     </div>

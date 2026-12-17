@@ -1,7 +1,9 @@
 'use client';
 
-import { Item, ItemType } from '@/lib/types/shelf';
+import { BookcaseStyle, Item, ItemType, ShelfViewMode } from '@/lib/types/shelf';
 import { ItemCard } from './ItemCard';
+import { ShelfViewToggle } from './ShelfViewToggle';
+import { SpineBookshelf } from './SpineBookshelf';
 import { useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { ShelfProvider } from '@/lib/contexts/ShelfContext';
@@ -73,14 +75,28 @@ function ShelfContainer({ items }: ShelfContainerProps) {
 
 interface ShelfGridProps {
   items: Item[];
+  shelfName?: string;
   onItemClick?: (item: Item) => void;
   editMode?: boolean;
   onDeleteItem?: (itemId: string) => void;
   onEditNote?: (item: Item) => void;
+  initialView?: ShelfViewMode;
+  initialBookcaseStyle?: BookcaseStyle;
 }
 
-export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, onEditNote }: ShelfGridProps) {
+export function ShelfGrid({
+  items,
+  shelfName,
+  onItemClick,
+  editMode = false,
+  onDeleteItem,
+  onEditNote,
+  initialView = 'covers',
+  initialBookcaseStyle = 'oak',
+}: ShelfGridProps) {
   const [selectedType, setSelectedType] = useState<ItemType | 'all'>('all');
+  const [viewMode, setViewMode] = useState<ShelfViewMode>(initialView);
+  const [bookcaseStyle, setBookcaseStyle] = useState<BookcaseStyle>(initialBookcaseStyle);
 
   const filteredItems = selectedType === 'all' 
     ? items 
@@ -130,15 +146,22 @@ export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, 
       onItemClick={onItemClick}
     >
       <div>
-        {/* Filter tabs */}
-        <div className="flex flex-wrap gap-2 mb-6 border-b border-gray-200 dark:border-gray-700">
-          {filterButton('all', 'All', counts.all)}
-          {filterButton('book', 'Books', counts.book)}
-          {filterButton('podcast', 'Podcasts', counts.podcast)}
-          {filterButton('music', 'Music', counts.music)}
-          {filterButton('video', 'Videos', counts.video)}
-          {counts.link > 0 && filterButton('link', 'Links', counts.link)}
-          {counts.stock > 0 && filterButton('stock', 'Stocks', counts.stock)}
+        {/* Filter tabs + view toggle */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 dark:border-gray-700">
+          <div className="flex flex-wrap gap-2">
+            {filterButton('all', 'All', counts.all)}
+            {filterButton('book', 'Books', counts.book)}
+            {filterButton('podcast', 'Podcasts', counts.podcast)}
+            {filterButton('music', 'Music', counts.music)}
+            {filterButton('video', 'Videos', counts.video)}
+            {counts.link > 0 && filterButton('link', 'Links', counts.link)}
+            {counts.stock > 0 && filterButton('stock', 'Stocks', counts.stock)}
+          </div>
+          {!editMode && items.length > 0 && (
+            <div className="pb-1.5">
+              <ShelfViewToggle view={viewMode} onChange={setViewMode} />
+            </div>
+          )}
         </div>
 
         {/* Shelves or empty state */}
@@ -161,6 +184,14 @@ export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, 
           </div>
         ) : editMode ? (
           <ShelfContainerDnd items={filteredItems} />
+        ) : viewMode === 'spines' ? (
+          <SpineBookshelf
+            items={filteredItems}
+            shelfName={shelfName}
+            onItemClick={onItemClick}
+            style={bookcaseStyle}
+            onStyleChange={setBookcaseStyle}
+          />
         ) : (
           <ShelfContainer items={filteredItems} />
         )}

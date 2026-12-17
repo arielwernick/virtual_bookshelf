@@ -1,12 +1,57 @@
 'use client';
 
-import { useState, useCallback, ReactNode } from 'react';
+import { useState, useCallback, useSyncExternalStore, ReactNode } from 'react';
 import { ItemModal } from '@/components/shelf/ItemModal';
-import { Item } from '@/lib/types/shelf';
+import { ShelfViewToggle } from '@/components/shelf/ShelfViewToggle';
+import { SpineBookshelf } from '@/components/shelf/SpineBookshelf';
+import { BookcaseStyle, Item, ShelfViewMode } from '@/lib/types/shelf';
+import { parseBookcaseStyle, parseShelfViewMode } from '@/lib/utils/spineStyle';
 
 interface SharedShelfInteractiveProps {
   items: Item[];
+  shelfName?: string;
   children: ReactNode;
+}
+
+const VIEW_CHANGE_EVENT = 'shelf-view-change';
+
+function subscribeLocationSearch(onStoreChange: () => void) {
+  window.addEventListener('popstate', onStoreChange);
+  window.addEventListener(VIEW_CHANGE_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener('popstate', onStoreChange);
+    window.removeEventListener(VIEW_CHANGE_EVENT, onStoreChange);
+  };
+}
+
+function getClientSearch(): string {
+  return window.location.search;
+}
+
+function getServerSearch(): string {
+  return '';
+}
+
+function syncUrlViewParams(view: ShelfViewMode, style: BookcaseStyle) {
+  if (typeof window === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    if (view === 'spines') {
+      url.searchParams.set('view', 'spines');
+      if (style !== 'oak') {
+        url.searchParams.set('style', style);
+      } else {
+        url.searchParams.delete('style');
+      }
+    } else {
+      url.searchParams.delete('view');
+      url.searchParams.delete('style');
+    }
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    window.dispatchEvent(new Event(VIEW_CHANGE_EVENT));
+  } catch {
+    // Ignore history API errors in restricted environments
+  }
 }
 
 /**
@@ -15,12 +60,33 @@ interface SharedShelfInteractiveProps {
  * Handles:
  * - ItemModal state and display
  * - Click handling for static item cards (via event delegation)
+ * - Classic Covers vs Interactive 3D Spines (?view=spines&style=...) toggle
  *
- * The static content is rendered as children (from server component)
- * and this component adds interactivity on top.
+ * The static content is rendered as children (from server component) so
+ * crawlers and AI assistants always receive the full HTML without JS.
  */
-export function SharedShelfInteractive({ items, children }: SharedShelfInteractiveProps) {
+export function SharedShelfInteractive({ items, shelfName, children }: SharedShelfInteractiveProps) {
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
+  const search = useSyncExternalStore(
+    subscribeLocationSearch,
+    getClientSearch,
+    getServerSearch,
+  );
+
+  const params = new URLSearchParams(search);
+  const view = parseShelfViewMode(params.get('view'));
+  const bookcaseStyle = parseBookcaseStyle(params.get('style'));
+
+  const handleViewChange = useCallback(
+    (nextView: ShelfViewMode) => {
+      syncUrlViewParams(nextView, bookcaseStyle);
+    },
+    [bookcaseStyle],
+  );
+
+  const handleStyleChange = useCallback((nextStyle: BookcaseStyle) => {
+    syncUrlViewParams('spines', nextStyle);
+  }, []);
 
   // Use event delegation to handle clicks on static item cards
   const handleClick = useCallback(
@@ -67,15 +133,31 @@ export function SharedShelfInteractive({ items, children }: SharedShelfInteracti
 
   return (
     <>
-      {/* 
+      {items.length > 0 && (
+        <div className="mb-5 flex items-center justify-end">
+          <ShelfViewToggle view={view} onChange={handleViewChange} />
+        </div>
+      )}
+
+      {view === 'spines' && items.length > 0 && (
+        <SpineBookshelf
+          items={items}
+          shelfName={shelfName}
+          onItemClick={setSelectedItem}
+          style={bookcaseStyle}
+          onStyleChange={handleStyleChange}
+        />
+      )}
+
+      {/*
         Wrap children (server-rendered content) with click handling.
-        Children are the static shelf grid - they become interactive
-        through event delegation.
+        Kept in the DOM (hidden while 3D Spines is active) so SSR HTML stays
+        intact for crawlers/AI and toggling back to Covers is instant.
       */}
       <div
         onClick={handleClick}
         onKeyDown={handleKeyDown}
-        className="cursor-pointer"
+        className={view === 'spines' && items.length > 0 ? 'hidden' : 'cursor-pointer'}
         role="region"
         aria-label="Interactive shelf - click items for details"
       >

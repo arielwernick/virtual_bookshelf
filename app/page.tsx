@@ -164,6 +164,16 @@ export default async function Home() {
               Sign in
             </Link>
           </div>
+
+          <p className="mt-5 text-sm text-gray-500 dark:text-gray-400">
+            <Link
+              href="/booktok-bookshelf"
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/70 dark:border-amber-700/60 bg-amber-50/80 dark:bg-amber-950/40 px-3.5 py-1 text-xs font-medium text-amber-900 dark:text-amber-200 hover:bg-amber-100/80 dark:hover:bg-amber-900/50 transition-colors"
+            >
+              <span>New: Interactive 3D Spines &amp; BookTok Shelf Tour</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          </p>
         </section>
 
         {/* Live demo gallery — real, click-through example shelves */}

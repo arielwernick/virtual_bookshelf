@@ -212,7 +212,7 @@ export default async function SharedShelfPage({ params }: PageProps) {
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Item cards use h3; this keeps the heading order h1 > h2 > h3 */}
           <h2 className="sr-only">Items on this shelf</h2>
-          <SharedShelfInteractive items={shelfData.items}>
+          <SharedShelfInteractive items={shelfData.items} shelfName={shelfData.name}>
             <ShelfGridStatic items={shelfData.items} />
           </SharedShelfInteractive>
         </main>

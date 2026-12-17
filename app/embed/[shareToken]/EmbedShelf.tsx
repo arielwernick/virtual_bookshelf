@@ -8,6 +8,7 @@ import { ItemModal } from '@/components/shelf/ItemModal';
 import { ViewBeacon } from '@/components/ViewBeacon';
 import { Item } from '@/lib/types/shelf';
 import { EMBED_BADGE_LINK } from '@/lib/utils/growthLinks';
+import { parseBookcaseStyle, parseShelfViewMode } from '@/lib/utils/spineStyle';
 
 interface ShelfPayload {
   name?: string;
@@ -31,6 +32,8 @@ export function EmbedShelf() {
 
   const theme = searchParams?.get('theme');
   const bgParam = searchParams?.get('bg');
+  const initialView = parseShelfViewMode(searchParams?.get('view'));
+  const initialBookcaseStyle = parseBookcaseStyle(searchParams?.get('style'));
   const accent = normalizeHex(searchParams?.get('accent') ?? null);
   const customBg = bgParam && bgParam !== 'transparent' ? normalizeHex(bgParam) : undefined;
   const transparentBg = bgParam === 'transparent';
@@ -163,7 +166,13 @@ export function EmbedShelf() {
     <div ref={containerRef} className="w-full" style={wrapperStyle}>
       <ViewBeacon shareToken={shareToken} surface="embed" />
       <div className="p-3 sm:p-4">
-        <ShelfGrid items={shelfData.items} onItemClick={setSelectedItem} />
+        <ShelfGrid
+          items={shelfData.items}
+          shelfName={shelfData.name}
+          onItemClick={setSelectedItem}
+          initialView={initialView}
+          initialBookcaseStyle={initialBookcaseStyle}
+        />
       </div>
       <ItemModal
         item={selectedItem}
