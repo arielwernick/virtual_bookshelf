@@ -33,7 +33,7 @@ describe('SharedShelfInteractive keyboard access (#371)', () => {
       await user.tab();
       expect(screen.getByRole('button', { name: 'Covers' })).toHaveFocus();
       await user.tab();
-      expect(screen.getByRole('button', { name: '3D Spines' })).toHaveFocus();
+      expect(screen.getByRole('button', { name: /3D Spines/i })).toHaveFocus();
       await user.tab();
       expect(screen.getByRole('button', { name: 'View details for Dune by Frank Herbert' })).toHaveFocus();
       await user.tab();

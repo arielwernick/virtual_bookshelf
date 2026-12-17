@@ -42,6 +42,7 @@ export function ShelfViewToggle({ view, onChange, className = '' }: ShelfViewTog
         type="button"
         onClick={() => onChange('spines')}
         aria-pressed={view === 'spines'}
+        aria-label="3D Spines (Beta)"
         className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
           view === 'spines'
             ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900 shadow-xs'
@@ -55,6 +56,16 @@ export function ShelfViewToggle({ view, onChange, className = '' }: ShelfViewTog
           <line x1="2" y1="21" x2="22" y2="21" />
         </svg>
         <span>3D Spines</span>
+        <span
+          aria-hidden="true"
+          className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider leading-none ${
+            view === 'spines'
+              ? 'bg-amber-400/20 text-amber-200 dark:bg-amber-700/15 dark:text-amber-800'
+              : 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300'
+          }`}
+        >
+          Beta
+        </span>
       </button>
     </div>
   );

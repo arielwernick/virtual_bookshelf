@@ -101,8 +101,11 @@ export default function BooktokBookshelfPage() {
             ]}
           />
 
-          <p className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/70 dark:border-amber-700/60 bg-amber-50/90 dark:bg-amber-950/40 px-3 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200 mb-4">
-            Interactive 3D Spines · Built for BookTok
+          <p className="inline-flex items-center gap-2 rounded-full border border-amber-300/70 dark:border-amber-700/60 bg-amber-50/90 dark:bg-amber-950/40 pl-1.5 pr-3.5 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200 mb-4">
+            <span className="rounded-full bg-amber-900/10 dark:bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-900 dark:text-amber-300">
+              Beta
+            </span>
+            <span>Interactive 3D Spines · Built for BookTok</span>
           </p>
 
           <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 dark:text-gray-100 mb-4 tracking-tight">

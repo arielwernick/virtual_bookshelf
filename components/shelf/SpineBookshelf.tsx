@@ -781,6 +781,12 @@ export function SpineBookshelf({
                       <path d="M8 5v14l11-7z" />
                     </svg>
                     <span>Shelf Tour</span>
+                    <span
+                      aria-hidden="true"
+                      className="rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider leading-none text-amber-200 dark:bg-amber-700/15 dark:text-amber-800"
+                    >
+                      Beta
+                    </span>
                   </>
                 )}
               </button>

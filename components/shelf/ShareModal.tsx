@@ -316,13 +316,24 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
                                 type="button"
                                 onClick={() => setViewMode('spines')}
                                 aria-pressed={viewMode === 'spines'}
-                                className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                                aria-label="3D Spines (Beta)"
+                                className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                                     viewMode === 'spines'
                                         ? 'bg-gray-900 text-white'
                                         : 'text-gray-600 hover:text-gray-900'
                                 }`}
                             >
-                                3D Spines
+                                <span>3D Spines</span>
+                                <span
+                                    aria-hidden="true"
+                                    className={`rounded-full px-1.5 text-[9px] font-semibold uppercase tracking-wider ${
+                                        viewMode === 'spines'
+                                            ? 'bg-amber-400/20 text-amber-200'
+                                            : 'bg-amber-100 text-amber-800'
+                                    }`}
+                                >
+                                    Beta
+                                </span>
                             </button>
                         </div>
                     </div>

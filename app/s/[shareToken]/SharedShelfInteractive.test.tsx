@@ -49,7 +49,7 @@ describe('SharedShelfInteractive', () => {
     it('renders 3D Spines on public shelves without leaking editor-only Shelf Tour or 9:16 Reel controls', async () => {
       renderComponent();
 
-      await userEvent.click(screen.getByRole('button', { name: '3D Spines' }));
+      await userEvent.click(screen.getByRole('button', { name: /3D Spines/i }));
 
       expect(screen.getByTestId('spine-bookshelf')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Shelf Tour/i })).not.toBeInTheDocument();
