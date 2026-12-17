@@ -347,9 +347,25 @@ export interface SpineRow {
   canLeanLast: boolean;
 }
 
-const SPINE_GAP_PX = 3;
-const LEAN_SLACK_PX = 38;
+export const SPINE_GAP_PX = 3;
+const LEAN_SLACK_PX = 42;
 const MOBILE_SCALE = 0.84;
+
+/**
+ * Compute the exact horizontal pixel offset (`<= 0`) to shift a spine inward
+ * when it pulls out and turns open full-width, guaranteeing the opened cover
+ * never clips past either wall of the bookcase on narrow mobile screens.
+ */
+export function computeSpinePullOffset(
+  spineLeftPx: number,
+  openCoverWidthPx: number,
+  rowInnerWidthPx: number,
+): number {
+  const rightOverflow = spineLeftPx + openCoverWidthPx - rowInnerWidthPx;
+  if (rightOverflow <= 0) return 0;
+  // Never shift further left than the left wall of the row
+  return -Math.min(spineLeftPx, Math.ceil(rightOverflow));
+}
 
 /**
  * Pack variable-width spines into bookshelf rows that fit `containerWidth`
@@ -363,8 +379,9 @@ export function packSpineRows(
 ): SpineRow[] {
   if (items.length === 0) return [];
 
-  // Leave right-side breathing room so hovered/active 3D covers never clip the cabinet wall
-  const horizontalPadding = isMobile ? 36 : 84;
+  // Account for cabinet border/padding + row left/right padding accurately so
+  // rows never spill past the bookcase frame on 320px-390px phones.
+  const horizontalPadding = isMobile ? 56 : 88;
   const available = Math.max(180, containerWidth - horizontalPadding);
   const scale = isMobile ? MOBILE_SCALE : 1;
 

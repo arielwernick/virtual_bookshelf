@@ -7,7 +7,9 @@ import {
   BOOKCASE_STYLE_IDS,
   BOOKCASE_THEMES,
   computeSpineMetrics,
+  computeSpinePullOffset,
   packSpineRows,
+  SPINE_GAP_PX,
   SpineMetrics,
 } from '@/lib/utils/spineStyle';
 import { MOBILE_BREAKPOINT } from '@/lib/utils/shelfLayout';
@@ -17,6 +19,7 @@ import { CoverPlaceholder } from './CoverPlaceholder';
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 const TOUR_INTERVAL_MS = 3200;
+const CLOSING_Z_DURATION_MS = 460;
 const MOBILE_SPINE_SCALE = 0.84;
 const REEL_SPINE_SCALE = 0.78;
 
@@ -48,6 +51,11 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
 }
 
+function isTouchPrimaryDevice(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia('(hover: none)').matches;
+}
+
 // ============================================================================
 // SINGLE 3D SPINE ITEM
 // ============================================================================
@@ -56,8 +64,8 @@ interface SpineBookProps {
   item: Item;
   metrics: SpineMetrics;
   scale: number;
+  pullOffsetPx: number;
   leaning: boolean;
-  edgeRight: boolean;
   isActive: boolean;
   isDimmed: boolean;
   onHover: (item: Item | null) => void;
@@ -68,23 +76,15 @@ function SpineBook({
   item,
   metrics,
   scale,
+  pullOffsetPx,
   leaning,
-  edgeRight,
   isActive,
   isDimmed,
   onHover,
   onSelect,
 }: SpineBookProps) {
   const [imgError, setImgError] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
   const coverUrl = resolveItemCoverUrl(item);
-
-  // Gently scroll the active book into view as Shelf Tour moves across rows
-  useEffect(() => {
-    if (isActive && typeof buttonRef.current?.scrollIntoView === 'function') {
-      buttonRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  }, [isActive]);
 
   const width = Math.round(metrics.width * scale);
   const height = Math.round(metrics.height * scale);
@@ -97,26 +97,35 @@ function SpineBook({
 
   return (
     <button
-      ref={buttonRef}
       type="button"
       data-testid="spine-item"
       data-item-id={item.id}
       data-item-type={item.type}
       data-leaning={leaning && !isActive ? 'true' : 'false'}
-      data-edge={edgeRight ? 'right' : 'none'}
       data-active={isActive ? 'true' : 'false'}
       data-dimmed={isDimmed ? 'true' : 'false'}
-      onMouseEnter={() => onHover(item)}
-      onMouseLeave={() => onHover(null)}
-      onFocus={() => onHover(item)}
-      onBlur={() => onHover(null)}
+      onMouseEnter={() => {
+        if (!isTouchPrimaryDevice()) onHover(item);
+      }}
+      onMouseLeave={() => {
+        if (!isTouchPrimaryDevice()) onHover(null);
+      }}
+      onFocus={() => {
+        if (!isTouchPrimaryDevice()) onHover(item);
+      }}
+      onBlur={() => {
+        if (!isTouchPrimaryDevice()) onHover(null);
+      }}
       onClick={() => onSelect(item)}
       aria-label={`${item.title} by ${item.creator}${item.rating ? `, rated ${item.rating} out of 5` : ''}${item.notes ? ', includes curator note' : ''}`}
       className="spine-book group relative flex-shrink-0 cursor-pointer text-left focus:outline-none"
-      style={{
-        width: `${width}px`,
-        height: `${height}px`,
-      }}
+      style={
+        {
+          width: `${width}px`,
+          height: `${height}px`,
+          '--spine-pull-x': `${pullOffsetPx}px`,
+        } as React.CSSProperties
+      }
     >
       {/* Glossy vinyl record peeking out from music sleeves on hover / active */}
       {silhouette === 'vinyl' && (
@@ -314,7 +323,7 @@ function TourSpotlightCard({
   return (
     <div
       data-testid="shelf-tour-card"
-      className="relative mb-4 overflow-hidden rounded-xl border border-amber-200/70 dark:border-amber-700/40 bg-white/95 dark:bg-gray-900/95 p-4 shadow-lg backdrop-blur-md transition-all"
+      className="relative mb-4 overflow-hidden rounded-xl border border-amber-200/70 dark:border-amber-700/40 bg-white/95 dark:bg-gray-900/95 p-3.5 sm:p-4 shadow-lg backdrop-blur-md transition-all"
     >
       {/* Animated 3.2s tour cadence bar */}
       {!paused && total > 1 && (
@@ -356,7 +365,7 @@ function TourSpotlightCard({
               </span>
             </div>
 
-            <h3 className="mt-1 truncate text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100">
+            <h3 className="mt-1 line-clamp-2 text-base sm:text-lg font-bold leading-snug text-gray-900 dark:text-gray-100">
               {item.title}
             </h3>
             <p className="truncate text-xs sm:text-sm text-gray-600 dark:text-gray-400">
@@ -384,7 +393,7 @@ function TourSpotlightCard({
         {/* Tour controls */}
         <div
           className={`flex flex-wrap items-center gap-1.5 ${
-            reelMode ? 'justify-between border-t border-gray-100 dark:border-gray-800 pt-2.5' : 'sm:flex-col sm:items-end'
+            reelMode ? 'justify-between border-t border-gray-100 dark:border-gray-800 pt-2.5' : 'justify-between sm:flex-col sm:items-end'
           }`}
         >
           <div className="flex items-center gap-1">
@@ -418,12 +427,13 @@ function TourSpotlightCard({
             </button>
           </div>
           <div className="flex items-center gap-1.5">
+            {/* Hidden on phones (< sm) since a phone screen is already 9:16 */}
             <button
               type="button"
               onClick={onToggleReelMode}
               aria-pressed={reelMode}
               title="Frame in a 9:16 portrait layout for TikTok & Reels screen recording"
-              className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`hidden sm:inline-flex rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                 reelMode
                   ? 'border-amber-700 bg-amber-700 text-white'
                   : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
@@ -507,15 +517,44 @@ export function SpineBookshelf({
     return items;
   }, [items, effectiveQuickFilter]);
 
-  // Hover, Shelf Tour & 9:16 BookTok Reel Frame state
+  // Hover, touch pull-out, closing z-index, Shelf Tour & 9:16 Reel Frame state
   const [hoveredItem, setHoveredItem] = useState<Item | null>(null);
+  const [pulledItemId, setPulledItemId] = useState<string | null>(null);
+  const [closingItemId, setClosingItemId] = useState<string | null>(null);
+  const closingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [tourActive, setTourActive] = useState(false);
   const [tourPaused, setTourPaused] = useState(false);
   const [tourIndex, setTourIndex] = useState(0);
   const [reelMode, setReelMode] = useState(false);
 
+  const scheduleClosingLayer = (id: string) => {
+    if (closingTimerRef.current) clearTimeout(closingTimerRef.current);
+    setClosingItemId(id);
+    closingTimerRef.current = setTimeout(() => {
+      setClosingItemId((prev) => (prev === id ? null : prev));
+    }, CLOSING_Z_DURATION_MS);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (closingTimerRef.current) clearTimeout(closingTimerRef.current);
+    };
+  }, []);
+
+  const handleHover = (next: Item | null) => {
+    setHoveredItem((prev) => {
+      if (prev && prev.id !== next?.id) {
+        scheduleClosingLayer(prev.id);
+      }
+      return next;
+    });
+  };
+
   const safeTourIndex = visibleItems.length > 0 ? tourIndex % visibleItems.length : 0;
   const activeTourItem = tourActive && visibleItems.length > 0 ? visibleItems[safeTourIndex] : null;
+  const pulledItem = !tourActive && pulledItemId
+    ? visibleItems.find((i) => i.id === pulledItemId) ?? null
+    : null;
 
   // Container measurement for variable-width spine row packing
   const stageRef = useRef<HTMLDivElement>(null);
@@ -584,15 +623,19 @@ export function SpineBookshelf({
     [visibleItems, effectiveWidth, activeStyle, effectiveCompact],
   );
 
+  // Inner row width used to clamp opened 3D covers cleanly inside the cabinet
+  const rowInnerWidth = Math.max(180, effectiveWidth - (effectiveCompact ? 56 : 88));
   const scale = reelMode ? REEL_SPINE_SCALE : layout.isMobile ? MOBILE_SPINE_SCALE : 1;
-  const previewItem = activeTourItem ?? hoveredItem;
+  const previewItem = activeTourItem ?? pulledItem ?? hoveredItem;
 
   const handleQuickFilterToggle = (next: Exclude<SpineQuickFilter, 'all'>) => {
     setQuickFilter((prev) => (prev === next ? 'all' : next));
+    setPulledItemId(null);
     setTourIndex(0);
   };
 
   const handleToggleTour = () => {
+    setPulledItemId(null);
     if (tourActive) {
       setTourActive(false);
       setTourPaused(false);
@@ -613,6 +656,18 @@ export function SpineBookshelf({
         return;
       }
     }
+
+    // On touch devices (no hover), tap 1 pulls the book off the shelf in 3D,
+    // and tap 2 opens the full modal so mobile users get the tactile pull-out.
+    if (isTouchPrimaryDevice()) {
+      if (pulledItemId !== item.id) {
+        if (pulledItemId) scheduleClosingLayer(pulledItemId);
+        setPulledItemId(item.id);
+        return;
+      }
+      setPulledItemId(null);
+    }
+
     onItemClick?.(item);
   };
 
@@ -628,7 +683,7 @@ export function SpineBookshelf({
     <div data-testid="spine-bookshelf" data-bookcase-style={activeStyle} data-reel-mode={reelMode ? 'true' : 'false'}>
       {/* Aesthetic, Quick Filter & BookTok Shelf Tour Toolbar */}
       {showControls && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
           {/* Bookcase aesthetic pills */}
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Bookcase aesthetic">
             {BOOKCASE_STYLE_IDS.map((styleId) => {
@@ -641,7 +696,7 @@ export function SpineBookshelf({
                   onClick={() => handleStyleSelect(styleId)}
                   aria-pressed={selected}
                   title={t.tagline}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 sm:px-3 py-1 text-xs font-medium transition-all ${
                     selected
                       ? 'border-gray-900 bg-gray-900 text-white dark:border-gray-100 dark:bg-gray-100 dark:text-gray-900 shadow-xs'
                       : 'border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-900/70 text-gray-700 dark:text-gray-300 hover:border-gray-400 dark:hover:border-gray-500'
@@ -700,7 +755,7 @@ export function SpineBookshelf({
               aria-pressed={tourActive}
               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all shadow-xs ${
                 tourActive
-                  ? 'bg-amber-600 text-white hover:bg-amber-700'
+                  ? 'bg-amber-700 text-white hover:bg-amber-800'
                   : 'bg-gray-900 text-white hover:bg-gray-800 dark:bg-gray-100 dark:text-gray-900 dark:hover:bg-gray-200'
               }`}
             >
@@ -774,128 +829,186 @@ export function SpineBookshelf({
 
         {/* 3D Bookcase Cabinet */}
         <div
-          className="rounded-2xl p-2.5 sm:p-3.5 shadow-xl transition-colors duration-300"
+          className="rounded-2xl p-2 sm:p-3.5 shadow-xl transition-colors duration-300"
           style={{
             background: theme.frameBg,
             border: `2px solid ${theme.frameBorder}`,
           }}
         >
           <div className="space-y-3 sm:space-y-4">
-            {rows.map((row, rowIndex) => (
-              <div
-                key={`spine-row-${rowIndex}`}
-                className="relative overflow-visible rounded-lg"
-                style={{
-                  background: theme.backWallBg,
-                  boxShadow:
-                    'inset 0 14px 28px rgba(0,0,0,0.24), inset 0 -10px 18px rgba(0,0,0,0.16)',
-                }}
-              >
-                {/* Soft overhead bookcase lamp glow */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 rounded-lg"
-                  style={{ background: theme.topGlow }}
-                />
+            {rows.map((row, rowIndex) => {
+              // Precompute each spine's horizontal offset so opened covers clamp
+              // strictly inside the cabinet walls on every screen size.
+              let cursorX = 0;
+              const positioned = row.items.map((item, idx) => {
+                const metrics = computeSpineMetrics(item, activeStyle);
+                const spineW = Math.round(metrics.width * scale);
+                const openW = Math.round(metrics.coverWidth * scale) + 14;
+                const pullOffsetPx = computeSpinePullOffset(cursorX, openW, rowInnerWidth);
+                cursorX += spineW + SPINE_GAP_PX;
+                return { item, idx, metrics, pullOffsetPx };
+              });
 
-                {/* 3D perspective stage for spines */}
+              return (
                 <div
-                  className={`spine-scene relative flex items-end justify-start pt-9 pb-0 ${
-                    effectiveCompact ? 'pl-3.5 pr-8' : 'pl-7 pr-14 sm:pt-11'
-                  }`}
-                  style={{ gap: '3px', minHeight: effectiveCompact ? '210px' : '276px' }}
-                  role="list"
-                  aria-label={`Bookshelf row ${rowIndex + 1}`}
+                  key={`spine-row-${rowIndex}`}
+                  className="relative overflow-visible rounded-lg"
+                  style={{
+                    background: theme.backWallBg,
+                    boxShadow:
+                      'inset 0 14px 28px rgba(0,0,0,0.24), inset 0 -10px 18px rgba(0,0,0,0.16)',
+                  }}
                 >
-                  {row.items.map((item, idx) => {
-                    const metrics = computeSpineMetrics(item, activeStyle);
-                    const isLast = idx === row.items.length - 1;
-                    const isActive = activeTourItem?.id === item.id;
-                    const isDimmed = Boolean(activeTourItem && activeTourItem.id !== item.id);
-                    const edgeRight =
-                      row.items.length >= 4 &&
-                      idx >= row.items.length - (effectiveCompact ? 3 : 2);
+                  {/* Soft overhead bookcase lamp glow */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-lg"
+                    style={{ background: theme.topGlow }}
+                  />
 
-                    return (
-                      <div
-                        key={item.id}
-                        role="listitem"
-                        className={`relative flex-shrink-0 hover:z-30 focus-within:z-30 ${
-                          isActive ? 'z-40' : 'z-10'
-                        }`}
-                      >
-                        <SpineBook
-                          item={item}
-                          metrics={metrics}
-                          scale={scale}
-                          leaning={row.canLeanLast && isLast}
-                          edgeRight={edgeRight}
-                          isActive={isActive}
-                          isDimmed={isDimmed}
-                          onHover={setHoveredItem}
-                          onSelect={handleSpineSelect}
-                        />
-                      </div>
-                    );
-                  })}
+                  {/* 3D perspective stage for spines */}
+                  <div
+                    className={`spine-scene relative flex items-end justify-start pt-8 pb-0 ${
+                      effectiveCompact ? 'px-4' : 'pl-7 pr-14 sm:pt-11'
+                    }`}
+                    style={{ gap: `${SPINE_GAP_PX}px`, minHeight: effectiveCompact ? '210px' : '276px' }}
+                    role="list"
+                    aria-label={`Bookshelf row ${rowIndex + 1}`}
+                  >
+                    {positioned.map(({ item, idx, metrics, pullOffsetPx }) => {
+                      const isLast = idx === row.items.length - 1;
+                      const isActive = activeTourItem?.id === item.id || pulledItem?.id === item.id;
+                      const isHovered = hoveredItem?.id === item.id;
+                      const isClosing = closingItemId === item.id;
+                      const isDimmed = Boolean(
+                        (activeTourItem && activeTourItem.id !== item.id) ||
+                          (pulledItem && pulledItem.id !== item.id),
+                      );
+
+                      const layerClass = isActive
+                        ? 'z-40'
+                        : isHovered
+                          ? 'z-30'
+                          : isClosing
+                            ? 'z-20'
+                            : 'z-10';
+
+                      return (
+                        <div
+                          key={item.id}
+                          role="listitem"
+                          className={`relative flex-shrink-0 focus-within:z-30 ${layerClass}`}
+                        >
+                          <SpineBook
+                            item={item}
+                            metrics={metrics}
+                            scale={scale}
+                            pullOffsetPx={pullOffsetPx}
+                            leaning={row.canLeanLast && isLast}
+                            isActive={isActive}
+                            isDimmed={isDimmed}
+                            onHover={handleHover}
+                            onSelect={handleSpineSelect}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Soft grounding contact shadow strip along the ledge */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none relative z-10 h-1 -mt-1"
+                    style={{
+                      background: 'linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.28) 100%)',
+                    }}
+                  />
+
+                  {/* 3D Beveled Wooden Shelf Ledge */}
+                  <div
+                    aria-hidden="true"
+                    className="spine-wood-ledge relative z-10 h-3.5 sm:h-4 rounded-b-md"
+                    style={{
+                      background: theme.ledgeBg,
+                      borderTop: `1px solid ${theme.ledgeTopEdge}`,
+                      boxShadow: theme.ledgeShadow,
+                    }}
+                  />
                 </div>
-
-                {/* Soft grounding contact shadow strip along the ledge */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none relative z-10 h-1 -mt-1"
-                  style={{
-                    background: 'linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.28) 100%)',
-                  }}
-                />
-
-                {/* 3D Beveled Wooden Shelf Ledge */}
-                <div
-                  aria-hidden="true"
-                  className="spine-wood-ledge relative z-10 h-3.5 sm:h-4 rounded-b-md"
-                  style={{
-                    background: theme.ledgeBg,
-                    borderTop: `1px solid ${theme.ledgeTopEdge}`,
-                    boxShadow: theme.ledgeShadow,
-                  }}
-                />
-              </div>
-            ))}
+              );
+            })}
           </div>
 
-          {/* Live hover / shelf footer plaque */}
+          {/* Responsive live hover / touch plaque (stacks cleanly on narrow phones so titles never crush) */}
           <div
-            className="mt-3 flex min-h-[38px] items-center justify-between gap-3 rounded-lg px-3.5 py-2 text-xs transition-all"
+            data-testid="shelf-plaque"
+            className="mt-3 flex min-h-[42px] flex-col gap-1 rounded-lg px-3.5 py-2 text-xs transition-all sm:flex-row sm:items-center sm:justify-between sm:gap-3"
             style={{
               background: theme.plaqueBg,
               color: theme.plaqueText,
             }}
           >
             {previewItem ? (
-              <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                <span className="truncate font-semibold">{previewItem.title}</span>
-                <span className="truncate opacity-75" style={{ color: theme.plaqueMuted }}>
-                  — {previewItem.creator}
-                </span>
-                {previewItem.rating ? (
-                  <span className="flex-shrink-0 text-amber-500" aria-label={`Rated ${previewItem.rating} of 5`}>
-                    {'★'.repeat(previewItem.rating)}
+              <>
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
+                  <div className="flex min-w-0 items-center justify-between gap-2 sm:justify-start">
+                    <span className="truncate font-semibold">{previewItem.title}</span>
+                    {previewItem.rating ? (
+                      <span
+                        className="flex-shrink-0 text-amber-500 sm:hidden"
+                        aria-label={`Rated ${previewItem.rating} of 5`}
+                      >
+                        {'★'.repeat(previewItem.rating)}
+                      </span>
+                    ) : null}
+                  </div>
+                  <span className="truncate" style={{ color: theme.plaqueMuted }}>
+                    <span className="hidden sm:inline">— </span>
+                    {previewItem.creator}
                   </span>
-                ) : null}
-                {previewItem.notes?.trim() && !reelMode && (
-                  <span className="hidden truncate font-serif italic opacity-80 lg:inline">
-                    &ldquo;{previewItem.notes.trim()}&rdquo;
-                  </span>
+                  {previewItem.rating ? (
+                    <span
+                      className="hidden flex-shrink-0 text-amber-500 sm:inline"
+                      aria-label={`Rated ${previewItem.rating} of 5`}
+                    >
+                      {'★'.repeat(previewItem.rating)}
+                    </span>
+                  ) : null}
+                  {previewItem.notes?.trim() && !reelMode && (
+                    <span className="hidden truncate font-serif italic opacity-85 lg:inline">
+                      {previewItem.notes.trim()}
+                    </span>
+                  )}
+                </div>
+
+                {pulledItem && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPulledItemId(null);
+                      onItemClick?.(pulledItem);
+                    }}
+                    className="mt-1 inline-flex self-start rounded-md bg-gray-900 px-2.5 py-1 text-[11px] font-semibold text-white sm:mt-0 sm:self-auto"
+                  >
+                    Open details →
+                  </button>
                 )}
-              </div>
+              </>
             ) : (
               <span style={{ color: theme.plaqueMuted }}>
-                Hover a spine to pull it out · click to open details, notes, or player
+                <span className="hidden sm:inline">Hover a spine to pull it out · click to open details, notes, or player</span>
+                <span className="sm:hidden">Tap a spine to pull it out · tap again for notes &amp; details</span>
               </span>
             )}
-            <span className="flex-shrink-0 font-medium" style={{ color: theme.plaqueMuted }}>
-              {visibleItems.length} {visibleItems.length === 1 ? 'volume' : 'volumes'}
-            </span>
+
+            {!pulledItem && (
+              <span
+                className={`flex-shrink-0 font-medium ${previewItem ? 'hidden sm:inline' : ''}`}
+                style={{ color: theme.plaqueMuted }}
+              >
+                {visibleItems.length} {visibleItems.length === 1 ? 'volume' : 'volumes'}
+              </span>
+            )}
           </div>
         </div>
 

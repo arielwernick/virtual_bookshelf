@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   appendShelfViewParams,
   computeSpineMetrics,
+  computeSpinePullOffset,
   packSpineRows,
   parseBookcaseStyle,
   parseShelfViewMode,
@@ -112,6 +113,19 @@ describe('spineStyle utilities', () => {
 
       expect(rows).toHaveLength(1);
       expect(rows[0].canLeanLast).toBe(true);
+    });
+  });
+
+  describe('computeSpinePullOffset', () => {
+    it('returns 0 when the opened cover fits inside the row', () => {
+      expect(computeSpinePullOffset(0, 140, 320)).toBe(0);
+      expect(computeSpinePullOffset(120, 140, 320)).toBe(0);
+    });
+
+    it('shifts right-edge spines inward so covers never clip on mobile', () => {
+      expect(computeSpinePullOffset(260, 160, 320)).toBe(-100);
+      // Never shifts past the left wall
+      expect(computeSpinePullOffset(50, 300, 200)).toBe(-50);
     });
   });
 });

@@ -86,11 +86,43 @@ describe('SpineBookshelf', () => {
 
       const firstSpine = screen.getAllByTestId('spine-item')[0];
       await userEvent.hover(firstSpine);
-      expect(screen.getByText(/— Susanna Clarke/)).toBeInTheDocument();
+      expect(screen.getByTestId('shelf-plaque')).toHaveTextContent('Susanna Clarke');
 
       await userEvent.click(firstSpine);
       expect(onItemClick).toHaveBeenCalledTimes(1);
       expect(onItemClick.mock.calls[0][0].title).toBe('Piranesi');
+    });
+
+    it('pulls the book out on first tap and opens details on second tap for touch devices', async () => {
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        matches: query === '(hover: none)',
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+
+      try {
+        const onItemClick = vi.fn();
+        renderComponent({ onItemClick });
+
+        const firstSpine = screen.getAllByTestId('spine-item')[0];
+        await userEvent.click(firstSpine);
+        expect(firstSpine).toHaveAttribute('data-active', 'true');
+        expect(onItemClick).not.toHaveBeenCalled();
+        expect(screen.getByRole('button', { name: /Open details/i })).toBeInTheDocument();
+
+        // Second tap on the pulled-out spine opens details
+        await userEvent.click(firstSpine);
+        expect(onItemClick).toHaveBeenCalledTimes(1);
+        expect(onItemClick.mock.calls[0][0].title).toBe('Piranesi');
+      } finally {
+        window.matchMedia = originalMatchMedia;
+      }
     });
 
     it('runs BookTok Shelf Tour, auto-advances, supports manual stepping and inspect', () => {

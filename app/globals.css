@@ -124,7 +124,7 @@ select:focus-visible,
   position: relative;
   transform-style: preserve-3d;
   transform-origin: left bottom;
-  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1), filter 300ms ease, opacity 300ms ease;
+  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1), filter 300ms ease, opacity 300ms ease;
   will-change: transform;
 }
 
@@ -132,25 +132,29 @@ select:focus-visible,
   transform: rotateZ(-5.5deg) translateX(13px);
 }
 
-/* Pull straight off the shelf and turn open nearly full-frontal like holding a real book */
-.spine-book:hover,
-.spine-book:focus-visible {
-  z-index: 30;
-  transform: translate3d(0, -12px, 110px) rotateY(-76deg) rotateZ(0deg);
+/* Hover pull-out only on fine-pointer hover devices so touch screens never get sticky hover */
+@media (hover: hover) and (pointer: fine) {
+  .spine-book:hover {
+    z-index: 30;
+    transform: translate3d(var(--spine-pull-x, 0px), -12px, 110px) rotateY(-76deg) rotateZ(0deg);
+  }
 }
 
-.spine-book[data-edge="right"]:hover,
-.spine-book[data-edge="right"]:focus-visible {
-  transform: translate3d(-72px, -12px, 110px) rotateY(-76deg) rotateZ(0deg);
+.spine-book:focus-visible {
+  z-index: 30;
+  transform: translate3d(var(--spine-pull-x, 0px), -12px, 110px) rotateY(-76deg) rotateZ(0deg);
 }
 
 .spine-book[data-active="true"] {
   z-index: 40;
-  transform: translate3d(0, -16px, 145px) rotateY(-82deg) rotateZ(0deg) scale(1.06);
+  transform: translate3d(var(--spine-pull-x, 0px), -14px, 130px) rotateY(-82deg) rotateZ(0deg) scale(1.04);
 }
 
-.spine-book[data-edge="right"][data-active="true"] {
-  transform: translate3d(-86px, -16px, 145px) rotateY(-82deg) rotateZ(0deg) scale(1.06);
+/* On narrow viewports, keep pull-out depth slightly tighter so perspective doesn't over-magnify covers */
+@media (max-width: 639px) {
+  .spine-book[data-active="true"] {
+    transform: translate3d(var(--spine-pull-x, 0px), -10px, 86px) rotateY(-80deg) rotateZ(0deg) scale(1.02);
+  }
 }
 
 .spine-book[data-dimmed="true"] {
@@ -245,7 +249,13 @@ select:focus-visible,
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
-.spine-book:hover .spine-vinyl-disc,
+@media (hover: hover) and (pointer: fine) {
+  .spine-book:hover .spine-vinyl-disc {
+    transform: translateX(-50%) translateY(-16px) translateZ(-6px);
+    opacity: 1;
+  }
+}
+
 .spine-book:focus-visible .spine-vinyl-disc,
 .spine-book[data-active="true"] .spine-vinyl-disc {
   transform: translateX(-50%) translateY(-16px) translateZ(-6px);
