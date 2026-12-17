@@ -17,9 +17,9 @@ describe('TermsPage', () => {
 
     it('shows a machine-readable last updated date', () => {
       renderComponent();
-      const date = screen.getByText('December 2, 2026');
+      const date = screen.getByText('December 17, 2026');
       expect(date.tagName).toBe('TIME');
-      expect(date).toHaveAttribute('datetime', '2026-12-02');
+      expect(date).toHaveAttribute('datetime', '2026-12-17');
     });
 
     it.each([
