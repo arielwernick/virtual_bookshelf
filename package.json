@@ -22,6 +22,7 @@
     "vercel-build": "tsx scripts/preview-migrate.ts && next build",
     "auth:backfill": "tsx scripts/backfill-auth-accounts.ts",
     "seed": "tsx scripts/seed-landing-shelves.ts",
+    "seo:indexnow": "tsx scripts/submit-indexnow.ts",
     "e2e": "playwright test",
     "e2e:public": "playwright test --project=public",
     "e2e:headed": "playwright test --headed",
