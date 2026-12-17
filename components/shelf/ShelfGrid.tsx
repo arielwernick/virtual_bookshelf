@@ -1,8 +1,10 @@
 'use client';
 
-import { Item } from '@/lib/types/shelf';
+import { BookcaseStyle, Item, ShelfViewMode } from '@/lib/types/shelf';
 import { ShelfFilterTabs, filterShelfItems, effectiveShelfFilter, type ShelfFilter } from './ShelfFilterTabs';
 import { ItemCard } from './ItemCard';
+import { ShelfViewToggle } from './ShelfViewToggle';
+import { SpineBookshelf } from './SpineBookshelf';
 import { type ComponentType, useEffect, useRef, useState } from 'react';
 import { ShelfProvider, type ShelfTheme } from '@/lib/contexts/ShelfContext';
 import { useShelfRows } from '@/lib/hooks/useShelfRows';
@@ -87,16 +89,34 @@ function ShelfContainer({ items, theme }: ShelfContainerProps) {
 
 interface ShelfGridProps {
   items: Item[];
+  shelfName?: string;
   onItemClick?: (item: Item) => void;
   editMode?: boolean;
   onDeleteItem?: (itemId: string) => void;
   onEditNote?: (item: Item) => void;
   theme?: ShelfTheme;
+  initialView?: ShelfViewMode;
+  initialBookcaseStyle?: BookcaseStyle;
+  /** Enable owner/editor-only Shelf Tour tools (never set on public/embed views). */
+  enableShelfTour?: boolean;
 }
 
-export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, onEditNote, theme }: ShelfGridProps) {
+export function ShelfGrid({
+  items,
+  shelfName,
+  onItemClick,
+  editMode = false,
+  onDeleteItem,
+  onEditNote,
+  theme,
+  initialView = 'covers',
+  initialBookcaseStyle = 'oak',
+  enableShelfTour = false,
+}: ShelfGridProps) {
   const [chosenFilter, setChosenFilter] = useState<ShelfFilter>('all');
   const [DndContainer, setDndContainer] = useState<DndContainerComponent | null>(() => cachedDndContainer);
+  const [viewMode, setViewMode] = useState<ShelfViewMode>(initialView);
+  const [bookcaseStyle, setBookcaseStyle] = useState<BookcaseStyle>(initialBookcaseStyle);
   const selectedType = effectiveShelfFilter(items, chosenFilter);
   const filteredItems = filterShelfItems(items, selectedType);
 
@@ -130,8 +150,17 @@ export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, 
       onItemClick={onItemClick}
     >
       <div>
-        {/* Filter tabs: only kinds the shelf has, none for a single-kind shelf (#370) */}
-        <ShelfFilterTabs items={items} selected={selectedType} onSelect={setChosenFilter} theme={theme} />
+        {/* Filter tabs (#370) + view toggle */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex-1 min-w-0">
+            <ShelfFilterTabs items={items} selected={selectedType} onSelect={setChosenFilter} theme={theme} />
+          </div>
+          {!editMode && items.length > 0 && (
+            <div className="ml-auto self-start">
+              <ShelfViewToggle view={viewMode} onChange={setViewMode} />
+            </div>
+          )}
+        </div>
 
         {/* Shelves or empty state */}
         {filteredItems.length === 0 ? (
@@ -146,6 +175,15 @@ export function ShelfGrid({ items, onItemClick, editMode = false, onDeleteItem, 
           </div>
         ) : editMode && DndContainer ? (
           <DndContainer items={filteredItems} />
+        ) : !editMode && viewMode === 'spines' ? (
+          <SpineBookshelf
+            items={filteredItems}
+            shelfName={shelfName}
+            onItemClick={onItemClick}
+            style={bookcaseStyle}
+            onStyleChange={setBookcaseStyle}
+            enableShelfTour={enableShelfTour}
+          />
         ) : (
           <ShelfContainer items={filteredItems} theme={theme} />
         )}

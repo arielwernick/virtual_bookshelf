@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useCallback, ReactNode } from 'react';
+import { useState, useCallback, useSyncExternalStore, ReactNode } from 'react';
 import { ItemModal } from '@/components/shelf/ItemModal';
-import { Item } from '@/lib/types/shelf';
 import { ShelfGridStatic } from '@/components/shelf/ShelfGridStatic';
 import {
   ShelfFilterTabs,
@@ -10,10 +9,56 @@ import {
   filterShelfItems,
   type ShelfFilter,
 } from '@/components/shelf/ShelfFilterTabs';
+import { ShelfViewToggle } from '@/components/shelf/ShelfViewToggle';
+import { SpineBookshelf } from '@/components/shelf/SpineBookshelf';
+import { BookcaseStyle, Item, ShelfViewMode } from '@/lib/types/shelf';
+import { parseBookcaseStyle, parseShelfViewMode } from '@/lib/utils/spineStyle';
 
 interface SharedShelfInteractiveProps {
   items: Item[];
+  shelfName?: string;
   children: ReactNode;
+}
+
+const VIEW_CHANGE_EVENT = 'shelf-view-change';
+
+function subscribeLocationSearch(onStoreChange: () => void) {
+  window.addEventListener('popstate', onStoreChange);
+  window.addEventListener(VIEW_CHANGE_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener('popstate', onStoreChange);
+    window.removeEventListener(VIEW_CHANGE_EVENT, onStoreChange);
+  };
+}
+
+function getClientSearch(): string {
+  return window.location.search;
+}
+
+function getServerSearch(): string {
+  return '';
+}
+
+function syncUrlViewParams(view: ShelfViewMode, style: BookcaseStyle) {
+  if (typeof window === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    if (view === 'spines') {
+      url.searchParams.set('view', 'spines');
+      if (style !== 'oak') {
+        url.searchParams.set('style', style);
+      } else {
+        url.searchParams.delete('style');
+      }
+    } else {
+      url.searchParams.delete('view');
+      url.searchParams.delete('style');
+    }
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    window.dispatchEvent(new Event(VIEW_CHANGE_EVENT));
+  } catch {
+    // Ignore history API errors in restricted environments
+  }
 }
 
 /**
@@ -22,14 +67,38 @@ interface SharedShelfInteractiveProps {
  * Handles:
  * - ItemModal state and display
  * - Click handling for static item cards (via event delegation)
+ * - Mixed-shelf type filtering (#370)
+ * - Classic Covers vs Interactive 3D Spines (?view=spines&style=...) toggle
  *
- * The static content is rendered as children (from server component)
- * and this component adds interactivity on top.
+ * The static content is rendered as children (from server component) so
+ * crawlers and AI assistants always receive the full HTML without JS.
  */
-export function SharedShelfInteractive({ items, children }: SharedShelfInteractiveProps) {
+export function SharedShelfInteractive({ items, shelfName, children }: SharedShelfInteractiveProps) {
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
   const [chosenFilter, setChosenFilter] = useState<ShelfFilter>('all');
   const filter = effectiveShelfFilter(items, chosenFilter);
+  const filteredItems = filterShelfItems(items, filter);
+
+  const search = useSyncExternalStore(
+    subscribeLocationSearch,
+    getClientSearch,
+    getServerSearch,
+  );
+
+  const params = new URLSearchParams(search);
+  const view = parseShelfViewMode(params.get('view'));
+  const bookcaseStyle = parseBookcaseStyle(params.get('style'));
+
+  const handleViewChange = useCallback(
+    (nextView: ShelfViewMode) => {
+      syncUrlViewParams(nextView, bookcaseStyle);
+    },
+    [bookcaseStyle],
+  );
+
+  const handleStyleChange = useCallback((nextStyle: BookcaseStyle) => {
+    syncUrlViewParams('spines', nextStyle);
+  }, []);
 
   // Use event delegation to handle clicks on static item cards
   const handleClick = useCallback(
@@ -79,22 +148,41 @@ export function SharedShelfInteractive({ items, children }: SharedShelfInteracti
 
   return (
     <>
-      {/* Filter tabs for mixed shelves (#370). "All" shows the server-rendered
-          grid; a filter re-renders the same static grid with fewer items. */}
-      <ShelfFilterTabs items={items} selected={filter} onSelect={setChosenFilter} />
-      {/* 
+      {items.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          {/* Filter tabs for mixed shelves (#370). */}
+          <div className="flex-1 min-w-0">
+            <ShelfFilterTabs items={items} selected={filter} onSelect={setChosenFilter} />
+          </div>
+          <div className="ml-auto self-start">
+            <ShelfViewToggle view={view} onChange={handleViewChange} />
+          </div>
+        </div>
+      )}
+
+      {view === 'spines' && filteredItems.length > 0 && (
+        <SpineBookshelf
+          items={filteredItems}
+          shelfName={shelfName}
+          onItemClick={setSelectedItem}
+          style={bookcaseStyle}
+          onStyleChange={handleStyleChange}
+        />
+      )}
+
+      {/*
         Wrap children (server-rendered content) with click handling.
-        Children are the static shelf grid - they become interactive
-        through event delegation.
+        Kept in the DOM (hidden while 3D Spines is active) so SSR HTML stays
+        intact for crawlers/AI and toggling back to Covers is instant.
       */}
       <div
         onClickCapture={handleClick}
         onKeyDown={handleKeyDown}
-        className="cursor-pointer"
+        className={view === 'spines' && filteredItems.length > 0 ? 'hidden' : 'cursor-pointer'}
         role="region"
         aria-label="Interactive shelf - click items for details"
       >
-        {filter === 'all' ? children : <ShelfGridStatic items={filterShelfItems(items, filter)} />}
+        {filter === 'all' ? children : <ShelfGridStatic items={filteredItems} />}
       </div>
 
       {/* Item Modal - client-only interactive component */}

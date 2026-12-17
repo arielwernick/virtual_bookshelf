@@ -26,10 +26,14 @@ function renderComponent() {
 
 describe('SharedShelfInteractive keyboard access (#371)', () => {
   describe('Interactions', () => {
-    it('reaches each item with Tab and opens it with Enter', async () => {
+    it('reaches the view toggle and each item with Tab and opens an item with Enter', async () => {
       const user = userEvent.setup();
       renderComponent();
 
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Covers' })).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole('button', { name: /3D Spines/i })).toHaveFocus();
       await user.tab();
       expect(screen.getByRole('button', { name: 'View details for Dune by Frank Herbert' })).toHaveFocus();
       await user.tab();
@@ -43,7 +47,9 @@ describe('SharedShelfInteractive keyboard access (#371)', () => {
       const user = userEvent.setup();
       renderComponent();
 
-      await user.tab();
+      await user.tab(); // Covers
+      await user.tab(); // 3D Spines
+      await user.tab(); // Dune
       await user.keyboard(' ');
       expect(screen.getByRole('dialog')).toHaveTextContent('Dune');
     });
