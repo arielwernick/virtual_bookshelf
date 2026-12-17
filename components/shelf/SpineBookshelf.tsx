@@ -62,6 +62,7 @@ interface SpineBookProps {
   metrics: SpineMetrics;
   scale: number;
   leaning: boolean;
+  edgeRight: boolean;
   isActive: boolean;
   isDimmed: boolean;
   onHover: (item: Item | null) => void;
@@ -73,6 +74,7 @@ function SpineBook({
   metrics,
   scale,
   leaning,
+  edgeRight,
   isActive,
   isDimmed,
   onHover,
@@ -106,6 +108,7 @@ function SpineBook({
       data-item-id={item.id}
       data-item-type={item.type}
       data-leaning={leaning && !isActive ? 'true' : 'false'}
+      data-edge={edgeRight ? 'right' : 'none'}
       data-active={isActive ? 'true' : 'false'}
       data-dimmed={isDimmed ? 'true' : 'false'}
       onMouseEnter={() => onHover(item)}
@@ -828,6 +831,9 @@ export function SpineBookshelf({
                     const isLast = idx === row.items.length - 1;
                     const isActive = activeTourItem?.id === item.id;
                     const isDimmed = Boolean(activeTourItem && activeTourItem.id !== item.id);
+                    const edgeRight =
+                      row.items.length >= 4 &&
+                      idx >= row.items.length - (effectiveCompact ? 3 : 2);
 
                     return (
                       <div
@@ -842,6 +848,7 @@ export function SpineBookshelf({
                           metrics={metrics}
                           scale={scale}
                           leaning={row.canLeanLast && isLast}
+                          edgeRight={edgeRight}
                           isActive={isActive}
                           isDimmed={isDimmed}
                           onHover={setHoveredItem}

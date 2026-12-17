@@ -284,37 +284,38 @@ export function computeSpineMetrics(
       const titleBoost = item.title.length > 28 ? 6 : item.title.length > 16 ? 3 : 0;
       width = 38 + Math.round((hWidth / 100) * 14) + titleBoost; // 38..58px
       height = 192 + Math.round((hHeight / 100) * 48); // 192..240px
-      coverWidth = Math.min(144, Math.round(height * 0.62));
+      // True ~2:3 hardcover front-cover width when pulled out and turned toward the viewer
+      coverWidth = Math.round(height * 0.68); // 131..163px
       break;
     }
     case 'vinyl': {
       width = 24 + Math.round((hWidth / 100) * 6); // 24..30px slim LP jacket
       height = 220 + Math.round((hHeight / 100) * 12); // tall 12" vinyl sleeve
-      coverWidth = 144;
+      coverWidth = Math.round(height * 0.92); // near-square LP sleeve
       break;
     }
     case 'audio': {
       width = 30 + Math.round((hWidth / 100) * 8); // 30..38px
       height = 176 + Math.round((hHeight / 100) * 18); // 176..194px
-      coverWidth = 136;
+      coverWidth = Math.round(height * 0.92); // square podcast artwork
       break;
     }
     case 'video': {
       width = 32 + Math.round((hWidth / 100) * 8); // 32..40px Criterion/VHS case
       height = 198 + Math.round((hHeight / 100) * 16); // 198..214px
-      coverWidth = 140;
+      coverWidth = Math.round(height * 0.72);
       break;
     }
     case 'plaque': {
       width = 40 + Math.round((hWidth / 100) * 6); // 40..46px ticker plaque
       height = 156 + Math.round((hHeight / 100) * 14); // 156..170px
-      coverWidth = 132;
+      coverWidth = Math.round(height * 0.9);
       break;
     }
     case 'zine': {
       width = 28 + Math.round((hWidth / 100) * 8); // 28..36px
       height = 180 + Math.round((hHeight / 100) * 26); // 180..206px
-      coverWidth = 132;
+      coverWidth = Math.round(height * 0.7);
       break;
     }
   }
