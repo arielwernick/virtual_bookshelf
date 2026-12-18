@@ -149,12 +149,12 @@ export function SharedShelfInteractive({ items, shelfName, children }: SharedShe
   return (
     <>
       {items.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-4 flex flex-col sm:flex-row sm:items-start sm:justify-between sm:gap-2">
           {/* Filter tabs for mixed shelves (#370). */}
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0 sm:flex-1">
             <ShelfFilterTabs items={items} selected={filter} onSelect={setChosenFilter} />
           </div>
-          <div className="ml-auto self-start">
+          <div className="self-start sm:ml-auto">
             <ShelfViewToggle view={view} onChange={handleViewChange} />
           </div>
         </div>

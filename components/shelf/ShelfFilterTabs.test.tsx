@@ -31,6 +31,16 @@ describe('ShelfFilterTabs', () => {
       expect(screen.queryByText(/\(0\)/)).not.toBeInTheDocument();
     });
 
+    it('keeps the tabs in one sideways-scrolling row on narrow screens (#449)', () => {
+      renderComponent();
+      const group = screen.getByRole('group', { name: 'Filter by type' });
+      expect(group).toHaveClass('flex-nowrap', 'overflow-x-auto');
+      expect(group).not.toHaveClass('flex-wrap');
+      for (const tab of screen.getAllByRole('button')) {
+        expect(tab).toHaveClass('shrink-0', 'whitespace-nowrap');
+      }
+    });
+
     it('renders nothing for a shelf of one kind', () => {
       const { container } = render(
         <ShelfFilterTabs items={[book, createMockItem({ id: 'b2' })]} selected="all" onSelect={vi.fn()} />
