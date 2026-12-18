@@ -97,14 +97,19 @@ export function ShelfFilterTabs({ items, selected, onSelect, theme }: ShelfFilte
       : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200';
 
   return (
-    <div className={`flex flex-wrap gap-2 mb-6 border-b ${borderClass}`} role="group" aria-label="Filter by type">
+    // One row that scrolls sideways when it overflows, never one tab per line (#449).
+    <div
+      className={`flex flex-nowrap gap-2 mb-6 border-b overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${borderClass}`}
+      role="group"
+      aria-label="Filter by type"
+    >
       {tabs.map(({ type, label, count }) => (
         <button
           key={type}
           type="button"
           onClick={() => onSelect(type)}
           aria-pressed={selected === type}
-          className={`px-4 py-2 font-medium text-sm border-b-2 transition-colors ${
+          className={`shrink-0 whitespace-nowrap px-4 py-2 font-medium text-sm border-b-2 transition-colors ${
             selected === type ? activePalette[type] : inactiveClass
           }`}
         >
