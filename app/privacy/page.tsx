@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 /**
  * Every statement here was checked against the code on November 21, 2026
  * (email section updated December 2, 2026 for issue #268; stocks removed the
- * same day for issue #352),
+ * same day for issue #352; occasional update emails added December 17, 2026),
  * after the switch to Better Auth
  * (issue #305). If you change what the app stores, sets or sends, change this
  * page and LEGAL_LAST_UPDATED in the same pull request.
@@ -196,7 +196,7 @@ export default function PrivacyPage() {
             forwards your message to a Gmail inbox, which Google runs.
           </li>
           <li>
-            <strong>Resend</strong> sends the site&apos;s email, the three kinds listed below. It receives your
+            <strong>Resend</strong> sends the site&apos;s email, the kinds listed below. It receives your
             email address and the message each time one is sent.
           </li>
         </ul>
@@ -246,11 +246,14 @@ export default function PrivacyPage() {
           items it has.
         </p>
         <p>
-          We do not sell your data, and the site has no advertising. We send you email only for your account:
-          one welcome message when you sign up, a link to confirm your address if you sign up with email, and a
-          password reset link when you ask for one. There are no newsletters or other mailings, so there is
-          nothing to unsubscribe from. If we ever add any, this page will say so first, and you will be able to
-          turn them off.
+          We do not sell your data, and the site has no advertising. We send you email for your account: one
+          welcome message when you sign up, a link to confirm your address if you sign up with email, and a
+          password reset link when you ask for one.
+        </p>
+        <p>
+          Now and then we may also send a short note about what&apos;s new on the site, a few times a year at
+          most. To stop them, reply to any of them and say so, or write to <ContactEmail />. Your account emails
+          above keep coming either way.
         </p>
       </LegalSection>
 
