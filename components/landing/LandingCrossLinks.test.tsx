@@ -15,13 +15,7 @@ vi.mock('@/components/landing/LiveShelfExamples', () => ({
   LiveShelfExamples: () => <div data-testid="live-shelf-examples" />,
 }));
 
-// /booktok-bookshelf loads its live showcase shelf from the database
-vi.mock('@/lib/db/queries', () => ({
-  getShelfByShareToken: vi.fn().mockResolvedValue(null),
-  getItemsByShelfId: vi.fn().mockResolvedValue([]),
-}));
-
-const ROUTES: { path: string; Component: () => React.ReactElement | Promise<React.ReactElement> }[] = [
+const ROUTES: { path: string; Component: () => React.ReactElement }[] = [
   { path: '/goodreads-alternative', Component: GoodreadsAlternativePage },
   { path: '/bento-alternative', Component: BentoAlternativePage },
   { path: '/linktree-alternative', Component: LinktreeAlternativePage },
@@ -34,8 +28,8 @@ const ROUTES: { path: string; Component: () => React.ReactElement | Promise<Reac
 
 describe('Landing page cross-links, /guides hub, and minimal footer (#425)', () => {
   describe('Rendering', () => {
-    it.each(ROUTES)('$path cross-links to every sibling landing page without linking to itself', async ({ path, Component }) => {
-      render(await Component());
+    it.each(ROUTES)('$path cross-links to every sibling landing page without linking to itself', ({ path, Component }) => {
+      render(<Component />);
 
       const relatedNav = screen.getByRole('navigation', { name: 'Related pages' });
       const hrefs = within(relatedNav)

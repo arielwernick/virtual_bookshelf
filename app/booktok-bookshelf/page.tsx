@@ -4,44 +4,7 @@ import { BooktokSpineDemo } from '@/components/landing/BooktokSpineDemo';
 import { RelatedLandingPages } from '@/components/landing/RelatedLandingPages';
 import { SiteFooter } from '@/components/legal/SiteFooter';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
-import { getItemsByShelfId, getShelfByShareToken } from '@/lib/db/queries';
-import type { Item } from '@/lib/types/shelf';
 import { breadcrumbJsonLd, faqPageJsonLd, type FaqItem } from '@/lib/utils/landingSchema';
-import { createLogger } from '@/lib/utils/logger';
-import { buildSharePath } from '@/lib/utils/slug';
-import { appendShelfViewParams } from '@/lib/utils/spineStyle';
-
-const logger = createLogger('BooktokBookshelfPage');
-
-// Re-read the showcase shelf at most hourly so edits to it show up without a deploy.
-export const revalidate = 3600;
-
-/**
- * Share token of the public "My 2026 BookTok Shelf" that powers the live
- * 3D demo. Edit that shelf (on the site or over MCP) to change the demo.
- */
-const BOOKTOK_SHOWCASE_SHARE_TOKEN = 'enZBpCbm';
-
-interface ShowcaseShelf {
-  name: string;
-  sharePath: string;
-  items: Item[];
-}
-
-async function getShowcaseShelf(): Promise<ShowcaseShelf | null> {
-  try {
-    const shelf = await getShelfByShareToken(BOOKTOK_SHOWCASE_SHARE_TOKEN);
-    if (!shelf || !shelf.is_public) return null;
-
-    const items = await getItemsByShelfId(shelf.id);
-    if (items.length === 0) return null;
-
-    return { name: shelf.name, sharePath: buildSharePath(shelf.name, shelf.share_token), items };
-  } catch (error) {
-    logger.errorWithException('Failed to load BookTok showcase shelf', error);
-    return null;
-  }
-}
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://virtualbookshelf.app';
 const path = '/booktok-bookshelf';
@@ -119,9 +82,7 @@ const jsonLd = [
   ]),
 ];
 
-export default async function BooktokBookshelfPage() {
-  const showcase = await getShowcaseShelf();
-
+export default function BooktokBookshelfPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900 flex flex-col">
       {jsonLd.map((schema, i) => (
@@ -171,24 +132,16 @@ export default async function BooktokBookshelfPage() {
           </div>
         </section>
 
-        {/* Live Interactive 3D Demo (a real public shelf) */}
-        {showcase && (
-          <section aria-labelledby="live-demo-heading" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
-            <h2 id="live-demo-heading" className="sr-only">
-              Interactive 3D Spine Bookshelf Demo
-            </h2>
-            <BooktokSpineDemo items={showcase.items} shelfName={showcase.name} />
-            <p className="mt-3 text-center text-xs text-gray-500 dark:text-gray-400">
-              Try switching bookcase themes above or tapping <strong>Shelf Tour</strong> · Books with sticky tabs include curator annotations ·{' '}
-              <Link
-                href={appendShelfViewParams(showcase.sharePath, 'spines', 'dark-academia')}
-                className="underline underline-offset-2 hover:text-gray-700 dark:hover:text-gray-200"
-              >
-                Open this shelf
-              </Link>
-            </p>
-          </section>
-        )}
+        {/* Live Interactive 3D Demo */}
+        <section aria-labelledby="live-demo-heading" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
+          <h2 id="live-demo-heading" className="sr-only">
+            Interactive 3D Spine Bookshelf Demo
+          </h2>
+          <BooktokSpineDemo />
+          <p className="mt-3 text-center text-xs text-gray-500 dark:text-gray-400">
+            Try switching bookcase themes above or tapping <strong>Shelf Tour</strong> · Books with sticky tabs include curator annotations.
+          </p>
+        </section>
 
         {/* BookTok Formats That Hit the Feed */}
         <section aria-labelledby="formats-heading" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
