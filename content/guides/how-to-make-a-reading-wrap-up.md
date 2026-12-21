@@ -14,7 +14,7 @@ faq:
   - q: Can I make a reading wrap-up from my Goodreads or StoryGraph history?
     a: Yes. Open your Read list for the year and pick your standouts from it. If you have a list with links, such as Goodreads book links, paste it on the import page and it becomes a shelf you can trim before saving.
   - q: How do I share my wrap-up on TikTok or Instagram?
-    a: Publish the shelf and put its link in your bio. For the video itself, switch to 3D Spines on your own shelf page, pick an aesthetic (such as Dark Academia or Twilight), and tap Shelf Tour to screen-record a clean tour. Viewers who tap your bio link see a clean shelf of covers or 3D spines with your notes, no app or account needed.
+    a: Publish the shelf and put its link in your bio, then film or screenshot the shelf for your post. Viewers who want the list tap the link and see every cover with your notes, no app or account needed.
   - q: Can I add things other than books?
     a: Yes. A shelf can also hold music, podcasts, podcast episodes, videos and links, so the album you read to or the film adaptation can sit next to the book.
   - q: Should I make a new shelf every year?
@@ -47,13 +47,13 @@ faq:
 ## Where to share it
 
 - **Your bio link.** On TikTok and Instagram, captions can't hold clickable links, so the link in your bio is where viewers go for the list. A shelf shows every cover and your notes on one page.
-- **A post or video.** From your own shelf page, switch to **3D Spines**, pick a bookcase aesthetic, and tap **Shelf Tour** to screen-record a tour of your standouts and awards — or see the [BookTok 3D bookshelf showcase](/booktok-bookshelf) for format ideas — then say "the full list is in my bio".
+- **A post or video.** Film yourself scrolling the shelf or tapping into a book, and say "the full list is in my bio".
 - **A group chat or newsletter.** The link opens on any phone or computer, no app or account needed.
 - **Your blog or website.** Open the share menu, go to the Embed tab and copy the code into any page that accepts HTML. [Embed a shelf anywhere](/embed-anywhere) covers which sites accept it.
 
 ## Example: a 2026 reading wrap-up
 
-The shelf below was made this way: five books with an award each, plus the album that went with them. [Open the 2026 Reading Wrap-Up shelf](/s/2026-reading-wrap-up-XMeWE7tB) (or [view it in 3D Spines](/s/2026-reading-wrap-up-XMeWE7tB?view=spines&style=dark-academia)) to see it as visitors do.
+The shelf below was made this way: five books with an award each, plus the album that went with them. [Open the 2026 Reading Wrap-Up shelf](/s/2026-reading-wrap-up-XMeWE7tB) to see it as visitors do.
 
 ## After the wrap-up
 

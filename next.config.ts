@@ -27,6 +27,17 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        // The 3D BookTok page was rolled back. Temporary (307), not permanent,
+        // so the URL can point at BookTok Studio once that ships.
+        source: '/booktok-bookshelf',
+        destination: '/',
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {
