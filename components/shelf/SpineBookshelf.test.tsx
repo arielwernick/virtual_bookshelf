@@ -93,29 +93,6 @@ describe('SpineBookshelf', () => {
       expect(onItemClick.mock.calls[0][0].title).toBe('Piranesi');
     });
 
-    it('keeps an opened spine on the shelf when the modal hands focus back (#450)', async () => {
-      const onItemClick = vi.fn();
-      renderComponent({ onItemClick });
-      const [first, second] = screen.getAllByTestId('spine-item');
-
-      // Keyboard focus alone still pulls the book out.
-      act(() => first.focus());
-      expect(first).toHaveAttribute('data-focus-quiet', 'false');
-
-      // Opening the details marks the spine quiet, so focus returned on close
-      // shows an outline instead of the pull-out.
-      await userEvent.click(first);
-      expect(onItemClick).toHaveBeenCalledTimes(1);
-      expect(first).toHaveAttribute('data-focus-quiet', 'true');
-      act(() => first.focus());
-      expect(first).toHaveAttribute('data-focus-quiet', 'true');
-
-      // Moving focus on clears it, so the next keyboard visit pulls out again.
-      act(() => second.focus());
-      expect(first).toHaveAttribute('data-focus-quiet', 'false');
-      expect(second).toHaveAttribute('data-focus-quiet', 'false');
-    });
-
     it('pulls the book out on first tap and opens details on second tap for touch devices', async () => {
       const originalMatchMedia = window.matchMedia;
       window.matchMedia = vi.fn().mockImplementation((query: string) => ({

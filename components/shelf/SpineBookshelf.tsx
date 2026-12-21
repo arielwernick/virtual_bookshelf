@@ -84,11 +84,6 @@ function SpineBook({
   onSelect,
 }: SpineBookProps) {
   const [imgError, setImgError] = useState(false);
-  // Set once this spine opens its details. The modal hands focus back to the
-  // spine when it closes, which would match :focus-visible and leave the book
-  // pulled out over its neighbours (#450). While set, focus shows as an outline
-  // instead; it clears as soon as focus leaves the spine.
-  const [focusQuiet, setFocusQuiet] = useState(false);
   const coverUrl = resolveItemCoverUrl(item);
 
   const width = Math.round(metrics.width * scale);
@@ -109,7 +104,6 @@ function SpineBook({
       data-leaning={leaning && !isActive ? 'true' : 'false'}
       data-active={isActive ? 'true' : 'false'}
       data-dimmed={isDimmed ? 'true' : 'false'}
-      data-focus-quiet={focusQuiet ? 'true' : 'false'}
       onMouseEnter={() => {
         if (!isTouchPrimaryDevice()) onHover(item);
       }}
@@ -120,13 +114,9 @@ function SpineBook({
         if (!isTouchPrimaryDevice()) onHover(item);
       }}
       onBlur={() => {
-        setFocusQuiet(false);
         if (!isTouchPrimaryDevice()) onHover(null);
       }}
-      onClick={() => {
-        setFocusQuiet(true);
-        onSelect(item);
-      }}
+      onClick={() => onSelect(item)}
       aria-label={`${item.title} by ${item.creator}${item.rating ? `, rated ${item.rating} out of 5` : ''}${item.notes ? ', includes curator note' : ''}`}
       className="spine-book group relative flex-shrink-0 cursor-pointer text-left focus:outline-none"
       style={

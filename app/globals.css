@@ -140,17 +140,9 @@ select:focus-visible,
   }
 }
 
-.spine-book:focus-visible:not([data-focus-quiet="true"]) {
+.spine-book:focus-visible {
   z-index: 30;
   transform: translate3d(var(--spine-pull-x, 0px), -12px, 110px) rotateY(-76deg) rotateZ(0deg);
-}
-
-/* Focus handed back by the details modal: show where focus is, but keep the
-   book on the shelf so it doesn't cover its neighbours (#450). */
-.spine-book[data-focus-quiet="true"]:focus-visible {
-  outline: 2px solid #f59e0b;
-  outline-offset: 3px;
-  border-radius: 3px;
 }
 
 .spine-book[data-active="true"] {
@@ -264,7 +256,7 @@ select:focus-visible,
   }
 }
 
-.spine-book:focus-visible:not([data-focus-quiet="true"]) .spine-vinyl-disc,
+.spine-book:focus-visible .spine-vinyl-disc,
 .spine-book[data-active="true"] .spine-vinyl-disc {
   transform: translateX(-50%) translateY(-16px) translateZ(-6px);
   opacity: 1;
@@ -335,7 +327,7 @@ select:focus-visible,
     transition: none;
   }
   .spine-book:hover,
-  .spine-book:focus-visible:not([data-focus-quiet="true"]) {
+  .spine-book:focus-visible {
     transform: translateY(-6px);
   }
   .spine-book[data-active="true"] {
