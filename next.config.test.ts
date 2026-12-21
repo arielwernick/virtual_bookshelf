@@ -22,3 +22,14 @@ describe('next.config headers', () => {
     }
   });
 });
+
+describe('next.config redirects', () => {
+  it('sends the rolled-back /booktok-bookshelf page home with a temporary redirect', async () => {
+    const rules = (await nextConfig.redirects?.()) ?? [];
+    expect(rules).toContainEqual({
+      source: '/booktok-bookshelf',
+      destination: '/',
+      permanent: false,
+    });
+  });
+});
