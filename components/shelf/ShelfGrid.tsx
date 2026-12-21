@@ -150,13 +150,13 @@ export function ShelfGrid({
       onItemClick={onItemClick}
     >
       <div>
-        {/* Filter tabs (#370) + view toggle: stacked on phones so the tabs keep the full width (#449) */}
-        <div className="mb-4 flex flex-col sm:flex-row sm:items-start sm:justify-between sm:gap-2">
-          <div className="min-w-0 sm:flex-1">
+        {/* Filter tabs (#370) + view toggle */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex-1 min-w-0">
             <ShelfFilterTabs items={items} selected={selectedType} onSelect={setChosenFilter} theme={theme} />
           </div>
           {!editMode && items.length > 0 && (
-            <div className="self-start sm:ml-auto">
+            <div className="ml-auto self-start">
               <ShelfViewToggle view={viewMode} onChange={setViewMode} />
             </div>
           )}
