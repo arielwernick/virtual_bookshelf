@@ -16,7 +16,7 @@ faq:
   - q: What is a TBR jar?
     a: It's a jar of slips with one book title on each. When you finish a book, you draw the next one at random. It helps when you can't decide what to read next. A short TBR shelf works the same way, and the covers make it easier to choose.
   - q: Can I share my TBR list on TikTok or Instagram?
-    a: Yes. Publish the shelf and put its link in your bio (or copy a 3D Spines link from the Share menu). From your own shelf page, switch to 3D Spines and run Shelf Tour to film a quick TBR video; viewers who tap your link see a clean shelf with your notes, no app or account needed.
+    a: Yes. Publish the shelf and put its link in your bio. Viewers tap the link and see every cover with your note on why it's on the list, no app or account needed.
   - q: Can I move books off the list once I've read them?
     a: Yes. Remove a book when you finish it, or keep it and change its note to say what you thought. The link stays the same, so anyone who has it always sees the current list.
   - q: Is it free?
@@ -51,7 +51,7 @@ faq:
 
 ## Example: a six-book TBR
 
-The shelf below was made this way: six books, each with a job and a note on when to read it. [Open the 2027 TBR shelf](/s/2027-tbr-six-books-for-the-year-dMPwNReJ) (or [preview it in 3D Spines](/s/2027-tbr-six-books-for-the-year-dMPwNReJ?view=spines)) to see it as visitors do, and see [BookTok 3D bookshelf](/booktok-bookshelf) for filming a vertical TBR tour.
+The shelf below was made this way: six books, each with a job and a note on when to read it. [Open the 2027 TBR shelf](/s/2027-tbr-six-books-for-the-year-dMPwNReJ) to see it as visitors do.
 
 ## TBR shelf or reading tracker?
 

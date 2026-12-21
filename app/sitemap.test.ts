@@ -67,10 +67,9 @@ describe('sitemap', () => {
     expect(urls.some((url) => url.endsWith('/import'))).toBe(true);
   });
 
-  it('lists the books-and-podcasts, BookTok 3D bookshelf, and app comparison pages', async () => {
+  it('lists the books-and-podcasts and app comparison pages', async () => {
     const urls = (await sitemap()).map((entry) => entry.url);
     expect(urls.some((url) => url.endsWith('/books-and-podcasts'))).toBe(true);
-    expect(urls.some((url) => url.endsWith('/booktok-bookshelf'))).toBe(true);
     expect(urls.some((url) => url.endsWith('/best-virtual-bookshelf-apps'))).toBe(true);
   });
 

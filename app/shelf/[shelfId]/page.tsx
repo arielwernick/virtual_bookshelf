@@ -167,12 +167,7 @@ export default function ShelfPage() {
             ctaHref={isOwner ? `/shelf/${shelfId}/edit` : undefined}
           />
         ) : (
-          <ShelfGrid
-            items={shelfData.items}
-            shelfName={shelfData.name}
-            onItemClick={setSelectedItem}
-            enableShelfTour={isOwner}
-          />
+          <ShelfGrid items={shelfData.items} onItemClick={setSelectedItem} />
         )}
       </main>
 

@@ -11,7 +11,6 @@ export const LANDING_PAGES: LandingPageLink[] = [
   { href: '/linktree-alternative', title: 'Linktree alternative' },
   { href: '/best-virtual-bookshelf-apps', title: 'Best virtual bookshelf apps' },
   { href: '/books-and-podcasts', title: 'Books and podcasts' },
-  { href: '/booktok-bookshelf', title: 'BookTok 3D bookshelf' },
   { href: '/embed-anywhere', title: 'Embed anywhere' },
   { href: '/curate-conference-resources', title: 'Conference resources' },
 ];

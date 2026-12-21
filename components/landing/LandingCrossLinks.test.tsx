@@ -4,7 +4,6 @@ import GoodreadsAlternativePage from '@/app/goodreads-alternative/page';
 import BentoAlternativePage from '@/app/bento-alternative/page';
 import LinktreeAlternativePage from '@/app/linktree-alternative/page';
 import BooksAndPodcastsPage from '@/app/books-and-podcasts/page';
-import BooktokBookshelfPage from '@/app/booktok-bookshelf/page';
 import BestVirtualBookshelfAppsPage from '@/app/best-virtual-bookshelf-apps/page';
 import CurateConferenceResourcesPage from '@/app/curate-conference-resources/page';
 import EmbedAnywherePage from '@/app/embed-anywhere/page';
@@ -20,7 +19,6 @@ const ROUTES: { path: string; Component: () => React.ReactElement }[] = [
   { path: '/bento-alternative', Component: BentoAlternativePage },
   { path: '/linktree-alternative', Component: LinktreeAlternativePage },
   { path: '/books-and-podcasts', Component: BooksAndPodcastsPage },
-  { path: '/booktok-bookshelf', Component: BooktokBookshelfPage },
   { path: '/best-virtual-bookshelf-apps', Component: BestVirtualBookshelfAppsPage },
   { path: '/curate-conference-resources', Component: CurateConferenceResourcesPage },
   { path: '/embed-anywhere', Component: EmbedAnywherePage },
