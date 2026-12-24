@@ -117,9 +117,8 @@ Moving `virtual bookshelf` from **pos 6.8 → Top 3** jumps expected CTR from ~4
 
 ### 2. High-Intent Content Roadmap (Open `seo` Issues)
 - **#389 — Link curated shelves from guides, SEO pages, and shelf footers** — Passes internal link equity to flagship annotated shelves and connects shelf pages back to `/guides` and `/best-virtual-bookshelf-apps`.
-- **#428 — Fix bare-token `/s/<token>` returning HTTP 200 instead of 308** — Eliminates the remaining duplicate canonical issue in GSC.
 - **#430 — Platform-specific embed guides (Notion, Substack, personal websites)** — Expands our highest-CTR angle (`/embed-anywhere`) into lower-competition, high-converting long-tail searches.
-- *(Completed Dec 16: `#429` How to Create a Virtual Bookshelf guide, `#442` BookTok wrap-up & TBR guides, and PR #446 IndexNow support.)*
+- *(Completed Dec 16–24: `#429` How to Create a Virtual Bookshelf guide, `#442` BookTok wrap-up & TBR guides, PR #446 IndexNow support, `#459` / PR #460 Review snippets fix, and `#428` verified 308 redirects for bare-token & stale-slug `/s/` URLs with automated test coverage.)*
 
 ### 3. Annotated Public Shelves (Long-Tail SEO + AEO Flywheel)
 Because `#388` gates indexing on **`>= 3` items and `>= 2` curator notes**, every thoughtfully annotated shelf on a specific topic (e.g., *"Best AI Engineering Books 2026"*, *"System Design Reading List"*, *"Podcasts Like Acquired"*) automatically enters `sitemap.xml` and `/llms.txt` without manual curation—building a durable long-tail footprint across both Google and AI assistants.
