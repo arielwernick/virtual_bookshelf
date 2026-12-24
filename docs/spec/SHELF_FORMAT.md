@@ -85,6 +85,8 @@ and `content_text` holds the title, creator and note.
 
 A `CollectionPage` whose `mainEntity` is an ordered `ItemList`. Item types are
 `Book`, `PodcastSeries`, `PodcastEpisode`, `MusicAlbum`, `MusicRecording`,
-`CreativeWork` (videos) and `WebPage` (links). A note
-or rating is a `Review` with no author. An item with a known identifier
-carries `sameAs`, the canonical address of the work. See `lib/utils/schemaMarkup.ts`.
+`CreativeWork` (videos) and `WebPage` (links). A curator's note lives on
+`ListItem.description` rather than on the item or a `Review` (shelf owners are
+never named, and Google requires a named `author` on `Review` structured data).
+An item with a known identifier carries `sameAs`, the canonical address of the
+work. See `lib/utils/schemaMarkup.ts`.

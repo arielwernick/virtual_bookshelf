@@ -64,27 +64,19 @@ function creatorProperties(item: Item): SchemaObject {
 }
 
 /**
- * A curator's note and rating are the curator's words about the work, not a
- * description of the work, so they are a Review. The reviewer is deliberately
- * unnamed: usernames are never published on public pages.
+ * Build a ListItem entry for a shelf item.
+ *
+ * Note: we deliberately do NOT emit `@type: "Review"` for curator notes or
+ * ratings (issue #459). Google's Review snippet validator requires a named
+ * `Review.author` (a real Person or Organization), and review snippets apply
+ * to single-item pages rather than multi-item collections (`CollectionPage` /
+ * `ItemList`). Shelf owners are never named on public surfaces, so an
+ * unauthored Review triggered critical "Missing field 'author'" errors in
+ * Search Console. Putting the curator's note on `ListItem.description` keeps
+ * it structured as commentary on the shelf entry — not a description of the
+ * work itself — while ratings and notes stay visible in SSR HTML and
+ * `shelf.json` / `shelf.md`.
  */
-function reviewProperties(item: Item): SchemaObject {
-  const hasRating = typeof item.rating === 'number' && item.rating > 0;
-  if (!item.notes && !hasRating) return {};
-
-  const review: SchemaObject = { '@type': 'Review' };
-  if (item.notes) review.reviewBody = item.notes;
-  if (hasRating) {
-    review.reviewRating = {
-      '@type': 'Rating',
-      ratingValue: item.rating,
-      bestRating: 5,
-      worstRating: 1,
-    };
-  }
-  return { review };
-}
-
 function generateItemSchema(item: Item, index: number): SchemaObject {
   const schema: SchemaObject = {
     '@type': getSchemaType(item),
@@ -100,13 +92,17 @@ function generateItemSchema(item: Item, index: number): SchemaObject {
   const sameAs = canonicalUrlForIdentity(item.source, item.source_id);
   if (sameAs && sameAs !== item.external_url) schema.sameAs = sameAs;
 
-  Object.assign(schema, creatorProperties(item), reviewProperties(item));
+  Object.assign(schema, creatorProperties(item));
 
-  return {
+  const listItem: SchemaObject = {
     '@type': 'ListItem',
     position: index + 1,
     item: schema,
   };
+
+  if (item.notes) listItem.description = item.notes;
+
+  return listItem;
 }
 
 function sortItemsByOrder(items: Item[]): Item[] {

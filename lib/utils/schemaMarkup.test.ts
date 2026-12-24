@@ -53,7 +53,7 @@ function getFirstItemSchema(shelf: Shelf, items: Item[]): Record<string, unknown
 const VALID_TYPES = new Set([
   'CollectionPage', 'ItemList', 'ListItem', 'Book', 'PodcastSeries', 'PodcastEpisode',
   'MusicAlbum', 'MusicRecording', 'CreativeWork', 'WebPage', 'Corporation',
-  'Person', 'Organization', 'MusicGroup', 'Review', 'Rating',
+  'Person', 'Organization', 'MusicGroup',
 ]);
 
 function collectTypes(value: unknown, found: string[] = []): string[] {
@@ -155,17 +155,20 @@ describe('generateShelfSchema (collection page)', () => {
     expect(episode.partOfSeries).toEqual({ '@type': 'PodcastSeries', name: 'The Show' });
   });
 
-  it('emits the curator note as a Review, not as the work description', () => {
-    const inner = getFirstItemSchema(createMockShelf(), [
-      createMockItem({ notes: 'Changed how I plan my week', rating: 5 }),
+  it('puts the curator note on ListItem.description and never emits Review', () => {
+    const schema = generateShelfSchema(createMockShelf(), [
+      createMockItem({ type: 'book', notes: 'Changed how I plan my week', rating: 5 }),
     ]);
-    const review = inner.review as Record<string, unknown>;
+    const listItem = getList(schema)[0];
+    const inner = listItem.item as Record<string, unknown>;
 
+    expect(listItem.description).toBe('Changed how I plan my week');
     expect(inner.description).toBeUndefined();
-    expect(review['@type']).toBe('Review');
-    expect(review.reviewBody).toBe('Changed how I plan my week');
-    expect(review.reviewRating).toMatchObject({ ratingValue: 5, bestRating: 5 });
-    expect(review.author).toBeUndefined();
+    expect(inner.review).toBeUndefined();
+    // Shelf owners stay unnamed, so emitting Review without author triggers
+    // Search Console's critical "Missing field 'author'" error (#459).
+    expect(JSON.stringify(schema)).not.toContain('"Review"');
+    expect(JSON.stringify(schema)).not.toContain('"Rating"');
   });
 
   it('adds sameAs from the canonical identifier when it differs from the link', () => {
@@ -183,8 +186,14 @@ describe('generateShelfSchema (collection page)', () => {
     expect(plain.sameAs).toBeUndefined();
   });
 
-  it('omits the review when there is no note and no rating', () => {
-    const inner = getFirstItemSchema(createMockShelf(), [createMockItem({ notes: null, rating: null })]);
+  it('omits ListItem.description when there is no note', () => {
+    const schema = generateShelfSchema(createMockShelf(), [
+      createMockItem({ notes: null, rating: 5 }),
+    ]);
+    const listItem = getList(schema)[0];
+    const inner = listItem.item as Record<string, unknown>;
+
+    expect(listItem.description).toBeUndefined();
     expect(inner.review).toBeUndefined();
   });
 
