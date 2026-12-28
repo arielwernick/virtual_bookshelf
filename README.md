@@ -37,7 +37,7 @@ A Next.js application for curating and sharing your favorite books, podcasts, mu
 
 ### Prerequisites
 
-- Node.js 20+ (see `.nvmrc`)
+- Node.js 22.22+ (see `.nvmrc`)
 - PostgreSQL database ([Neon](https://neon.tech) recommended)
 - Spotify API credentials (for music/podcast search)
 - Google OAuth credentials and a YouTube Data API key
