@@ -27,11 +27,11 @@ function fromUrlRequest(body: unknown) {
   });
 }
 
-/** Queue the two lookups of a successful add: the owned shelf, then the next position. */
+/** Queue the lookup of a successful add: the owned shelf. */
 function mockOwnedShelf() {
-  vi.mocked(sql)
-    .mockResolvedValueOnce([{ id: 'shelf-1', share_token: 'tok', name: 'Shelf' }] as never)
-    .mockResolvedValueOnce([{ next_order: 3 }] as never);
+  vi.mocked(sql).mockResolvedValueOnce([
+    { id: 'shelf-1', share_token: 'tok', name: 'Shelf' },
+  ] as never);
 }
 
 /** What the route asked createItem to save. */
@@ -97,7 +97,6 @@ describe('POST /api/items/from-url', () => {
         creator: 'A Channel',
         image_url: 'https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
         external_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-        order_index: 3,
       },
       'user-1',
     ]);

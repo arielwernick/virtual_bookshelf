@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/session';
-import { createItem, getNextOrderIndex, getShelfById } from '@/lib/db/queries';
+import { createItem, getShelfById } from '@/lib/db/queries';
 import { validateItemType, validateText, validateUrl, validateNotes, validateRating } from '@/lib/utils/validation';
 import { CreateItemData } from '@/lib/types/shelf';
 import { createLogger } from '@/lib/utils/logger';
@@ -122,10 +122,7 @@ export async function POST(request: Request) {
       }
     }
 
-    // Get next order index for this shelf
-    const orderIndex = await getNextOrderIndex(shelf_id);
-
-    // Create item
+    // Create item. createItem puts it at the end of the shelf.
     const itemData: CreateItemData = {
       type,
       title,
@@ -134,7 +131,6 @@ export async function POST(request: Request) {
       external_url: external_url || undefined,
       notes: notes || undefined,
       rating: rating || undefined,
-      order_index: orderIndex,
     };
 
     const item = await createItem(shelf_id, itemData, session.userId);

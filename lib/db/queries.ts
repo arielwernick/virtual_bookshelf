@@ -562,7 +562,7 @@ export async function createItem(shelfId: string, itemData: CreateItemData, user
     creator,
     notes = null,
     rating = null,
-    order_index = 0,
+    order_index = null,
   } = itemData;
 
   // Last line of defence: whatever path the item came by, only web URLs are
@@ -570,22 +570,32 @@ export async function createItem(shelfId: string, itemData: CreateItemData, user
   const image_url = safeHttpUrl(itemData.image_url);
   const external_url = safeHttpUrl(itemData.external_url);
 
-  const result = await sql`
-    INSERT INTO items (shelf_id, user_id, type, title, creator, image_url, external_url, notes, rating, order_index)
-    VALUES (${shelfId}, ${userId || null}, ${type}, ${title}, ${creator}, ${image_url}, ${external_url}, ${notes}, ${rating}, ${order_index})
-    RETURNING *
-  `;
+  const identity = deriveItemIdentity(type, external_url);
 
-  return saveItemIdentity(result[0] as Item);
+  // (shelf_id, order_index) is unique, so two adds that read the same "next"
+  // position can't both be saved (issue #418). Locking the shelf row makes
+  // adds to one shelf take turns. The lock has to be its own statement: the
+  // INSERT then starts after the wait and sees the item added before it.
+  const [, inserted] = (await sqlTransaction((tx) => [
+    tx`SELECT 1 FROM shelves WHERE id = ${shelfId} FOR UPDATE`,
+    tx`
+      INSERT INTO items (shelf_id, user_id, type, title, creator, image_url, external_url, notes, rating, source, source_id, order_index)
+      VALUES (
+        ${shelfId}, ${userId || null}, ${type}, ${title}, ${creator}, ${image_url}, ${external_url}, ${notes}, ${rating},
+        ${identity?.source ?? null}, ${identity?.sourceId ?? null},
+        COALESCE(${order_index}::int, (SELECT COALESCE(MAX(order_index), -1) + 1 FROM items WHERE shelf_id = ${shelfId}))
+      )
+      RETURNING *
+    `,
+  ])) as [unknown[], Item[]];
+
+  return inserted[0];
 }
 
 /**
- * Record an item's canonical identity (issue #288): which catalogue, which id.
- *
- * Written as its own statement, after the item itself is saved, and never
- * allowed to fail the save. The identity columns arrive with migration 007;
- * if code reaches production before that migration does, items must still be
- * addable. The backfill script fills in anything missed.
+ * Update an item's canonical identity (issue #288) after its URL changes:
+ * which catalogue, which id. Runs after the item itself is saved and never
+ * fails the save. New items get theirs in createItem's INSERT.
  */
 async function saveItemIdentity(item: Item): Promise<Item> {
   const identity = deriveItemIdentity(item.type, item.external_url);
@@ -804,19 +814,6 @@ export async function updateItemOrder(shelfId: string, itemIds: string[]): Promi
       `
     ),
   ]);
-}
-
-/**
- * Get the next order index for a shelf
- */
-export async function getNextOrderIndex(shelfId: string): Promise<number> {
-  const result = await sql`
-    SELECT COALESCE(MAX(order_index), -1) + 1 as next_index
-    FROM items
-    WHERE shelf_id = ${shelfId}
-  `;
-
-  return result[0].next_index as number;
 }
 
 /**

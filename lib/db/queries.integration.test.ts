@@ -30,7 +30,6 @@ import {
   recordShelfView,
   deleteShelf,
   deleteItem,
-  getNextOrderIndex,
   getPublicVideoByVideoId,
   getPublicVideoItems,
   createOAuthClient,
@@ -191,6 +190,20 @@ describe('queries against a real database', () => {
   });
 
   describe('createItem and updateItem', () => {
+    it('saves every one of ten parallel adds to a shelf, at positions 0 to 9 (#418)', async () => {
+      const user = await createTestUser();
+      const shelf = await createTestShelf(user.id);
+
+      await Promise.all(
+        Array.from({ length: 10 }, (_, i) =>
+          createItem(shelf.id, { type: 'book', title: `Parallel ${i}`, creator: 'An Author' }, user.id)
+        )
+      );
+
+      const items = await getItemsByShelfId(shelf.id);
+      expect(items.map((item) => item.order_index)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    });
+
     it('saves an item and records its canonical identifier', async () => {
       const user = await createTestUser();
       const shelf = await createTestShelf(user.id);
@@ -231,26 +244,6 @@ describe('queries against a real database', () => {
       expect(cleared.external_url).toBeNull();
       expect(cleared.source).toBeNull();
       expect(cleared.source_id).toBeNull();
-    });
-
-    it('still saves items on a database that has not had migration 007', async () => {
-      const db = getTestDatabase();
-      await db.exec(readMigration('007_item_identity.down.sql'));
-      try {
-        const user = await createTestUser();
-        const shelf = await createTestShelf(user.id);
-
-        const item = await createItem(
-          shelf.id,
-          { type: 'video', title: 'A Video', creator: 'C', external_url: 'https://youtu.be/dQw4w9WgXcQ' },
-          user.id
-        );
-
-        expect(item.id).toBeTruthy();
-        expect(await getItemsByShelfId(shelf.id)).toHaveLength(1);
-      } finally {
-        await db.exec(readMigration('007_item_identity.sql'));
-      }
     });
   });
 
@@ -416,21 +409,17 @@ describe('queries against a real database', () => {
       expect(await deleteShelf(shelf.id)).toBe(false);
     });
 
-    it('deleting an item frees its position for the next add', async () => {
+    it('adds to the end of the shelf, reusing the position of a deleted last item', async () => {
       const me = await createTestUser();
       const shelf = await createTestShelf(me.id);
-      await createItem(shelf.id, book('A', 0), me.id);
-      const b = await createItem(shelf.id, book('B', 1), me.id);
+      const add = (title: string) =>
+        createItem(shelf.id, { type: 'book', title, creator: 'An Author' }, me.id);
 
-      expect(await getNextOrderIndex(shelf.id)).toBe(2);
+      expect((await add('A')).order_index).toBe(0);
+      const b = await add('B');
+      expect(b.order_index).toBe(1);
       expect(await deleteItem(b.id)).toBe(true);
-      expect(await getNextOrderIndex(shelf.id)).toBe(1);
-    });
-
-    it('starts an empty shelf at position 0', async () => {
-      const me = await createTestUser();
-      const shelf = await createTestShelf(me.id);
-      expect(await getNextOrderIndex(shelf.id)).toBe(0);
+      expect((await add('C')).order_index).toBe(1);
     });
   });
 

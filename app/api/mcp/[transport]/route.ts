@@ -8,7 +8,6 @@ import {
   getItemById,
   getItemsByShelfId,
   getLiveOAuthAccessToken,
-  getNextOrderIndex,
   getShelfById,
   getShelvesForDashboard,
   updateItem,
@@ -285,7 +284,6 @@ const handler = createMcpHandler(
             resolvedCreator = artwork.creator;
           }
         }
-        const orderIndex = await getNextOrderIndex(shelf_id);
         const item = await createItem(
           shelf_id,
           {
@@ -296,7 +294,6 @@ const handler = createMcpHandler(
             external_url,
             notes,
             rating,
-            order_index: orderIndex,
           },
           userId
         );
