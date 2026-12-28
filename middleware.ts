@@ -5,6 +5,7 @@ import {
   isRateLimitingEnabled,
   getClientIP,
 } from '@/lib/utils/rateLimit';
+import { shareRedirectPath } from '@/lib/shelf/shareRedirect';
 import { createLogger } from '@/lib/utils/logger';
 
 const logger = createLogger('Middleware');
@@ -23,8 +24,34 @@ function needsExternalApiRateLimit(pathname: string): boolean {
   return EXTERNAL_API_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
+const SHARED_SHELF_PATH = /^\/s\/([^/]+)$/;
+
+/**
+ * Redirect a bare-token or old-slug shelf URL and keep its query string
+ * (issue #463). URLs without one go straight to the cached page, which
+ * redirects them itself.
+ */
+async function redirectSharedShelf(request: NextRequest): Promise<NextResponse> {
+  const { pathname, search } = request.nextUrl;
+  const param = SHARED_SHELF_PATH.exec(pathname)?.[1];
+  if (!param || !search) return NextResponse.next();
+
+  try {
+    const path = await shareRedirectPath(param, search);
+    if (path) return NextResponse.redirect(new URL(path, request.url), 308);
+  } catch (error) {
+    // The page still redirects, only without the query string
+    logger.errorWithException('Shelf redirect lookup failed; serving the page', error);
+  }
+  return NextResponse.next();
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith('/s/')) {
+    return redirectSharedShelf(request);
+  }
 
   if (!needsExternalApiRateLimit(pathname)) {
     return NextResponse.next();
@@ -55,5 +82,6 @@ export const config = {
     '/api/import/:path*',
     '/api/items/from-url',
     '/api/oauth/register',
+    '/s/:shareToken',
   ],
 };

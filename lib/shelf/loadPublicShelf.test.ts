@@ -10,6 +10,8 @@ import { loadPublicShelf, twinHeaders } from './loadPublicShelf';
 import { GET as getMarkdown } from '@/app/s/[shareToken]/shelf.md/route';
 import { GET as getJson } from '@/app/s/[shareToken]/shelf.json/route';
 import { GET as getFeed } from '@/app/s/[shareToken]/feed.json/route';
+import { GET as getShare } from '@/app/api/shelf/share/[shareToken]/route';
+import { NextRequest } from 'next/server';
 import { Shelf } from '@/lib/types/shelf';
 
 function createMockShelf(overrides: Partial<Shelf> = {}): Shelf {
@@ -54,6 +56,38 @@ describe('loadPublicShelf', () => {
   it('returns null for an unknown shelf', async () => {
     vi.mocked(getShelfByShareToken).mockResolvedValue(null);
     expect(await loadPublicShelf('nope')).toBeNull();
+  });
+});
+
+describe('GET /api/shelf/share/[shareToken] (#463)', () => {
+  const get = (shareToken: string) =>
+    getShare(new NextRequest('https://virtualbookshelf.app/api/shelf/share/x'), params(shareToken));
+
+  beforeEach(() => {
+    vi.mocked(getItemsByShelfId).mockReset().mockResolvedValue([]);
+    vi.mocked(getShelfByShareToken)
+      .mockReset()
+      .mockImplementation(async (token) => (token === 'Xk9mP2vL' ? createMockShelf() : null));
+  });
+
+  it.each(['Xk9mP2vL', 'favorite-books-Xk9mP2vL'])('returns the shelf for %s', async (param) => {
+    const res = await get(param);
+    expect(res.status).toBe(200);
+    const { data } = await res.json();
+    expect(data).toMatchObject({ name: 'Favorite Books', share_token: 'Xk9mP2vL' });
+    expect(JSON.stringify(data)).not.toContain('internal-id');
+  });
+
+  it('finds a legacy token that contains a hyphen', async () => {
+    vi.mocked(getShelfByShareToken).mockImplementation(async (token) =>
+      token === 'legacy-token' ? createMockShelf({ share_token: 'legacy-token' }) : null
+    );
+    expect((await get('legacy-token')).status).toBe(200);
+  });
+
+  it('answers 404 for a private shelf', async () => {
+    vi.mocked(getShelfByShareToken).mockResolvedValue(createMockShelf({ is_public: false }));
+    expect((await get('favorite-books-Xk9mP2vL')).status).toBe(404);
   });
 });
 

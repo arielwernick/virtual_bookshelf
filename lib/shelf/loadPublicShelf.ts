@@ -4,7 +4,7 @@ import { Item, Shelf } from '@/lib/types/shelf';
 import { buildShelfUrls } from './publicShelf';
 
 /**
- * Load a shelf for a public, unauthenticated surface.
+ * Find a shelf for a public, unauthenticated surface, without its items.
  *
  * Returns null unless the shelf exists and is public, so callers answer 404
  * for both cases and never reveal that a private shelf exists. This is the
@@ -13,16 +13,22 @@ import { buildShelfUrls } from './publicShelf';
  *
  * The route param may be a bare token or "<name-slug>-<token>".
  */
-export async function loadPublicShelf(
-  param: string
-): Promise<{ shelf: Shelf; items: Item[] } | null> {
+export async function findPublicShelf(param: string): Promise<Shelf | null> {
   const token = extractShareToken(param);
   let shelf = await getShelfByShareToken(token);
   if (!shelf && token !== param) {
     // Legacy tokens that themselves contain a hyphen
     shelf = await getShelfByShareToken(param);
   }
-  if (!shelf || !shelf.is_public) return null;
+  return shelf?.is_public ? shelf : null;
+}
+
+/** `findPublicShelf`, plus the shelf's items. */
+export async function loadPublicShelf(
+  param: string
+): Promise<{ shelf: Shelf; items: Item[] } | null> {
+  const shelf = await findPublicShelf(param);
+  if (!shelf) return null;
 
   const items = await getItemsByShelfId(shelf.id);
   return { shelf, items };

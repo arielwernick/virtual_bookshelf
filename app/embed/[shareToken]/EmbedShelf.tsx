@@ -19,6 +19,7 @@ import { EMBED_PIP_EXLIBRIS_LINK } from '@/lib/utils/growthLinks';
 
 interface ShelfPayload {
   name?: string;
+  share_token?: string;
   items: Item[];
 }
 
@@ -195,7 +196,7 @@ export function EmbedShelf() {
 
   return (
     <div ref={containerRef} className="w-full" style={wrapperStyle}>
-      <ViewBeacon shareToken={shareToken} surface="embed" />
+      <ViewBeacon shareToken={shelfData.share_token ?? shareToken} surface="embed" />
       <div className="p-3 sm:p-4">
         <ShelfGrid
           items={shelfData.items}

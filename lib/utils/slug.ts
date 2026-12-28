@@ -48,6 +48,26 @@ export function buildSharePath(name: string, shareToken: string): string {
 }
 
 /**
+ * The canonical segment to redirect a request to, or null when `param` is
+ * already canonical. Legacy tokens that contain a hyphen are never redirected:
+ * a slug in front of one could not be parsed back out.
+ */
+export function canonicalShareSlugFor(
+  param: string,
+  name: string,
+  shareToken: string
+): string | null {
+  let requested = param;
+  try {
+    requested = decodeURIComponent(param);
+  } catch {
+    // Malformed percent-encoding — compare the raw segment
+  }
+  const canonical = buildShareSlug(name, shareToken);
+  return requested === canonical || shareToken.includes('-') ? null : canonical;
+}
+
+/**
  * Extract the share token from a URL segment, with or without a slug prefix.
  *
  * @example
