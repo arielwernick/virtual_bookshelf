@@ -338,12 +338,24 @@ export async function getShow(showId: string): Promise<SpotifyItem | null> {
 }
 
 /**
+ * Spotify ids are letters and digits only. Show ids arrive from the query
+ * string, so anything else (a slash, "..", "?") could point the request, which
+ * carries our token, at a different Spotify endpoint.
+ */
+function assertSpotifyId(id: string): void {
+  if (!/^[A-Za-z0-9]{1,64}$/.test(id)) {
+    throw new Error('Show not found: invalid Spotify show id');
+  }
+}
+
+/**
  * Get episodes for a specific podcast show
  */
 export async function getShowEpisodes(
   showId: string,
   options: { offset?: number; limit?: number } = {}
 ): Promise<EpisodesResponse> {
+  assertSpotifyId(showId);
   const { offset = 0, limit = 20 } = options;
   if (isMockMode()) {
     return {
@@ -428,6 +440,7 @@ export async function searchEpisodesInShow(
   offset: number = 0,
   limit: number = 20
 ): Promise<{ episodes: Episode[]; total: number }> {
+  assertSpotifyId(showId);
   if (isMockMode()) {
     const episodes = wantsNoResults(query) ? [] : MOCK_EPISODES;
     return { episodes: episodes.slice(offset, offset + limit), total: episodes.length };
