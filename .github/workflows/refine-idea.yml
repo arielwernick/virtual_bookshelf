@@ -170,9 +170,13 @@ jobs:
       - name: Update issue with feature request draft
         if: steps.ai-draft.outputs.success == 'true'
         uses: actions/github-script@v9
+        env:
+          # The draft contains text from whoever opened the issue. Pass it as
+          # data: pasted into the script with an expression, it would run as code.
+          DRAFT_BODY: ${{ steps.ai-draft.outputs.draft_body }}
         with:
           script: |
-            const draftBody = `${{ steps.ai-draft.outputs.draft_body }}`;
+            const draftBody = process.env.DRAFT_BODY;
             
             // Update the issue body
             await github.rest.issues.update({
