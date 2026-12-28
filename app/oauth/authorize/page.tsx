@@ -95,7 +95,11 @@ export default async function AuthorizePage({
   const accountDetail = session!.username && session!.email ? session!.email : null;
   const initial = accountName.charAt(0).toUpperCase();
 
+  // Anyone can register a client under any name, so the name proves nothing.
+  // The address the access is sent to is the part that can't be made up.
   const clientName = client.client_name || 'An application';
+  const redirectTarget = new URL(redirect_uri);
+  const isLocalApp = redirectTarget.protocol === 'http:';
   const denyUrl = new URL(redirect_uri);
   denyUrl.searchParams.set('error', 'access_denied');
   if (state) denyUrl.searchParams.set('state', state);
@@ -129,6 +133,21 @@ export default async function AuthorizePage({
             </div>
           </div>
           <SwitchAccountButton loginUrl={loginUrl} />
+        </section>
+
+        <section
+          aria-label="Where access is sent"
+          className="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4"
+        >
+          <p className="text-xs font-medium uppercase tracking-wide text-gray-500 mb-2">
+            Access will be sent to
+          </p>
+          <p className="font-semibold text-gray-900 break-all">{redirectTarget.host}</p>
+          <p className="mt-1 text-sm text-gray-600">
+            {isLocalApp
+              ? 'This is an app running on your own computer. Only allow it if you just started connecting one.'
+              : 'Only allow this if you recognize the address. Applications choose their own name.'}
+          </p>
         </section>
 
         <ul className="mb-8 space-y-2 text-sm text-gray-700">
