@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GuideFooter } from '@/components/guides/GuideFooter';
+import { ExampleShelves } from '@/components/landing/ExampleShelves';
 import { LANDING_PAGES } from '@/components/landing/RelatedLandingPages';
 import { getAllGuides } from '@/lib/utils/guides';
 import { breadcrumbJsonLd } from '@/lib/utils/landingSchema';
@@ -66,6 +67,8 @@ export default function GuidesPage() {
             </li>
           ))}
         </ul>
+
+        <ExampleShelves className="mt-14" />
 
         <section
           aria-labelledby="compare-explore-heading"

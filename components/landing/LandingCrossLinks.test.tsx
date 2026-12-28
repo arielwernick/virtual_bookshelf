@@ -8,6 +8,8 @@ import BestVirtualBookshelfAppsPage from '@/app/best-virtual-bookshelf-apps/page
 import CurateConferenceResourcesPage from '@/app/curate-conference-resources/page';
 import EmbedAnywherePage from '@/app/embed-anywhere/page';
 import GuidesPage from '@/app/guides/page';
+import { buildSharePath } from '@/lib/utils/slug';
+import { EXAMPLE_SHELVES } from './ExampleShelves';
 import { LANDING_PAGES } from './RelatedLandingPages';
 
 vi.mock('@/components/landing/LiveShelfExamples', () => ({
@@ -26,6 +28,16 @@ const ROUTES: { path: string; Component: () => React.ReactElement }[] = [
 
 describe('Landing page cross-links, /guides hub, and minimal footer (#425)', () => {
   describe('Rendering', () => {
+    it.each(ROUTES.filter(({ path }) => /alternative|books-and|best-/.test(path)))(
+      '$path links to every example shelf (#389)',
+      ({ Component }) => {
+        render(<Component />);
+        const section = screen.getByRole('region', { name: 'Example shelves' });
+        const hrefs = within(section).getAllByRole('link').map((link) => link.getAttribute('href'));
+        expect(hrefs).toEqual(EXAMPLE_SHELVES.map((s) => buildSharePath(s.name, s.token)));
+      }
+    );
+
     it.each(ROUTES)('$path cross-links to every sibling landing page without linking to itself', ({ path, Component }) => {
       render(<Component />);
 

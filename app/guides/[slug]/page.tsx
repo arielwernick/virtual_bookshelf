@@ -4,6 +4,7 @@ import { GuideFooter } from '@/components/guides/GuideFooter';
 import { DemoVideo } from '@/components/ui/DemoVideo';
 import { notFound } from 'next/navigation';
 import Markdown, { type Components } from 'react-markdown';
+import { buildSharePath } from '@/lib/utils/slug';
 import { getAllGuides, getGuide } from '@/lib/utils/guides';
 import { articleJsonLd, breadcrumbJsonLd, faqPageJsonLd } from '@/lib/utils/landingSchema';
 
@@ -138,6 +139,15 @@ export default async function GuidePage({ params }: PageProps) {
             style={{ height: 600, border: 'none' }}
             loading="lazy"
           />
+          <p className="mt-4 text-sm">
+            <Link
+              href={buildSharePath(guide.shelf.label, guide.shelf.token)}
+              prefetch={false}
+              className="underline text-gray-900 dark:text-gray-100"
+            >
+              Open {guide.shelf.label} on its own page
+            </Link>
+          </p>
         </section>
 
         {guide.faq.length > 0 && (

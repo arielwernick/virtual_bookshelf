@@ -29,6 +29,14 @@ describe('GuidesPage', () => {
       expect(screen.getByRole('link', { name: /how do you do it\?/i })).toHaveAttribute('href', '/guides/my-guide');
     });
 
+    it('links to the example shelves (#389)', () => {
+      renderComponent();
+      expect(screen.getByRole('link', { name: /living room bookcase/i })).toHaveAttribute(
+        'href',
+        '/s/a-living-room-bookcase-recreated-fS4PKFDP'
+      );
+    });
+
     it('ends with a sign-up call to action', () => {
       renderComponent();
       expect(screen.getByRole('link', { name: 'Create your shelf — free' })).toHaveAttribute('href', '/signup');

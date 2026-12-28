@@ -8,6 +8,7 @@ import { ShelfGridStatic } from '@/components/shelf/ShelfGridStatic';
 import { SharedShelfInteractive } from './SharedShelfInteractive';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { generateShelfSchemaJson } from '@/lib/utils/schemaMarkup';
+import { LegalLinks } from '@/components/legal/LegalLinks';
 import { ViewBeacon } from '@/components/ViewBeacon';
 import { describeShelfForSearch, formatShelfDate } from '@/lib/utils/shelfSummary';
 import { SHARED_SHELF_CTA_LINK } from '@/lib/utils/growthLinks';
@@ -251,6 +252,7 @@ export default async function SharedShelfPage({ params }: PageProps) {
                 Virtual Bookshelf
               </Link>
             </p>
+            <LegalLinks />
             <Link href="/" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors font-medium">
               Back to home
             </Link>

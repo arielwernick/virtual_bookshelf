@@ -5,6 +5,7 @@ import { ShelfGrid } from '@/components/shelf/ShelfGrid';
 import { ItemModal } from '@/components/shelf/ItemModal';
 import { Item } from '@/lib/types/shelf';
 import Link from 'next/link';
+import { LegalLinks } from '@/components/legal/LegalLinks';
 
 interface SharedShelfData {
   id: string;
@@ -85,6 +86,9 @@ export function SharedShelfClient({ shelfData }: SharedShelfClientProps) {
               Virtual Bookshelf
             </Link>
           </p>
+          <div className="mt-4 text-sm text-gray-500 dark:text-gray-400">
+            <LegalLinks />
+          </div>
         </div>
       </footer>
     </div>
