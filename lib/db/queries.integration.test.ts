@@ -17,6 +17,7 @@ import {
 import {
   createUser,
   createShelf,
+  getShelfById,
   updateShelf,
   createItem,
   updateItem,
@@ -176,6 +177,16 @@ describe('queries against a real database', () => {
 
     it('does nothing for an id with no user', async () => {
       expect(await claimWelcomeEmail('00000000-0000-0000-0000-000000000000')).toBe(false);
+    });
+  });
+
+  describe('getShelfById (#454)', () => {
+    it('finds a shelf, and returns null for unknown and malformed ids', async () => {
+      const shelf = await createTestShelf((await createTestUser()).id);
+
+      expect((await getShelfById(shelf.id))?.id).toBe(shelf.id);
+      expect(await getShelfById('00000000-0000-0000-0000-000000000000')).toBeNull();
+      expect(await getShelfById('not-a-shelf')).toBeNull();
     });
   });
 

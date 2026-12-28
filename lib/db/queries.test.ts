@@ -333,11 +333,13 @@ describe('Shelf Queries', () => {
   });
 
   describe('getShelfById', () => {
+    const shelfId = '3f0e8a52-6c1d-4b7e-9a55-0d2c4e6f8a10';
+
     it('returns shelf when found', async () => {
-      const mockShelf = { id: 'shelf-1', name: 'Test Shelf' };
+      const mockShelf = { id: shelfId, name: 'Test Shelf' };
       vi.mocked(sql).mockResolvedValueOnce([mockShelf]);
 
-      const result = await getShelfById('shelf-1');
+      const result = await getShelfById(shelfId);
 
       expect(result).toEqual(mockShelf);
     });
@@ -345,7 +347,7 @@ describe('Shelf Queries', () => {
     it('returns null when not found', async () => {
       vi.mocked(sql).mockResolvedValueOnce([]);
 
-      const result = await getShelfById('nonexistent');
+      const result = await getShelfById(shelfId);
 
       expect(result).toBeNull();
     });
