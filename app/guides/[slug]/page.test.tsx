@@ -64,6 +64,12 @@ describe('GuidePage', () => {
       expect(screen.getByTitle('A shelf')).toHaveAttribute('src', expect.stringContaining('/embed/abc123?theme=light'));
     });
 
+    it('links to the shelf page as well as embedding it (#389)', async () => {
+      await renderPage();
+
+      expect(screen.getByRole('link', { name: /open a shelf/i })).toHaveAttribute('href', '/s/a-shelf-abc123');
+    });
+
     it('renders the demo video when configured on the guide (#420)', async () => {
       await renderPage(
         createMockGuide({

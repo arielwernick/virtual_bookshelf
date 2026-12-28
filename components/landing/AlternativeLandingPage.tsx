@@ -8,6 +8,7 @@
 import Link from 'next/link';
 import { CapabilityShowcase } from '@/components/home/CapabilityShowcase';
 import { ComparisonTable, type ComparisonColumn, type ComparisonRow } from './ComparisonTable';
+import { ExampleShelves } from './ExampleShelves';
 import { SiteFooter } from '@/components/legal/SiteFooter';
 import { RelatedLandingPages } from './RelatedLandingPages';
 
@@ -139,6 +140,9 @@ export function AlternativeLandingPage({
               ))}
             </ol>
           </section>
+
+          {/* Example shelves */}
+          <ExampleShelves className="max-w-3xl mx-auto mb-20 sm:mb-28" />
 
           {/* FAQ */}
           <section aria-labelledby="faq-heading" className="max-w-2xl mx-auto mb-20 sm:mb-28">

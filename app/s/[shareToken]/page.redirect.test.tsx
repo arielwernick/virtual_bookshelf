@@ -110,6 +110,20 @@ describe('SharedShelfPage canonical slug redirects (#428)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Summer Reading List 2026' })).toBeInTheDocument();
   });
 
+  it('links to the guides from the footer (#389)', async () => {
+    vi.mocked(getShelfByShareToken).mockResolvedValue(createMockShelf());
+    vi.mocked(getItemsByShelfId).mockResolvedValue([createMockItem()]);
+
+    render(
+      await SharedShelfPage({
+        params: Promise.resolve({ shareToken: 'summer-reading-list-2026-sHmumUYi' }),
+      })
+    );
+
+    expect(screen.getByRole('link', { name: 'Guides' })).toHaveAttribute('href', '/guides');
+    expect(screen.getByText(/powered by/i)).toBeInTheDocument();
+  });
+
   it('does not redirect-loop when a shelf name produces an empty slug (emoji or non-Latin)', async () => {
     const emptySlugShelf = createMockShelf({
       name: '연습용',
