@@ -100,4 +100,10 @@ describe('PipWakeupMascot', () => {
     expect(onWakeup).toHaveBeenCalledTimes(1);
     expect(screen.getByText(/Wide awake/i)).toBeInTheDocument();
   });
+
+  it('does not ask for a link on 404 pages (#454)', () => {
+    render(<PipWakeupMascot surface="not_found" />);
+    expect(screen.queryByText(/drop a link/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/nothing shelved at this address/i)).toBeInTheDocument();
+  });
 });

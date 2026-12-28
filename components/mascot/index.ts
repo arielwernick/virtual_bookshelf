@@ -14,6 +14,7 @@ export {
   PIP_COPY,
   PIP_EMBED_PEEK_COPY,
   PIP_EMPTY_WAKEUP_COPY,
+  PIP_NOT_FOUND_SLEEPY_COPY,
   PIP_NOT_FOUND_WAKEUP_COPY,
   getPipAriaLabel,
 } from './pip-copy';

@@ -19,6 +19,7 @@ export const PIP_COPY: Record<PipState, string> = {
 
 export const PIP_EMBED_PEEK_COPY = 'Make a shelf like this →';
 export const PIP_EMPTY_WAKEUP_COPY = 'Wide awake! Ready for your first title.';
+export const PIP_NOT_FOUND_SLEEPY_COPY = 'Zzz… nothing shelved at this address.';
 export const PIP_NOT_FOUND_WAKEUP_COPY = 'Awake now—let’s head back to the stacks.';
 
 const STATE_LABELS: Record<PipState, string> = {

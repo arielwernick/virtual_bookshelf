@@ -5,6 +5,7 @@ import { PipMascot } from './PipMascot';
 import {
   PIP_COPY,
   PIP_EMPTY_WAKEUP_COPY,
+  PIP_NOT_FOUND_SLEEPY_COPY,
   PIP_NOT_FOUND_WAKEUP_COPY,
 } from './pip-copy';
 import { trackPipEvent } from './pip-analytics';
@@ -43,11 +44,11 @@ export function PipWakeupMascot({
     }
   };
 
-  const caption = awake
-    ? surface === 'not_found'
-      ? PIP_NOT_FOUND_WAKEUP_COPY
-      : PIP_EMPTY_WAKEUP_COPY
-    : PIP_COPY.sleepy;
+  const copy =
+    surface === 'not_found'
+      ? { asleep: PIP_NOT_FOUND_SLEEPY_COPY, awake: PIP_NOT_FOUND_WAKEUP_COPY }
+      : { asleep: PIP_COPY.sleepy, awake: PIP_EMPTY_WAKEUP_COPY };
+  const caption = awake ? copy.awake : copy.asleep;
 
   return (
     <div className={`inline-flex flex-col items-center ${className}`.trim()}>

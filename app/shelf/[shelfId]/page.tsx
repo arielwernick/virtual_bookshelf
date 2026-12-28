@@ -11,6 +11,7 @@ import { SkeletonItemGrid } from '@/components/ui/SkeletonLoader';
 import { PipWakeupMascot } from '@/components/mascot';
 import { Item } from '@/lib/types/shelf';
 import Link from 'next/link';
+import { ShelfLoadError } from './ShelfLoadError';
 
 interface ShelfPageData {
   id: string;
@@ -30,7 +31,8 @@ export default function ShelfPage() {
 
   const [shelfData, setShelfData] = useState<ShelfPageData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<'not_found' | 'failed' | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
   const [showShareModal, setShowShareModal] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
@@ -42,7 +44,8 @@ export default function ShelfPage() {
       try {
         const shelfRes = await fetch(`/api/shelf/${shelfId}`);
         if (!shelfRes.ok) {
-          setError(shelfRes.status === 404 ? 'Shelf not found' : 'Failed to load shelf');
+          // 403 is someone else's private shelf: trying again won't help
+          setError(shelfRes.status === 404 || shelfRes.status === 403 ? 'not_found' : 'failed');
           setLoading(false);
           return;
         }
@@ -54,14 +57,20 @@ export default function ShelfPage() {
         setIsOwner(shelfJson.data.is_owner === true);
       } catch (err) {
         console.error('Error fetching shelf:', err);
-        setError('Failed to load shelf');
+        setError('failed');
       } finally {
         setLoading(false);
       }
     }
 
     fetchData();
-  }, [shelfId]);
+  }, [shelfId, attempt]);
+
+  const retry = () => {
+    setError(null);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
 
   if (loading) {
     return (
@@ -90,19 +99,7 @@ export default function ShelfPage() {
   }
 
   if (error || !shelfData) {
-    return (
-      <div className="min-h-screen bg-amber-50 dark:bg-gray-950 flex items-center justify-center px-4">
-        <div className="text-center">
-          <PipWakeupMascot surface="not_found" size={108} className="mb-4" />
-          <h1 className="text-6xl font-bold text-amber-900 dark:text-gray-100 mb-4">404</h1>
-          <h2 className="text-2xl font-semibold text-amber-700 dark:text-gray-300 mb-2">Shelf Not Found</h2>
-          <p className="text-amber-600 dark:text-gray-400 mb-8">{error || "This bookshelf doesn't exist."}</p>
-          <Link href="/" className="inline-block px-6 py-3 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors font-medium">
-            Go Home
-          </Link>
-        </div>
-      </div>
-    );
+    return <ShelfLoadError kind={error ?? 'not_found'} onRetry={retry} />;
   }
 
   return (

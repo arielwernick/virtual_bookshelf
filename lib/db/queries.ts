@@ -4,6 +4,7 @@ import { safeHttpUrl } from '../utils/validation';
 import { createLogger } from '../utils/logger';
 
 const logger = createLogger('Queries');
+const UUID_PATTERN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 import { User, SignupSource, SignupAttribution, AdminPeriodSummary, AdminSignupBucket, AdminTrendBucket, AdminAttributionRow, AdminRecentUser, AdminViewBucket, AdminTopShelf, AdminEmbedHost, ViewSurface, ShelfViewSummary, Item, Shelf, CreateItemData, UpdateItemData, ShelfWithItems, DashboardShelf, ShelfPreviewItem, OAuthClient, OAuthAuthorizationCode, OAuthAccessToken } from '../types/shelf';
 import { generateShortToken } from '../utils/token';
 import { extractVideoId } from '../api/youtube';
@@ -275,6 +276,10 @@ export async function createShelf(
  * Get shelf by ID
  */
 export async function getShelfById(shelfId: string): Promise<Shelf | null> {
+  // Postgres throws on a malformed uuid. No shelf can have that id, so the
+  // caller should answer 404, not 500.
+  if (!UUID_PATTERN.test(shelfId)) return null;
+
   const result = await sql`
     SELECT * FROM shelves
     WHERE id = ${shelfId}
