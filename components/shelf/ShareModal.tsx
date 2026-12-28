@@ -189,12 +189,12 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
         <Modal isOpen={isOpen} onClose={onClose}>
             <style>{shareModalCelebrationStyles}</style>
             <div className="p-6">
-                <h2 className="text-xl font-bold text-gray-900 mb-4 pr-8">Share Your Shelf</h2>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4 pr-8">Share Your Shelf</h2>
 
                 {/* Publish Status */}
                 <div className="mb-4">
                     {justPublished ? (
-                        <div className="celebration-card mb-4 px-4 py-6 rounded-xl border border-emerald-200 bg-gradient-to-b from-emerald-50 to-white flex flex-col items-center text-center">
+                        <div className="celebration-card mb-4 px-4 py-6 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-gradient-to-b from-emerald-50 dark:from-emerald-950/60 to-white dark:to-gray-900 flex flex-col items-center text-center">
                             <svg viewBox="0 0 52 52" className="celebration-check w-14 h-14 mb-3" aria-hidden="true">
                                 <circle
                                     cx="26"
@@ -215,24 +215,24 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
                                     className="celebration-check-tick"
                                 />
                             </svg>
-                            <h3 className="celebration-headline text-base font-semibold text-gray-900">
+                            <h3 className="celebration-headline text-base font-semibold text-gray-900 dark:text-gray-100">
                                 Your shelf is live
                             </h3>
-                            <p className="celebration-subtext text-sm text-gray-600 mt-1">
+                            <p className="celebration-subtext text-sm text-gray-600 dark:text-gray-400 mt-1">
                                 {activeTab === 'embed'
                                     ? 'Copy the embed code below into your site.'
                                     : 'Share the link below with anyone.'}
                             </p>
                         </div>
                     ) : isPublic ? (
-                        <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-4">
-                            <p className="text-sm text-green-800">
+                        <div className="bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-900 rounded-lg p-3 mb-4">
+                            <p className="text-sm text-green-800 dark:text-green-200">
                                 <strong>Published!</strong> Your shelf is publicly visible with the link below.
                             </p>
                         </div>
                     ) : (
-                        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
-                            <p className="text-sm text-yellow-800">
+                        <div className="bg-yellow-50 dark:bg-yellow-950/40 border border-yellow-200 dark:border-yellow-900 rounded-lg p-3 mb-4">
+                            <p className="text-sm text-yellow-800 dark:text-yellow-200">
                                 <strong>Not published yet.</strong> Publish your shelf to make it accessible via the link below.
                             </p>
                         </div>
@@ -253,12 +253,12 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
                 </div>
 
                 {/* Tabs */}
-                <div className="flex gap-0 mb-4 border-b border-gray-200">
+                <div className="flex gap-0 mb-4 border-b border-gray-200 dark:border-gray-700">
                     <button
                         onClick={() => setActiveTab('link')}
                         className={`flex-1 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === 'link'
-                                ? 'border-gray-900 text-gray-900'
-                                : 'border-transparent text-gray-600 hover:text-gray-900'
+                                ? 'border-gray-900 dark:border-gray-100 text-gray-900 dark:text-gray-100'
+                                : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
                             }`}
                     >
                         Share Link
@@ -266,8 +266,8 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
                     <button
                         onClick={() => setActiveTab('embed')}
                         className={`flex-1 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === 'embed'
-                                ? 'border-gray-900 text-gray-900'
-                                : 'border-transparent text-gray-600 hover:text-gray-900'
+                                ? 'border-gray-900 dark:border-gray-100 text-gray-900 dark:text-gray-100'
+                                : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
                             }`}
                     >
                         Embed
@@ -277,12 +277,12 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
                 {/* Share Link Tab */}
                 {activeTab === 'link' && (
                     <div>
-                        <p className="text-sm text-gray-600 mb-4">
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
                             Share a read-only link to your bookshelf with anyone.
                         </p>
 
                         <div className={`mb-4 ${justPublished ? 'share-link-reveal' : ''}`}>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                 Share Link
                             </label>
                             <div className="flex gap-2">
@@ -290,13 +290,13 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
                                     type="text"
                                     value={shareUrl}
                                     readOnly
-                                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-sm text-gray-600 focus:outline-none"
+                                    className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-800 text-sm text-gray-600 dark:text-gray-400 focus:outline-none"
                                 />
                                 <button
                                     onClick={() => handleCopy(shareUrl, 'link')}
                                     className={`px-4 py-2 rounded-lg font-medium text-sm transition-colors whitespace-nowrap ${copied
                                             ? 'bg-green-600 text-white'
-                                            : 'bg-gray-900 text-white hover:bg-gray-800'
+                                            : 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-200'
                                         } ${justPublished && !copied ? 'copy-button-pulse' : ''}`}
                                 >
                                     {copied ? 'Copied!' : 'Copy'}
@@ -304,8 +304,8 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
                             </div>
                         </div>
 
-                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                            <p className="text-xs text-blue-800">
+                        <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 rounded-lg p-3">
+                            <p className="text-xs text-blue-800 dark:text-blue-200">
                                 <strong>Tip:</strong> Anyone with this link can view your shelf and notes, but cannot edit them.
                             </p>
                         </div>
@@ -315,19 +315,19 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
                 {/* Embed Tab */}
                 {activeTab === 'embed' && (
                     <div>
-                        <p className="text-sm text-gray-600 mb-4">
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
                             Embed your bookshelf on your website, blog, or newsletter.
                         </p>
 
                         <div className="mb-4">
-                            <label htmlFor="embed-style" className="block text-sm font-medium text-gray-700 mb-2">
+                            <label htmlFor="embed-style" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                 Embed Style
                             </label>
                             <select
                                 id="embed-style"
                                 value={embedStyle}
                                 onChange={(e) => setEmbedStyle(e.target.value as EmbedStyle)}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent"
+                                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-900 dark:focus:ring-gray-100 focus:border-transparent"
                             >
                                 {(Object.keys(EMBED_STYLE_LABELS) as EmbedStyle[]).map((style) => (
                                     <option key={style} value={style}>
@@ -335,34 +335,34 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
                                     </option>
                                 ))}
                             </select>
-                            <p className="mt-1.5 text-xs text-gray-500">
+                            <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
                                 {EMBED_STYLE_DESCRIPTIONS[embedStyle]}
                             </p>
                         </div>
 
                         <div className="mb-4">
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                 Embed Code
                             </label>
                             <textarea
                                 value={embedCode}
                                 readOnly
                                 rows={embedStyle === 'auto' ? 11 : 4}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-xs text-gray-600 focus:outline-none font-mono"
+                                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-800 text-xs text-gray-600 dark:text-gray-400 focus:outline-none font-mono"
                             />
                             <button
                                 onClick={() => handleCopy(embedCode, 'embed')}
                                 className={`w-full mt-2 py-2 rounded-lg font-medium text-sm transition-colors ${copied
                                         ? 'bg-green-600 text-white'
-                                        : 'bg-gray-900 text-white hover:bg-gray-800'
+                                        : 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-200'
                                     }`}
                             >
                                 {copied ? 'Copied!' : 'Copy Code'}
                             </button>
                         </div>
 
-                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                            <p className="text-xs text-blue-800">
+                        <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 rounded-lg p-3">
+                            <p className="text-xs text-blue-800 dark:text-blue-200">
                                 <strong>Tip:</strong>{' '}
                                 {embedStyle === 'email'
                                     ? 'Paste this HTML into your newsletter or email editor — the preview image updates with your shelf and opens the interactive view on click.'
@@ -375,7 +375,7 @@ export function ShareModal({ isOpen, onClose, shareToken, shelfName, isPublic = 
                 {/* Close button */}
                 <button
                     onClick={onClose}
-                    className="w-full py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium text-sm mt-4"
+                    className="w-full py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors font-medium text-sm mt-4"
                 >
                     Close
                 </button>
