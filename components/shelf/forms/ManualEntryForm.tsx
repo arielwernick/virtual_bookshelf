@@ -1,5 +1,6 @@
 'use client';
 
+import type { Ref } from 'react';
 import { ItemType } from '@/lib/types/shelf';
 import { StarInput } from '@/components/ui/StarInput';
 import { ManualEntryData } from '@/lib/hooks/useManualEntry';
@@ -10,6 +11,8 @@ interface ManualEntryFormProps {
   setManualData: (data: ManualEntryData) => void;
   onSubmit: () => void;
   adding: boolean;
+  /** Lets the form put the cursor back in Title after an add. */
+  titleRef?: Ref<HTMLInputElement>;
 }
 
 export function ManualEntryForm({
@@ -18,6 +21,7 @@ export function ManualEntryForm({
   setManualData,
   onSubmit,
   adding,
+  titleRef,
 }: ManualEntryFormProps) {
   const getCreatorLabel = () => {
     if (itemType === 'book') return 'Author';
@@ -30,6 +34,7 @@ export function ManualEntryForm({
       <div>
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Title *</label>
         <input
+          ref={titleRef}
           type="text"
           value={manualData.title}
           onChange={(e) => setManualData({ ...manualData, title: e.target.value })}

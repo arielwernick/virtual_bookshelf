@@ -370,6 +370,65 @@ describe('AddItemForm', () => {
     });
   });
 
+  describe('Adding several in a row', () => {
+    const results = ['Dune', 'Dune Messiah'].map((title, i) => ({
+      id: `b${i}`, title, creator: 'Frank Herbert', imageUrl: '', externalUrl: '', type: 'book',
+    }));
+
+    it('clears the box, puts the cursor back and keeps the results after an add', async () => {
+      const user = userEvent.setup();
+      global.fetch = vi.fn().mockImplementation(async (url: string) => ({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: url.startsWith('/api/search') ? results : { id: 'item-1', title: 'Dune' },
+        }),
+      }));
+      render(<AddItemForm shelfId="shelf-1" onItemAdded={mockOnItemAdded} />);
+      const box = screen.getByPlaceholderText(/search for books/i);
+
+      await user.type(box, 'dune{Enter}');
+      await user.click((await screen.findAllByRole('button', { name: 'Add' }))[0]);
+
+      expect(await screen.findByRole('button', { name: 'Added ✓' })).toBeDisabled();
+      expect(box).toHaveValue('');
+      expect(box).toHaveFocus();
+      expect(screen.getByText('Dune Messiah')).toBeInTheDocument();
+      expect(screen.queryByText(/No results/)).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Add' }));
+      await waitFor(() => expect(mockOnItemAdded).toHaveBeenCalledTimes(2));
+    });
+  });
+
+  describe('Searches with nothing to show', () => {
+    it('says so when there are no results, and offers manual entry', async () => {
+      const user = userEvent.setup();
+      mockFetchSuccess([]);
+      render(<AddItemForm shelfId="shelf-1" onItemAdded={mockOnItemAdded} />);
+
+      await user.type(screen.getByPlaceholderText(/search for books/i), 'zzzz{Enter}');
+      expect(await screen.findByText(/No results for “zzzz”/)).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Add it manually' }));
+      expect(screen.getByRole('button', { name: /back to search/i })).toBeInTheDocument();
+    });
+
+    it('says so when the search fails', async () => {
+      const user = userEvent.setup();
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        json: async () => ({ success: false, error: 'Failed to search books' }),
+      });
+      render(<AddItemForm shelfId="shelf-1" onItemAdded={mockOnItemAdded} />);
+
+      await user.type(screen.getByPlaceholderText(/search for books/i), 'dune{Enter}');
+      expect(await screen.findByText(/Search isn’t working right now/)).toBeInTheDocument();
+      expect(screen.queryByText(/No results/)).not.toBeInTheDocument();
+    });
+  });
+
   describe('Switching type', () => {
     it('clears search results so they cannot be added as the new type', async () => {
       const user = userEvent.setup();

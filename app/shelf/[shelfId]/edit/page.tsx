@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ShelfGrid } from '@/components/shelf/ShelfGrid';
 import { AddItemForm } from '@/components/shelf/AddItemForm';
+import { AddedStatus, AddedSoFar, NOTHING_ADDED } from '@/components/shelf/AddedStatus';
 import { ShareModal } from '@/components/shelf/ShareModal';
 import { NoteEditorModal } from '@/components/shelf/NoteEditorModal';
 import { Modal } from '@/components/ui/Modal';
@@ -37,6 +38,7 @@ export default function EditShelfPage() {
     const [loading, setLoading] = useState(true);
     const [authorized, setAuthorized] = useState(false);
     const [showAddModal, setShowAddModal] = useState(false);
+    const [added, setAdded] = useState<AddedSoFar>(NOTHING_ADDED);
     const [showShareModal, setShowShareModal] = useState(false);
     
     // Note editing state
@@ -190,6 +192,7 @@ export default function EditShelfPage() {
     };
 
     const openAddModal = () => {
+        setAdded(NOTHING_ADDED);
         setShowAddModal(true);
     };
 
@@ -462,27 +465,29 @@ export default function EditShelfPage() {
                 </div>
             </main>
 
-            {/* Add Item Modal. An add closes it and refreshes the shelf, as before
-                #292; notes are added from the item itself (#392). */}
+            {/* Add Item Modal. It stays open so several items can be added in a row,
+                and the shelf behind it refreshes after each one. Notes are added
+                from the item itself (#392). */}
             <Modal
                 isOpen={showAddModal}
                 onClose={() => setShowAddModal(false)}
                 // Pinned so it stays on screen under a long episode list (#369)
                 footer={
-                    <div className="flex justify-end">
+                    <div className="flex items-center justify-between gap-3">
+                        <AddedStatus added={added} />
                         <button
                             onClick={() => setShowAddModal(false)}
                             className="px-4 py-2 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors text-sm font-medium"
                         >
-                            Close
+                            Done
                         </button>
                     </div>
                 }
             >
                 <AddItemForm
                     shelfId={shelfId}
-                    onItemAdded={() => {
-                        setShowAddModal(false);
+                    onItemAdded={(item) => {
+                        setAdded(prev => ({ count: prev.count + 1, last: item }));
                         fetchShelf();
                     }}
                 />
