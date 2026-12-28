@@ -943,6 +943,18 @@ export async function getLiveOAuthAccessToken(
 }
 
 /**
+ * Cut off every connected assistant for a user: their access tokens, and any
+ * authorization code not yet exchanged for one. Used on password reset.
+ */
+export async function revokeConnectorAccessForUser(userId: string): Promise<number> {
+  await sql`
+    DELETE FROM oauth_authorization_codes
+    WHERE user_id = ${userId}
+  `;
+  return deleteOAuthAccessTokensForUser(userId);
+}
+
+/**
  * Revoke all connector tokens for a user (e.g. "disconnect Claude")
  */
 export async function deleteOAuthAccessTokensForUser(userId: string): Promise<number> {

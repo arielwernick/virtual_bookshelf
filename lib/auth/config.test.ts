@@ -342,6 +342,38 @@ describe('buildAuthOptions', () => {
         expect(db[AUTH_TABLES.session]).toHaveLength(0);
       });
 
+      it('disconnects AI assistants connected to the account', async () => {
+        const revoked: string[] = [];
+        const { auth, db, sent } = createTestAuth({
+          revokeConnectorAccess: async (userId) => revoked.push(userId),
+        });
+        await signUp(auth);
+        await auth.api.requestPasswordReset({ body: { email: 'reader@example.com' } });
+        expect(revoked).toEqual([]);
+
+        await auth.api.resetPassword({
+          body: { newPassword: 'a-new-password', token: resetTokenFrom(sent[sent.length - 1]) },
+        });
+
+        expect(revoked).toEqual([db[AUTH_TABLES.user][0].id]);
+      });
+
+      it('still resets the password when disconnecting assistants fails', async () => {
+        const { auth, sent } = createTestAuth({
+          revokeConnectorAccess: async () => {
+            throw new Error('db down');
+          },
+        });
+        await signUp(auth);
+        await auth.api.requestPasswordReset({ body: { email: 'reader@example.com' } });
+
+        await expect(
+          auth.api.resetPassword({
+            body: { newPassword: 'a-new-password', token: resetTokenFrom(sent[sent.length - 1]) },
+          })
+        ).resolves.toEqual({ status: true });
+      });
+
       it('answers the same for an unknown address and sends nothing', async () => {
         const { auth, sent } = createTestAuth();
         await signUp(auth);
