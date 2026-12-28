@@ -78,6 +78,34 @@ describe('/oauth/authorize consent page', () => {
     });
   });
 
+  describe('Where access is sent', () => {
+    function mockClient(redirectUri: string) {
+      vi.mocked(getOAuthClientByClientId).mockResolvedValue({
+        client_id: 'client-1',
+        client_name: 'Claude',
+        redirect_uris: [redirectUri],
+      } as never);
+      return renderComponent(createMockParams({ redirect_uri: redirectUri }));
+    }
+
+    it('shows the real address, whatever name the application chose', async () => {
+      await mockClient('https://claude.ai@not-claude.example/callback');
+
+      const destination = screen.getByRole('region', { name: 'Where access is sent' });
+      expect(destination).toHaveTextContent('not-claude.example');
+      expect(destination).not.toHaveTextContent('claude.ai');
+      expect(destination).toHaveTextContent('Applications choose their own name');
+    });
+
+    it('says when the application runs on this computer', async () => {
+      await mockClient('http://localhost:4321/callback');
+
+      const destination = screen.getByRole('region', { name: 'Where access is sent' });
+      expect(destination).toHaveTextContent('localhost:4321');
+      expect(destination).toHaveTextContent('running on your own computer');
+    });
+  });
+
   describe('Interactions', () => {
     it('gives the switch button a login URL that returns to this exact request', async () => {
       const params = createMockParams();
