@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getShelfByShareToken, getItemsByShelfId } from '@/lib/db/queries';
 import { createLogger } from '@/lib/utils/logger';
+import { loadPublicShelf } from '@/lib/shelf/loadPublicShelf';
 import { redactItemForPublic } from '@/lib/shelf/publicShelf';
 
 const logger = createLogger('ShelfShare');
@@ -16,19 +16,18 @@ export async function GET(
   try {
     const { shareToken } = await params;
 
-    // Get shelf by share token
+    // Accepts a bare token or "<name-slug>-<token>", like /s/[shareToken].
     // Unpublished shelves 404 (matching /s/[shareToken] and the OG route)
     // rather than 403, so their existence isn't leaked
-    const shelf = await getShelfByShareToken(shareToken);
-    if (!shelf || !shelf.is_public) {
+    const loaded = await loadPublicShelf(shareToken);
+    if (!loaded) {
       return NextResponse.json(
         { success: false, error: 'Shelf not found' },
         { status: 404 }
       );
     }
 
-    // Get shelf's items
-    const items = await getItemsByShelfId(shelf.id);
+    const { shelf, items } = loaded;
 
     return NextResponse.json(
       {
@@ -37,6 +36,8 @@ export async function GET(
           // Explicit fields only: no owner id, no internal shelf id (#285)
           name: shelf.name,
           description: shelf.description,
+          // The bare token, so an embed opened by its slug counts its views
+          share_token: shelf.share_token,
           items: items.map(redactItemForPublic),
           created_at: shelf.created_at,
         },

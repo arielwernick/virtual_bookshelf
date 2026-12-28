@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getShelfByShareToken, getItemsByShelfId } from '@/lib/db/queries';
-import { buildShareSlug, buildSharePath, extractShareToken } from '@/lib/utils/slug';
+import { buildShareSlug, buildSharePath, canonicalShareSlugFor, extractShareToken } from '@/lib/utils/slug';
 import { ShelfGridStatic } from '@/components/shelf/ShelfGridStatic';
 import { SharedShelfInteractive } from './SharedShelfInteractive';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
@@ -156,15 +156,15 @@ export default async function SharedShelfPage({ params }: PageProps) {
 
   // Permanently redirect bare-token and stale-slug URLs to the canonical
   // slugged URL so search engines index a single, descriptive address.
+  // Middleware handles the ones with a query string, so it isn't dropped.
   const canonicalSlug = buildShareSlug(shelfData.shelf.name, shelfData.shelf.share_token);
-  let requestedSlug = shareToken;
-  try {
-    requestedSlug = decodeURIComponent(shareToken);
-  } catch {
-    // Malformed percent-encoding — compare the raw segment
-  }
-  if (requestedSlug !== canonicalSlug && !shelfData.shelf.share_token.includes('-')) {
-    permanentRedirect(`/s/${canonicalSlug}`);
+  const redirectSlug = canonicalShareSlugFor(
+    shareToken,
+    shelfData.shelf.name,
+    shelfData.shelf.share_token
+  );
+  if (redirectSlug) {
+    permanentRedirect(`/s/${redirectSlug}`);
   }
 
   // Generate JSON-LD schema markup for AI readability
