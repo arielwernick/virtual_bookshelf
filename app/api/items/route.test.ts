@@ -13,19 +13,17 @@ vi.mock('@/lib/auth/session', () => ({
 vi.mock('@/lib/db/queries', () => ({
   getShelfById: vi.fn(),
   createItem: vi.fn(),
-  getNextOrderIndex: vi.fn(),
   getItemsByShelfId: vi.fn(),
 }));
 
 import { getCurrentUser } from '@/lib/auth/session';
-import { getShelfById, createItem, getNextOrderIndex, getItemsByShelfId } from '@/lib/db/queries';
+import { getShelfById, createItem, getItemsByShelfId } from '@/lib/db/queries';
 
 describe('POST /api/items', () => {
   beforeEach(() => {
     vi.mocked(getCurrentUser).mockReset();
     vi.mocked(getShelfById).mockReset();
     vi.mocked(createItem).mockReset();
-    vi.mocked(getNextOrderIndex).mockReset();
     vi.mocked(getItemsByShelfId).mockReset();
   });
 
@@ -102,7 +100,6 @@ describe('POST /api/items', () => {
 
     it('accepts podcast_episode as valid item type', async () => {
       vi.mocked(getShelfById).mockResolvedValue(createMockShelf());
-      vi.mocked(getNextOrderIndex).mockResolvedValue(0);
       
       const mockItem = {
         id: 'episode-1',
@@ -141,7 +138,6 @@ describe('POST /api/items', () => {
 
     it('accepts video as valid item type', async () => {
       vi.mocked(getShelfById).mockResolvedValue(createMockShelf());
-      vi.mocked(getNextOrderIndex).mockResolvedValue(0);
       
       const mockItem = {
         id: 'video-1',
@@ -180,7 +176,6 @@ describe('POST /api/items', () => {
 
     it('accepts link as valid item type', async () => {
       vi.mocked(getShelfById).mockResolvedValue(createMockShelf());
-      vi.mocked(getNextOrderIndex).mockResolvedValue(0);
       
       const mockItem = {
         id: 'link-1',
@@ -313,7 +308,6 @@ describe('POST /api/items', () => {
     beforeEach(() => {
       vi.mocked(getCurrentUser).mockResolvedValue({ userId: 'user-1', username: 'testuser' });
       vi.mocked(getShelfById).mockResolvedValue(createMockShelf());
-      vi.mocked(getNextOrderIndex).mockResolvedValue(0);
     });
 
     it('creates item with minimal fields', async () => {
@@ -387,40 +381,15 @@ describe('POST /api/items', () => {
       expect(data.data.notes).toBe('Great podcast!');
     });
 
-    it('assigns correct order index', async () => {
-      vi.mocked(getNextOrderIndex).mockResolvedValue(5);
-      vi.mocked(createItem).mockImplementation(async (shelfId, itemData) => ({
-        id: 'item-new',
-        shelf_id: shelfId,
-        user_id: 'user-1',
-        type: itemData.type,
-        title: itemData.title,
-        creator: itemData.creator,
-        image_url: itemData.image_url ?? null,
-        external_url: itemData.external_url ?? null,
-        notes: itemData.notes ?? null,
-        rating: null,
-        order_index: itemData.order_index ?? 0,
-        created_at: new Date(),
-        updated_at: new Date(),
-      }));
+    it('leaves the position to createItem (#418)', async () => {
+      vi.mocked(createItem).mockResolvedValue({ id: 'item-new' } as never);
 
-      const req = createRequest({
-        shelf_id: 'shelf-1',
-        type: 'music',
-        title: 'Album Name',
-        creator: 'Artist',
-      });
-
-      const res = await POST(req);
-      await res.json();
+      const res = await POST(
+        createRequest({ shelf_id: 'shelf-1', type: 'music', title: 'Album Name', creator: 'Artist' })
+      );
 
       expect(res.status).toBe(200);
-      expect(createItem).toHaveBeenCalledWith(
-        'shelf-1',
-        expect.objectContaining({ order_index: 5 }),
-        'user-1'
-      );
+      expect(vi.mocked(createItem).mock.calls[0][1]).not.toHaveProperty('order_index');
     });
 
     it('accepts all valid item types', async () => {

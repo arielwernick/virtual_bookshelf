@@ -49,7 +49,6 @@ import {
   updateItem,
   deleteItem,
   updateItemOrder,
-  getNextOrderIndex,
   getShelfViewsForOwner,
 } from './queries';
 
@@ -640,114 +639,44 @@ describe('Item Queries', () => {
   });
 
   describe('createItem', () => {
-    it('stores only web URLs, and derives the identity from the stored URL', async () => {
-      vi.mocked(sql).mockResolvedValueOnce([{ id: 'item-1' }]);
+    const saved = { id: 'item-1' };
 
-      await createItem('shelf-1', {
-        type: 'video',
-        title: 'T',
-        creator: 'C',
+    /** Runs createItem and returns each statement it put in the transaction. */
+    async function statementsFor(data: Partial<Parameters<typeof createItem>[1]> = {}) {
+      vi.mocked(sqlTransaction).mockReset().mockResolvedValueOnce([[], [saved]]);
+      const item = await createItem('shelf-1', { type: 'video', title: 'T', creator: 'C', ...data }, 'user-1');
+      expect(item).toEqual(saved);
+
+      const tx = (strings: TemplateStringsArray, ...values: unknown[]) => ({ text: strings.join('?'), values });
+      const build = vi.mocked(sqlTransaction).mock.calls[0][0] as unknown as (
+        t: typeof tx
+      ) => { text: string; values: unknown[] }[];
+      return build(tx);
+    }
+
+    it('locks the shelf in its own statement before inserting (#418)', async () => {
+      const [lock, insert, ...rest] = await statementsFor();
+
+      expect(lock.text).toMatch(/FROM shelves WHERE id = \? FOR UPDATE/);
+      expect(lock.values).toEqual(['shelf-1']);
+      expect(insert.text).toContain('INSERT INTO items');
+      expect(rest).toEqual([]);
+    });
+
+    it('stores only web URLs, and derives the identity from the stored URL', async () => {
+      const [, insert] = await statementsFor({
         external_url: 'javascript:alert(1)',
         image_url: 'https://example.com/cover.jpg',
       });
 
-      const values = vi.mocked(sql).mock.calls[0].slice(1);
-      expect(values).not.toContain('javascript:alert(1)');
-      expect(values).toContain('https://example.com/cover.jpg');
+      expect(insert.values).not.toContain('javascript:alert(1)');
+      expect(insert.values).toContain('https://example.com/cover.jpg');
     });
 
-    it('records the canonical identifier in a second statement', async () => {
-      vi.mocked(sql)
-        .mockResolvedValueOnce([{ id: 'item-1', type: 'video', external_url: 'https://youtu.be/dQw4w9WgXcQ' }])
-        .mockResolvedValueOnce([{ id: 'item-1', source: 'youtube', source_id: 'dQw4w9WgXcQ' }]);
+    it('saves the canonical identifier in the same insert', async () => {
+      const [, insert] = await statementsFor({ external_url: 'https://youtu.be/dQw4w9WgXcQ' });
 
-      const item = await createItem('shelf-1', {
-        type: 'video',
-        title: 'T',
-        creator: 'C',
-        external_url: 'https://youtu.be/dQw4w9WgXcQ',
-      });
-
-      expect(sql).toHaveBeenCalledTimes(2);
-      expect(vi.mocked(sql).mock.calls[1].slice(1)).toEqual(['youtube', 'dQw4w9WgXcQ', 'item-1']);
-      expect(item.source).toBe('youtube');
-    });
-
-    it('still saves the item when the identity columns are missing', async () => {
-      // Code deployed before migration 007: the insert works, the identity
-      // update fails, and the add must not fail with it.
-      const saved = { id: 'item-1', type: 'video', external_url: 'https://youtu.be/dQw4w9WgXcQ' };
-      vi.mocked(sql)
-        .mockResolvedValueOnce([saved])
-        .mockRejectedValueOnce(new Error('column "source" of relation "items" does not exist'));
-
-      const item = await createItem('shelf-1', {
-        type: 'video',
-        title: 'T',
-        creator: 'C',
-        external_url: 'https://youtu.be/dQw4w9WgXcQ',
-      });
-
-      expect(item).toEqual(saved);
-    });
-
-    it('does not name the identity columns in the insert', async () => {
-      vi.mocked(sql).mockResolvedValueOnce([{ id: 'item-1', type: 'link', external_url: null }]);
-
-      await createItem('shelf-1', { type: 'link', title: 'T', creator: 'C' });
-
-      const insertText = (vi.mocked(sql).mock.calls[0][0] as unknown as string[]).join('?');
-      expect(insertText).not.toContain('source');
-      // No identifier to record, so no second statement either
-      expect(sql).toHaveBeenCalledTimes(1);
-    });
-
-    it('creates item with required fields', async () => {
-      const mockItem = {
-        id: 'item-1',
-        shelf_id: 'shelf-1',
-        user_id: 'user-1',
-        type: 'book',
-        title: 'The Great Gatsby',
-        creator: 'F. Scott Fitzgerald',
-        order_index: 0,
-      };
-      vi.mocked(sql).mockResolvedValueOnce([mockItem]);
-
-      const result = await createItem(
-        'shelf-1',
-        { type: 'book', title: 'The Great Gatsby', creator: 'F. Scott Fitzgerald' },
-        'user-1'
-      );
-
-      expect(result).toEqual(mockItem);
-    });
-
-    it('creates item with optional fields', async () => {
-      const mockItem = {
-        id: 'item-2',
-        shelf_id: 'shelf-1',
-        type: 'book',
-        title: 'Test Book',
-        creator: 'Author',
-        image_url: 'https://example.com/image.jpg',
-        external_url: 'https://example.com/book',
-        notes: 'Great read!',
-        order_index: 5,
-      };
-      vi.mocked(sql).mockResolvedValueOnce([mockItem]);
-
-      const result = await createItem('shelf-1', {
-        type: 'book',
-        title: 'Test Book',
-        creator: 'Author',
-        image_url: 'https://example.com/image.jpg',
-        external_url: 'https://example.com/book',
-        notes: 'Great read!',
-        order_index: 5,
-      });
-
-      expect(result).toEqual(mockItem);
+      expect(insert.values).toEqual(expect.arrayContaining(['youtube', 'dQw4w9WgXcQ']));
     });
   });
 
@@ -992,24 +921,6 @@ describe('Item Queries', () => {
     it('lets a failed transaction surface to the caller', async () => {
       vi.mocked(sqlTransaction).mockRejectedValueOnce(new Error('unique violation'));
       await expect(updateItemOrder('shelf-1', ['item-1'])).rejects.toThrow('unique violation');
-    });
-  });
-
-  describe('getNextOrderIndex', () => {
-    it('returns next order index', async () => {
-      vi.mocked(sql).mockResolvedValueOnce([{ next_index: 5 }]);
-
-      const result = await getNextOrderIndex('shelf-1');
-
-      expect(result).toBe(5);
-    });
-
-    it('returns 0 for empty shelf', async () => {
-      vi.mocked(sql).mockResolvedValueOnce([{ next_index: 0 }]);
-
-      const result = await getNextOrderIndex('empty-shelf');
-
-      expect(result).toBe(0);
     });
   });
 });

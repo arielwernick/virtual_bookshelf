@@ -62,14 +62,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Get the next order_index for this shelf
-    const orderResult = await sql`
-      SELECT COALESCE(MAX(order_index), -1) + 1 as next_order
-      FROM items
-      WHERE shelf_id = ${shelf_id}
-    `;
-    const nextOrder = orderResult[0]?.next_order || 0;
-
     // Check if it's a YouTube URL - use existing YouTube handler
     if (isYouTubeUrl(url)) {
       const videoId = extractVideoId(url);
@@ -106,7 +98,6 @@ export async function POST(request: Request) {
           creator: videoDetails.channelName,
           image_url: videoDetails.thumbnailUrl,
           external_url: videoDetails.videoUrl,
-          order_index: nextOrder,
         },
         session.userId
       );
@@ -157,7 +148,6 @@ export async function POST(request: Request) {
         creator: linkMetadata.publisher,
         image_url: linkMetadata.image ?? undefined,
         external_url: safeHttpUrl(linkMetadata.url) ?? safeHttpUrl(url) ?? undefined,
-        order_index: nextOrder,
       },
       session.userId
     );
