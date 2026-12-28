@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { SiteFooter } from './SiteFooter';
 
 /** Shown on both pages. Change it whenever the wording changes. */
-export const LEGAL_LAST_UPDATED = { iso: '2026-12-02', label: 'December 2, 2026' };
+export const LEGAL_LAST_UPDATED = { iso: '2026-12-17', label: 'December 17, 2026' };
 
 const linkClass =
   'text-gray-900 dark:text-gray-100 underline underline-offset-2 hover:text-gray-600 dark:hover:text-gray-300';

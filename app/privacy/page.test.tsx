@@ -17,9 +17,9 @@ describe('PrivacyPage', () => {
 
     it('shows a machine-readable last updated date', () => {
       renderComponent();
-      const date = screen.getByText('December 2, 2026');
+      const date = screen.getByText('December 17, 2026');
       expect(date.tagName).toBe('TIME');
-      expect(date).toHaveAttribute('datetime', '2026-12-02');
+      expect(date).toHaveAttribute('datetime', '2026-12-17');
       expect(date.parentElement).toHaveTextContent(/^Last updated:/);
     });
 
@@ -83,11 +83,18 @@ describe('PrivacyPage', () => {
   });
 
   describe('Edge Cases', () => {
-    it('lists the account emails the site sends and promises nothing else (#268)', () => {
+    it('lists the account emails the site sends (#268)', () => {
       renderComponent();
       expect(screen.getByText(/one welcome message when you sign up/)).toBeInTheDocument();
       expect(screen.getByText(/a password reset link when you ask for one/)).toBeInTheDocument();
       expect(screen.queryByText(/do not send you email yet/)).not.toBeInTheDocument();
+    });
+
+    it('allows occasional update emails and says how to stop them', () => {
+      renderComponent();
+      expect(screen.getByText(/a few times a year at most/)).toBeInTheDocument();
+      expect(screen.getByText(/reply to any of them and say so/)).toBeInTheDocument();
+      expect(screen.queryByText(/no newsletters or other mailings/)).not.toBeInTheDocument();
     });
     it('has no placeholders left', () => {
       renderComponent();
@@ -96,10 +103,11 @@ describe('PrivacyPage', () => {
 
     it('gives the project contact address and no other email address', () => {
       const { container } = renderComponent();
-      expect(screen.getByRole('link', { name: 'hello@virtualbookshelf.app' })).toHaveAttribute(
-        'href',
-        'mailto:hello@virtualbookshelf.app'
-      );
+      const links = screen.getAllByRole('link', { name: 'hello@virtualbookshelf.app' });
+      expect(links.length).toBeGreaterThan(0);
+      for (const link of links) {
+        expect(link).toHaveAttribute('href', 'mailto:hello@virtualbookshelf.app');
+      }
       const rest = (container.textContent ?? '').replaceAll('hello@virtualbookshelf.app', '');
       expect(rest).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]/i);
     });
