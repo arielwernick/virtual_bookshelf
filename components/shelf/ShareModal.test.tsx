@@ -27,6 +27,22 @@ describe('ShareModal', () => {
       renderComponent();
       expect(screen.getByText(/share a read-only link/i)).toBeInTheDocument();
     });
+
+    it.each(['Share Link', 'Embed'])('gives gray text and surfaces a dark variant on the %s tab (#461)', async (tab) => {
+      const user = userEvent.setup();
+      const { container } = renderComponent();
+      await user.click(screen.getByRole('button', { name: tab }));
+
+      // Modal.tsx turns the panel dark, so a light-only color here is unreadable.
+      const missing = Array.from(container.querySelectorAll('.p-6, .p-6 *'))
+        .map((el) => el.getAttribute('class') ?? '')
+        .filter(
+          (cls) =>
+            (/(^|\s)text-gray-\d/.test(cls) && !/dark:text-/.test(cls)) ||
+            (/(^|\s)bg-(white|\w+-50)(\s|$)/.test(cls) && !/dark:bg-/.test(cls))
+        );
+      expect(missing).toEqual([]);
+    });
   });
 
   describe('Interactions', () => {
