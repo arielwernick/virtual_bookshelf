@@ -1,10 +1,18 @@
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 import { NextResponse } from 'next/server';
+import { createLogger } from '@/lib/utils/logger';
+import { MemoryRateLimiter, type RateLimiter } from '@/lib/utils/memoryRateLimit';
+
+const logger = createLogger('RateLimit');
 
 /**
- * Rate limiting utility for authentication endpoints.
- * Uses Upstash Redis for serverless-compatible rate limiting.
+ * Rate limiting for sign-in, routes that call paid APIs, and view counting.
+ *
+ * Upstash Redis holds the counts, shared by every server instance. Production
+ * never runs without a limit: if Upstash isn't configured there, each instance
+ * counts in its own memory instead. That is weaker (a visitor spread across
+ * instances gets more requests), so it is a safety net, not a replacement.
  */
 
 // Lazy initialization to avoid build-time errors when env vars aren't set
@@ -24,25 +32,34 @@ function getRedis(): Redis {
   return _redis;
 }
 
+/** A limiter allowing `max` requests per minute per identifier. */
+function createLimiter(max: number, prefix: string, analytics: boolean): RateLimiter {
+  if (!isUpstashConfigured()) {
+    logger.error('Upstash is not configured; counting requests in memory, per instance', { prefix });
+    return new MemoryRateLimiter(max, 60_000);
+  }
+  return new Ratelimit({
+    redis: getRedis(),
+    limiter: Ratelimit.slidingWindow(max, '1 m'),
+    analytics,
+    prefix,
+  });
+}
+
 // Lazy-initialized rate limiters
-let _loginRateLimiter: Ratelimit | null = null;
-let _signupRateLimiter: Ratelimit | null = null;
-let _oauthRateLimiter: Ratelimit | null = null;
-let _externalApiRateLimiter: Ratelimit | null = null;
-let _viewRateLimiter: Ratelimit | null = null;
+let _loginRateLimiter: RateLimiter | null = null;
+let _signupRateLimiter: RateLimiter | null = null;
+let _oauthRateLimiter: RateLimiter | null = null;
+let _externalApiRateLimiter: RateLimiter | null = null;
+let _viewRateLimiter: RateLimiter | null = null;
 
 /**
  * Rate limiter for login endpoint: 5 requests per minute
  * Prevents brute force password attacks
  */
-export function getLoginRateLimiter(): Ratelimit {
+export function getLoginRateLimiter(): RateLimiter {
   if (!_loginRateLimiter) {
-    _loginRateLimiter = new Ratelimit({
-      redis: getRedis(),
-      limiter: Ratelimit.slidingWindow(5, '1 m'),
-      analytics: true,
-      prefix: 'ratelimit:login',
-    });
+    _loginRateLimiter = createLimiter(5, 'ratelimit:login', true);
   }
   return _loginRateLimiter;
 }
@@ -51,14 +68,9 @@ export function getLoginRateLimiter(): Ratelimit {
  * Rate limiter for signup endpoint: 3 requests per minute
  * Prevents spam account creation
  */
-export function getSignupRateLimiter(): Ratelimit {
+export function getSignupRateLimiter(): RateLimiter {
   if (!_signupRateLimiter) {
-    _signupRateLimiter = new Ratelimit({
-      redis: getRedis(),
-      limiter: Ratelimit.slidingWindow(3, '1 m'),
-      analytics: true,
-      prefix: 'ratelimit:signup',
-    });
+    _signupRateLimiter = createLimiter(3, 'ratelimit:signup', true);
   }
   return _signupRateLimiter;
 }
@@ -67,14 +79,9 @@ export function getSignupRateLimiter(): Ratelimit {
  * Rate limiter for OAuth endpoint: 10 requests per minute
  * More lenient since OAuth has its own rate limits
  */
-export function getOAuthRateLimiter(): Ratelimit {
+export function getOAuthRateLimiter(): RateLimiter {
   if (!_oauthRateLimiter) {
-    _oauthRateLimiter = new Ratelimit({
-      redis: getRedis(),
-      limiter: Ratelimit.slidingWindow(10, '1 m'),
-      analytics: true,
-      prefix: 'ratelimit:oauth',
-    });
+    _oauthRateLimiter = createLimiter(10, 'ratelimit:oauth', true);
   }
   return _oauthRateLimiter;
 }
@@ -84,14 +91,9 @@ export function getOAuthRateLimiter(): Ratelimit {
  * (Spotify, Google Books, YouTube, Yahoo Finance, Microlink): 30 requests
  * per minute per IP. Protects upstream quotas from anonymous abuse.
  */
-export function getExternalApiRateLimiter(): Ratelimit {
+export function getExternalApiRateLimiter(): RateLimiter {
   if (!_externalApiRateLimiter) {
-    _externalApiRateLimiter = new Ratelimit({
-      redis: getRedis(),
-      limiter: Ratelimit.slidingWindow(30, '1 m'),
-      analytics: true,
-      prefix: 'ratelimit:external_api',
-    });
+    _externalApiRateLimiter = createLimiter(30, 'ratelimit:external_api', true);
   }
   return _externalApiRateLimiter;
 }
@@ -100,14 +102,9 @@ export function getExternalApiRateLimiter(): Ratelimit {
  * Rate limiter for public shelf view counting: 60 requests per minute per IP.
  * Analytics are off so viewer IPs aren't kept in Redis beyond the window.
  */
-export function getViewRateLimiter(): Ratelimit {
+export function getViewRateLimiter(): RateLimiter {
   if (!_viewRateLimiter) {
-    _viewRateLimiter = new Ratelimit({
-      redis: getRedis(),
-      limiter: Ratelimit.slidingWindow(60, '1 m'),
-      analytics: false,
-      prefix: 'ratelimit:views',
-    });
+    _viewRateLimiter = createLimiter(60, 'ratelimit:views', false);
   }
   return _viewRateLimiter;
 }
@@ -145,7 +142,7 @@ export type RateLimitResult =
  * Returns success: true if within limit, or a 429 response if exceeded.
  */
 export async function checkRateLimit(
-  limiter: Ratelimit,
+  limiter: RateLimiter,
   identifier: string
 ): Promise<RateLimitResult> {
   const { success, limit, remaining, reset } = await limiter.limit(identifier);
@@ -177,12 +174,17 @@ export async function checkRateLimit(
   return { success: true };
 }
 
+function isUpstashConfigured(): boolean {
+  return !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+}
+
 /**
- * Check if rate limiting is configured/available.
- * Returns false if Upstash credentials are not set.
+ * Whether requests are limited. Always true in production (see the top of this
+ * file). Previews and local development are limited only when Upstash is set,
+ * so automated tests there aren't blocked.
  */
 export function isRateLimitingEnabled(): boolean {
-  return !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+  return isUpstashConfigured() || process.env.VERCEL_ENV === 'production';
 }
 
 // Reset cache for testing
