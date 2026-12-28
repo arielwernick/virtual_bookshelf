@@ -69,6 +69,8 @@ export interface AuthDeps {
    * Without it no welcome email is sent.
    */
   claimWelcomeEmail?: (userId: string) => Promise<boolean>;
+  /** Cut off every AI assistant connected to a user's account. */
+  revokeConnectorAccess?: (userId: string) => Promise<unknown>;
 }
 
 async function isUsernameTakenInDb(username: string): Promise<boolean> {
@@ -81,10 +83,16 @@ async function claimWelcomeEmailInDb(userId: string): Promise<boolean> {
   return claimWelcomeEmail(userId);
 }
 
+async function revokeConnectorAccessInDb(userId: string): Promise<number> {
+  const { revokeConnectorAccessForUser } = await import('@/lib/db/queries');
+  return revokeConnectorAccessForUser(userId);
+}
+
 const DEFAULT_DEPS: AuthDeps = {
   isUsernameTaken: isUsernameTakenInDb,
   sendEmail: sendEmailInBackground,
   claimWelcomeEmail: claimWelcomeEmailInDb,
+  revokeConnectorAccess: revokeConnectorAccessInDb,
 };
 
 /** The username plugin's field, when the user has one. */
@@ -353,6 +361,17 @@ export function buildAuthOptions(
       resetPasswordTokenExpiresIn: RESET_PASSWORD_EXPIRES_IN,
       // A reset signs out every other device.
       revokeSessionsOnPasswordReset: true,
+      // Assistants connected through the MCP connector hold their own 30-day
+      // tokens, which Better Auth doesn't know about. Someone resetting because
+      // their account was taken over needs those gone too.
+      onPasswordReset: async ({ user }) => {
+        try {
+          await deps.revokeConnectorAccess?.(user.id);
+        } catch (error) {
+          // The new password is already saved, so don't report the reset as failed.
+          logger.errorWithException('Connector access not revoked after password reset', error);
+        }
+      },
     },
 
     // Confirm the address on email signups. Not required to sign in yet.

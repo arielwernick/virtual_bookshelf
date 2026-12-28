@@ -40,6 +40,7 @@ import {
   createOAuthAccessToken,
   getLiveOAuthAccessToken,
   deleteOAuthAccessTokensForUser,
+  revokeConnectorAccessForUser,
   getAdminAttribution,
   getAdminRecentUsers,
   getAdminPeriodSummary,
@@ -654,6 +655,36 @@ describe('queries against a real database', () => {
 
       expect(await deleteOAuthAccessTokensForUser(me.id)).toBe(2);
       expect(await getLiveOAuthAccessToken(`live-${counter}`)).toBeNull();
+    });
+
+    it("cuts off one user's tokens and unused codes, and nobody else's", async () => {
+      const hashes: Record<string, string> = {};
+      const users: Record<string, string> = {};
+      for (const who of ['mine', 'theirs']) {
+        const { me, client } = await clientAndUser();
+        users[who] = me.id;
+        hashes[who] = `revoke-${who}`;
+        const base = {
+          clientId: client.client_id,
+          userId: me.id,
+          scope: 'shelves',
+          expiresAt: new Date(Date.now() + 60_000),
+        };
+        await createOAuthAccessToken({ ...base, tokenHash: hashes[who] });
+        await createOAuthAuthorizationCode({
+          ...base,
+          codeHash: hashes[who],
+          redirectUri: 'https://example.com/cb',
+          codeChallenge: 'challenge',
+        });
+      }
+
+      expect(await revokeConnectorAccessForUser(users.mine)).toBe(1);
+
+      expect(await getLiveOAuthAccessToken(hashes.mine)).toBeNull();
+      expect(await consumeOAuthAuthorizationCode(hashes.mine)).toBeNull();
+      expect((await getLiveOAuthAccessToken(hashes.theirs))?.user_id).toBe(users.theirs);
+      expect((await consumeOAuthAuthorizationCode(hashes.theirs))?.user_id).toBe(users.theirs);
     });
   });
 

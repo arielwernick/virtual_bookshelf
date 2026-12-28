@@ -234,8 +234,8 @@ export default function PrivacyPage() {
           when the token was last used. The token works for 30 days.
         </p>
         <p>
-          There is no button to disconnect an assistant yet. Access ends when the token expires, or you can ask
-          us to remove it sooner.
+          There is no button to disconnect an assistant yet. Access ends when the token expires or when you
+          reset your password, or you can ask us to remove it sooner.
         </p>
       </LegalSection>
 
