@@ -64,7 +64,10 @@ export async function GET(request: Request) {
     
     // Handle specific Spotify API errors
     if (error instanceof Error) {
-      if (error.message.includes('Failed to fetch show information')) {
+      if (
+        error.message.includes('Failed to fetch show information') ||
+        error.message.includes('Show not found')
+      ) {
         return NextResponse.json(
           { success: false, error: 'Podcast show not found' },
           { status: 404 }
