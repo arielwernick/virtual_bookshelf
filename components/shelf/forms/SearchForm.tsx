@@ -1,8 +1,9 @@
 'use client';
 
+import type { Ref } from 'react';
 import Image from 'next/image';
 import { ItemType } from '@/lib/types/shelf';
-import { SearchResult } from '@/lib/hooks/useSearch';
+import type { SearchOutcome, SearchResult } from '@/lib/hooks/useSearch';
 import { searchPlaceholder } from '@/lib/constants/itemTypeLabels';
 
 interface SearchFormProps {
@@ -15,6 +16,14 @@ interface SearchFormProps {
   onAddResult: (result: SearchResult) => void;
   onBrowseEpisodes: (result: SearchResult) => void;
   adding: boolean;
+  /** Lets the form put the cursor back in the box after an add. */
+  inputRef?: Ref<HTMLInputElement>;
+  outcome?: SearchOutcome;
+  /** The query the current results belong to. */
+  searchedQuery?: string;
+  /** Results already added from this window; their button reads "Added". */
+  addedIds?: ReadonlySet<string>;
+  onAddManually?: () => void;
 }
 
 export function SearchForm({
@@ -27,18 +36,27 @@ export function SearchForm({
   onAddResult,
   onBrowseEpisodes,
   adding,
+  inputRef,
+  outcome = 'idle',
+  searchedQuery = '',
+  addedIds,
+  onAddManually,
 }: SearchFormProps) {
+  const failed = outcome === 'failed';
+  const nothingFound = outcome === 'done' && searchResults.length === 0;
+
   return (
     <>
       <div className="mb-6">
         <div className="flex gap-2">
           <input
+            ref={inputRef}
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && onSearch()}
             placeholder={searchPlaceholder(itemType)}
-            className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-gray-900 dark:focus:ring-gray-100 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500"
+            className="flex-1 min-w-0 px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-gray-900 dark:focus:ring-gray-100 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500"
           />
           <button
             onClick={onSearch}
@@ -49,6 +67,25 @@ export function SearchForm({
           </button>
         </div>
       </div>
+
+      {!loading && (failed || nothingFound) && (
+        <div role="status" className="py-4 text-center text-sm text-gray-600 dark:text-gray-400">
+          <p>
+            {failed
+              ? 'Search isn’t working right now. Try again in a moment.'
+              : <>No results for &ldquo;{searchedQuery}&rdquo;. Check the spelling, or try the title.</>}
+          </p>
+          {onAddManually && (
+            <button
+              type="button"
+              onClick={onAddManually}
+              className="mt-2 font-medium text-gray-900 dark:text-gray-100 underline"
+            >
+              Add it manually
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="max-h-96 overflow-y-auto space-y-3">
         {searchResults && searchResults.map((result) => (
@@ -82,10 +119,10 @@ export function SearchForm({
               )}
               <button
                 onClick={() => onAddResult(result)}
-                disabled={adding}
+                disabled={adding || addedIds?.has(result.id)}
                 className="px-4 py-2 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors font-medium text-sm disabled:opacity-50"
               >
-                Add
+                {addedIds?.has(result.id) ? 'Added ✓' : 'Add'}
               </button>
             </div>
           </div>

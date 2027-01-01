@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ItemType } from '@/lib/types/shelf';
 import { useSearch, SearchResult } from '@/lib/hooks/useSearch';
 import { useEpisodes, EpisodeResult } from '@/lib/hooks/useEpisodes';
@@ -23,7 +23,8 @@ interface AddItemFormProps {
   shelfId: string;
   /**
    * Called after each successful add. The created item is passed along when
-   * known, so the caller can name it in a confirmation.
+   * known, so the caller can name it in a confirmation. The form then gets
+   * ready for the next item, so callers should leave it open.
    */
   onItemAdded: (item?: AddedItem) => void;
 }
@@ -53,6 +54,10 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
   const [linkUrl, setLinkUrl] = useState('');
   const [fetchingLink, setFetchingLink] = useState(false);
   const [linkQuotaExceeded, setLinkQuotaExceeded] = useState(false);
+
+  const [addedIds, setAddedIds] = useState<ReadonlySet<string>>(new Set());
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const manualTitleRef = useRef<HTMLInputElement>(null);
 
   const search = useSearch();
   const episodes = useEpisodes();
@@ -85,6 +90,12 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
 
       if (res.ok) {
         onItemAdded(await readAddedItem(res));
+        // Ready for the next one: an empty box with the cursor in it. The
+        // results stay, so several from one search can be added.
+        setAddedIds((ids) => new Set(ids).add(result.id));
+        // Anything typed while the add was saving is kept.
+        search.setSearchQuery((current) => (current === search.searchQuery ? '' : current));
+        searchInputRef.current?.focus();
       } else {
         const data = await res.json();
         alert(data.error || 'Failed to add item');
@@ -318,6 +329,11 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
                   onAddResult={handleAddFromSearch}
                   onBrowseEpisodes={(result) => episodes.handleBrowseEpisodes(result)}
                   adding={adding}
+                  inputRef={searchInputRef}
+                  outcome={search.outcome}
+                  searchedQuery={search.searchedQuery}
+                  addedIds={addedIds}
+                  onAddManually={() => manual.setManualMode(true)}
                 />
               )}
             </div>
@@ -348,8 +364,12 @@ export function AddItemForm({ shelfId, onItemAdded }: AddItemFormProps) {
           itemType={itemType}
           manualData={manual.manualData}
           setManualData={manual.setManualData}
-          onSubmit={() => manual.handleManualAdd(shelfId, itemType, (data) => onItemAdded(toAddedItem(data)))}
+          onSubmit={() => manual.handleManualAdd(shelfId, itemType, (data) => {
+            onItemAdded(toAddedItem(data));
+            manualTitleRef.current?.focus();
+          })}
           adding={manual.adding}
+          titleRef={manualTitleRef}
         />
       )}
     </div>
