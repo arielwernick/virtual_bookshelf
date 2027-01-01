@@ -5,6 +5,7 @@ vi.mock('next/navigation', () => ({
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND');
   }),
+  useRouter: () => ({ refresh: vi.fn() }),
 }));
 
 vi.mock('@/lib/utils/admin', () => ({
@@ -168,6 +169,15 @@ describe('AdminPage', () => {
       expect(screen.getByText('reader@example.com')).toBeInTheDocument();
       expect(screen.getByText('activated')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'View' })).toHaveAttribute('href', '/s/share-abc');
+    });
+  });
+
+  describe('Account deletion', () => {
+    it('offers a lookup by email', async () => {
+      await renderPage();
+
+      expect(screen.getByRole('heading', { name: 'Delete an account' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Account email')).toBeInTheDocument();
     });
   });
 

@@ -44,6 +44,10 @@ export const RESOURCE_ERRORS = {
   SHELF_NOT_FOUND: 'Shelf not found',
   ITEM_NOT_FOUND: 'Item not found',
   USER_NOT_FOUND: 'User not found',
+  NO_ACCOUNT_WITH_EMAIL: 'No account uses that email address',
+  ACCOUNT_AMBIGUOUS: 'More than one account uses that email address. Nothing was deleted.',
+  ACCOUNT_CHANGED: 'That account has changed since you looked it up. Find it again.',
+  ACCOUNT_IS_ADMIN: 'Admin accounts cannot be deleted here',
   ITEM_NOT_IN_SHELF: (itemId: string) => `Item ${itemId} does not belong to this shelf`,
   SHELF_NOT_YOURS: 'Unauthorized - shelf does not belong to you',
 } as const;
@@ -59,6 +63,8 @@ export const API_ERRORS = {
   CREATE_ITEM_FAILED: 'Failed to create item',
   UPDATE_ITEM_FAILED: 'Failed to update item',
   DELETE_ITEM_FAILED: 'Failed to delete item',
+  FIND_ACCOUNT_FAILED: 'Failed to find account',
+  DELETE_ACCOUNT_FAILED: 'Failed to delete account',
   SEARCH_FAILED: 'Search failed',
   IMPORT_FAILED: 'Import failed',
 } as const;

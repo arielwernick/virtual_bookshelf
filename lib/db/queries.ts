@@ -5,7 +5,7 @@ import { createLogger } from '../utils/logger';
 
 const logger = createLogger('Queries');
 const UUID_PATTERN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-import { User, SignupSource, SignupAttribution, AdminPeriodSummary, AdminSignupBucket, AdminTrendBucket, AdminAttributionRow, AdminRecentUser, AdminViewBucket, AdminTopShelf, AdminEmbedHost, ViewSurface, ShelfViewSummary, Item, Shelf, CreateItemData, UpdateItemData, ShelfWithItems, DashboardShelf, ShelfPreviewItem, OAuthClient, OAuthAuthorizationCode, OAuthAccessToken } from '../types/shelf';
+import { User, SignupSource, SignupAttribution, AdminPeriodSummary, AdminSignupBucket, AdminTrendBucket, AdminAttributionRow, AdminRecentUser, AdminAccount, AdminViewBucket, AdminTopShelf, AdminEmbedHost, ViewSurface, ShelfViewSummary, Item, Shelf, CreateItemData, UpdateItemData, ShelfWithItems, DashboardShelf, ShelfPreviewItem, OAuthClient, OAuthAuthorizationCode, OAuthAccessToken } from '../types/shelf';
 import { generateShortToken } from '../utils/token';
 import { extractVideoId } from '../api/youtube';
 
@@ -1100,6 +1100,60 @@ export async function getAdminRecentUsers(limit: number = 50): Promise<AdminRece
   `;
 
   return result as AdminRecentUser[];
+}
+
+/**
+ * Accounts with this email, ignoring case. Normally none or one: the unique
+ * constraint on users.email is case-sensitive, so older rows could in theory
+ * differ only by case, and the caller must not guess between them.
+ */
+export async function getAccountsByEmail(email: string): Promise<AdminAccount[]> {
+  const result = await sql`
+    SELECT
+      u.id, u.username, u.email, u.created_at,
+      (SELECT COUNT(*) FROM shelves s WHERE s.user_id = u.id)::int AS shelf_count,
+      (SELECT COUNT(*) FROM items i WHERE i.user_id = u.id)::int AS item_count
+    FROM users u
+    WHERE LOWER(u.email) = LOWER(${email})
+    ORDER BY u.created_at
+  `;
+
+  return result as AdminAccount[];
+}
+
+/**
+ * Permanently delete a user and everything that belongs to them.
+ *
+ * Every table is cleared by name rather than relying on cascades: production
+ * has no foreign key on items.shelf_id (issue #153), and auth_verifications
+ * has no link to users at all (a password reset stores the user's id in
+ * `value`). One transaction, so an account is never left half-deleted.
+ * shelf_view_daily cascades from shelves.
+ *
+ * Returns the deleted shelves, so their cached public pages can be purged, or
+ * null if there was no such user.
+ */
+export async function deleteUserAccount(
+  userId: string
+): Promise<Pick<Shelf, 'share_token' | 'name'>[] | null> {
+  const results = (await sqlTransaction((tx) => [
+    tx`
+      DELETE FROM items
+      WHERE user_id = ${userId}
+         OR shelf_id IN (SELECT id FROM shelves WHERE user_id = ${userId})
+    `,
+    tx`DELETE FROM shelves WHERE user_id = ${userId} RETURNING share_token, name`,
+    tx`DELETE FROM oauth_authorization_codes WHERE user_id = ${userId}`,
+    tx`DELETE FROM oauth_access_tokens WHERE user_id = ${userId}`,
+    tx`DELETE FROM auth_sessions WHERE user_id = ${userId}`,
+    tx`DELETE FROM auth_accounts WHERE user_id = ${userId}`,
+    tx`DELETE FROM auth_verifications WHERE value = ${userId}`,
+    tx`DELETE FROM users WHERE id = ${userId} RETURNING id`,
+  ])) as unknown[][];
+
+  const shelves = results[1] as Pick<Shelf, 'share_token' | 'name'>[];
+  const deletedUsers = results[results.length - 1];
+  return deletedUsers.length > 0 ? shelves : null;
 }
 
 /**

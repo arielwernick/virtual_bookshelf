@@ -46,6 +46,8 @@ import {
   getAdminViewSeries,
   claimWelcomeEmail,
   getUserById,
+  getAccountsByEmail,
+  deleteUserAccount,
 } from './queries';
 
 let counter = 0;
@@ -643,6 +645,93 @@ describe('queries against a real database', () => {
 
       expect(await deleteOAuthAccessTokensForUser(me.id)).toBe(2);
       expect(await getLiveOAuthAccessToken(`live-${counter}`)).toBeNull();
+    });
+  });
+
+  describe('account deletion', () => {
+    /** An account with a row in every table that holds user data. */
+    async function createFullAccount() {
+      const user = await createTestUser();
+      const shelf = await createTestShelf(user.id, { isPublic: true });
+      await createItem(shelf.id, book('Dune', 0), user.id);
+      await recordShelfView(shelf.share_token, 'shelf', '');
+
+      const clientId = `delete-client-${user.id}`;
+      await createOAuthClient(clientId, 'Claude', ['https://claude.ai/callback']);
+      const db = getTestDatabase();
+      await db.query(
+        `INSERT INTO oauth_authorization_codes (code_hash, client_id, user_id, redirect_uri, code_challenge, expires_at)
+         VALUES ($1, $2, $3, 'https://claude.ai/callback', 'challenge', NOW() + INTERVAL '1 hour')`,
+        [`code-${user.id}`, clientId, user.id]
+      );
+      await db.query(
+        `INSERT INTO oauth_access_tokens (token_hash, client_id, user_id, expires_at)
+         VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour')`,
+        [`token-${user.id}`, clientId, user.id]
+      );
+      await db.query(
+        "INSERT INTO auth_sessions (user_id, token, expires_at) VALUES ($1, $2, NOW() + INTERVAL '1 hour')",
+        [user.id, `session-${user.id}`]
+      );
+      await db.query(
+        "INSERT INTO auth_accounts (user_id, account_id, provider_id) VALUES ($1, $2, 'credential')",
+        [user.id, user.id]
+      );
+      await db.query(
+        "INSERT INTO auth_verifications (identifier, value, expires_at) VALUES ($1, $2, NOW() + INTERVAL '1 hour')",
+        [`reset-password:${user.id}`, user.id]
+      );
+      return { user, shelf };
+    }
+
+    async function countRows(userId: string, shelfId: string) {
+      const { rows } = await getTestDatabase().query<Record<string, number>>(
+        `SELECT
+          (SELECT COUNT(*) FROM users WHERE id = $1)::int AS users,
+          (SELECT COUNT(*) FROM shelves WHERE user_id = $1)::int AS shelves,
+          (SELECT COUNT(*) FROM items WHERE user_id = $1 OR shelf_id = $2)::int AS items,
+          (SELECT COUNT(*) FROM shelf_view_daily WHERE shelf_id = $2)::int AS views,
+          (SELECT COUNT(*) FROM oauth_authorization_codes WHERE user_id = $1)::int AS codes,
+          (SELECT COUNT(*) FROM oauth_access_tokens WHERE user_id = $1)::int AS tokens,
+          (SELECT COUNT(*) FROM auth_sessions WHERE user_id = $1)::int AS sessions,
+          (SELECT COUNT(*) FROM auth_accounts WHERE user_id = $1)::int AS accounts,
+          (SELECT COUNT(*) FROM auth_verifications WHERE value = $1::text)::int AS verifications`,
+        [userId, shelfId]
+      );
+      return rows[0];
+    }
+
+    const each = (n: number) => ({
+      users: n, shelves: n, items: n, views: n, codes: n, tokens: n, sessions: n, accounts: n, verifications: n,
+    });
+
+    it('removes everything the user has and nothing of anyone else', async () => {
+      const mine = await createFullAccount();
+      const other = await createFullAccount();
+      expect(await countRows(mine.user.id, mine.shelf.id)).toEqual(each(1));
+
+      expect(await deleteUserAccount(mine.user.id)).toEqual([
+        { share_token: mine.shelf.share_token, name: mine.shelf.name },
+      ]);
+
+      expect(await countRows(mine.user.id, mine.shelf.id)).toEqual(each(0));
+      expect(await countRows(other.user.id, other.shelf.id)).toEqual(each(1));
+    });
+
+    it('deletes an account with no shelves, and returns null for a missing one', async () => {
+      const user = await createTestUser();
+
+      expect(await deleteUserAccount(user.id)).toEqual([]);
+      expect(await deleteUserAccount(user.id)).toBeNull();
+    });
+
+    it('finds an account by email in any case, with its counts', async () => {
+      const { user } = await createFullAccount();
+
+      expect(await getAccountsByEmail(user.email.toUpperCase())).toEqual([
+        expect.objectContaining({ id: user.id, email: user.email, shelf_count: 1, item_count: 1 }),
+      ]);
+      expect(await getAccountsByEmail('nobody@example.com')).toEqual([]);
     });
   });
 
