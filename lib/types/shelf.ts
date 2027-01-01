@@ -241,6 +241,16 @@ export interface AdminRecentUser {
   public_share_token: string | null;
 }
 
+/** What an admin sees about an account before deleting it. */
+export interface AdminAccount {
+  id: string;
+  username: string | null;
+  email: string;
+  created_at: Date;
+  shelf_count: number;
+  item_count: number;
+}
+
 // Shelf view tracking (issue #248)
 export type ViewSurface = 'shelf' | 'embed';
 

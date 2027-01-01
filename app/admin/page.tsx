@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DeleteAccount } from '@/components/admin/DeleteAccount';
 import { getAdminUser } from '@/lib/utils/admin';
 import {
   ACTIVATION_ITEM_THRESHOLD,
@@ -391,6 +392,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           </table>
         </div>
       </section>
+
+      <DeleteAccount />
     </main>
   );
 }
