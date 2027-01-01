@@ -57,7 +57,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Gracefully no-op when Upstash isn't configured (e.g. local dev without env).
+  // Off in local dev and previews without Upstash; always on in production.
   if (!isRateLimitingEnabled()) {
     return NextResponse.next();
   }
